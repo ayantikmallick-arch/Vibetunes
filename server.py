@@ -812,6 +812,20 @@ def get_synced_lyrics():
     }), 404
 
 
+@app.errorhandler(404)
+def handle_404(e):
+    req_p = (request.path or "").rstrip("/")
+    if req_p in ("", "/api/index", "/api/index.py", "/index.py", "/api"):
+        return render_template("landing.html")
+    if req_p in ("/app", "/api/app"):
+        return render_template("app.html")
+    return jsonify({
+        "status": False,
+        "error": "Not Found",
+        "path": request.path,
+        "url": request.url
+    }), 404
+
 @app.route("/api/health")
 def health():
     return jsonify({"status": "ok", "app": "VibeTunes"})
