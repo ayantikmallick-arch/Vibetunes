@@ -1740,7 +1740,7 @@
     @media (max-width: 600px) {
       /* 2 SONGS IN A ROW ON MOBILE PHONES */
       .discovery-grid, .vibe-cards-grid, #suggestedSongsGrid, #searchResultsGrid, #likedSongsGrid {
-        grid-template-columns: repeat(2, 1fr) !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 10px !important;
       }
       .top-backdrop-grid {
@@ -1849,7 +1849,20 @@
         display: none;
       }
     }
-  </style>
+  
+      .song-card, .vibe-card, .discovery-card {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        overflow: hidden !important;
+        box-sizing: border-box !important;
+      }
+      .song-title, .song-artist, .vibe-card-title, .vibe-card-artist, .discovery-card-title, .discovery-card-artist {
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        min-width: 0 !important;
+      }
+</style>
 </head>
 <body>
 
@@ -2459,13 +2472,49 @@
       if (!container) return;
 
       const fallbackSongs = [
-        { id: 'fb_1', song: 'Apna Bana Le', primary_artists: 'Arijit Singh, Sachin-Jigar', image: 'https://c.saavncdn.com/815/Bhediya-Hindi-2023-20230713180802-500x500.jpg', media_url: '' },
-        { id: 'fb_2', song: 'Tum Hi Ho', primary_artists: 'Mithoon, Arijit Singh', image: 'https://c.saavncdn.com/131/Aashiqui-2-Hindi-2013-500x500.jpg', media_url: '' },
-        { id: 'fb_3', song: 'Kesariya', primary_artists: 'Pritam, Arijit Singh', image: 'https://c.saavncdn.com/953/Brahmastra-Original-Motion-Picture-Soundtrack-Hindi-2022-20221006155601-500x500.jpg', media_url: '' },
-        { id: 'fb_4', song: 'Softly', primary_artists: 'Karan Aujla, IKKY', image: 'https://c.saavncdn.com/923/Making-Memories-Punjabi-2023-20230818175003-500x500.jpg', media_url: '' },
-        { id: 'fb_5', song: 'G.O.A.T.', primary_artists: 'Diljit Dosanjh', image: 'https://c.saavncdn.com/605/G-O-A-T-Punjabi-2020-20200729184518-500x500.jpg', media_url: '' },
-        { id: 'fb_6', song: 'Chaleya', primary_artists: 'Anirudh Ravichander, Arijit Singh', image: 'https://c.saavncdn.com/026/Jawan-Hindi-2023-20230905141913-500x500.jpg', media_url: '' }
-      ];
+        {
+                "id": "koWi7GRH",
+                "song": "Apna Bana Le",
+                "primary_artists": "Amitabh Bhattacharya, Sachin-Jigar, Arijit Singh",
+                "image": "https://c.saavncdn.com/228/Sachin-Jigar-Bollywood-Hits-Hindi-2026-20260630213800-500x500.jpg",
+                "media_url": "https://aac.saavncdn.com/228/bed7fe5f8fe04ae6432bcb0717e2b74e_320.mp4"
+        },
+        {
+                "id": "rjkrTnma",
+                "song": "Kesariya",
+                "primary_artists": "Pritam, Arijit Singh, Amitabh Bhattacharya",
+                "image": "https://c.saavncdn.com/871/Brahmastra-Original-Motion-Picture-Soundtrack-Hindi-2022-20221006155213-500x500.jpg",
+                "media_url": "https://aac.saavncdn.com/871/c2febd353f3a076a406fa37510f31f9f_320.mp4"
+        },
+        {
+                "id": "CVeqCCYc",
+                "song": "Tauba Tauba",
+                "primary_artists": "Karan Aujla",
+                "image": "https://c.saavncdn.com/992/Bad-Newz-Hindi-2024-20250730113701-500x500.jpg",
+                "media_url": "https://aac.saavncdn.com/992/5d44da8bc1d78fb72d18b701d758fd1f_320.mp4"
+        },
+        {
+                "id": "T3JBuGjG",
+                "song": "Born to Shine",
+                "primary_artists": "Diljit Dosanjh",
+                "image": "https://c.saavncdn.com/945/Route-66-Punjabi-2021-20240708055109-500x500.jpg",
+                "media_url": "https://aac.saavncdn.com/945/b509ce839059a03d7fa023630236b568_320.mp4"
+        },
+        {
+                "id": "faloMmjX",
+                "song": "Chaleya",
+                "primary_artists": "Anirudh Ravichander, Arijit Singh, Shilpa Rao",
+                "image": "https://c.saavncdn.com/047/Jawan-Hindi-2023-20230921190854-500x500.jpg",
+                "media_url": "https://aac.saavncdn.com/047/d1366530468931703ac909e82a3ee788_320.mp4"
+        },
+        {
+                "id": "aRZbUYD7",
+                "song": "Tum Hi Ho",
+                "primary_artists": "Mithoon, Arijit Singh",
+                "image": "https://c.saavncdn.com/430/Aashiqui-2-Hindi-2013-500x500.jpg",
+                "media_url": "https://aac.saavncdn.com/430/5c5ea5cc00e3bff45616013226f376fe_320.mp4"
+        }
+];
 
       let candidateList = (Array.isArray(songs) && songs.length > 0) ? [...songs] : [];
       if (candidateList.length < 6) {

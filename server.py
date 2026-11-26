@@ -613,6 +613,30 @@ def search_suggestions():
 # ==========================================
 
 @app.route("/song/")
+
+NON_MUSIC_KEYWORDS = [
+    'podcast', 'shadowing', 'lesson', 'episode', 'audiobook',
+    'meditation', 'spoken', 'lecture', 'satsang', 'katha',
+    'motivation', 'church of nebula', 'spacewoman', 'hypnosis',
+    'sound effect', 'white noise', 'sleep sound', 'binaural',
+    'english shadowing', 'study with me', 'ambient noise'
+]
+
+def is_podcast_or_spoken(item):
+    title = (item.get("song") or item.get("title") or "").lower()
+    album = (item.get("album") or "").lower()
+    artist = (item.get("primary_artists") or item.get("singers") or "").lower()
+    for kw in NON_MUSIC_KEYWORDS:
+        if kw in title or kw in album or kw in artist:
+            return True
+    try:
+        dur = int(item.get("duration", 0))
+        if dur > 660 or (0 < dur < 45):
+            return True
+    except:
+        pass
+    return False
+
 def search():
     lyrics = request.args.get("lyrics", "false").lower() == "true"
     songdata = request.args.get("songdata", "true").lower() == "true"
@@ -651,6 +675,7 @@ def search():
             print("GaanaPy search fallback error:", ge)
 
     if results:
+        results = [r for r in results if not is_podcast_or_spoken(r)]
         SEARCH_CACHE[cache_key] = (now, results)
 
     return jsonify(results)

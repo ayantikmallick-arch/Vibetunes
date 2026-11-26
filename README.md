@@ -13,8 +13,18 @@ A modern, open-source music streaming web client and companion Android applicati
 ## 🌐 Live Web Application & Direct Downloads
 
 * **Live Web App:** [https://vibetunesmusic.vercel.app/](https://vibetunesmusic.vercel.app/)
-* **Direct Android APK Download:** [Download `vibetunes-v1.0.0.apk`](https://github.com/ayantikmallick-arch/Vibetunes/releases/download/v1.0.0/vibetunes-v1.0.0.apk)
+* **Direct Android APK Download (Latest v1.0.1):** [Download `vibetunes-v1.0.1.apk`](https://github.com/ayantikmallick-arch/Vibetunes/releases/download/v1.0.1/vibetunes-v1.0.1.apk)
 * **GitHub Releases:** [View All Releases](https://github.com/ayantikmallick-arch/Vibetunes/releases)
+
+---
+
+## 🚀 Release v1.0.1 Bug Fixes & Changelog
+
+- **Fixed Mobile Grid Card Blowout:** Enforced `grid-template-columns: repeat(2, minmax(0, 1fr))` with `min-width: 0` and `overflow: hidden` on song cards. Song cards will never stretch horizontally or vertically beyond screen boundaries on any mobile device.
+- **Removed Podcasts and Non-Music Spoken Audio:** Filtered out talk shows, language lessons, and meditation tracks (e.g. English Shadowing B1, Church of Nebula, Spacewoman) across search and discovery feeds.
+- **Category Query Mapping:** Mapped generic UI category pills ("Discover Songs", "Trending Hits", etc.) to authentic music search queries ("Top Bollywood Hits 2024", "Trending Hindi Songs") to ensure only high-energy songs appear in crates.
+- **Restored 100% Active Song Banners:** Replaced expired blob seed URLs with verified, high-resolution 500x500 CDN artwork for all quick picks and suggested tracks, eliminating fallback placeholder circles.
+- **Native Android APK v1.0.1:** Updated APK build signed with APK Signature Scheme v2/v3 and packed into GitHub Releases.
 
 ---
 

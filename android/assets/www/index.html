@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>VibeTunes — Mobile Music Stream</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <script src="./vibetunes_api.js"></script>
+
+  <style>
+    :root {
+      --bg: #090a0d;
+      --panel: #121419;
+      --card: #181a22;
+      --card-hover: #222634;
+      --border: #232733;
+      --border-focus: #3b4154;
+      --text: #f4f5f8;
+      --text-muted: #9ba1b0;
+      --text-dim: #5c6273;
+      --accent: #f95738;
+      --accent-hover: #ff6f52;
+      --vibe-purple: #c084fc;
+      --liked-pink: #ec4899;
+      --green: #22c55e;
+      --bottom-bar-height: 64px;
+      --nav-height: 56px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* Top Navigation Header */
+    header.vibe-nav {
+      height: var(--nav-height);
+      padding: 0 16px;
+      background: rgba(9, 10, 13, 0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      z-index: 50;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .brand-logo-img {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+
+    .brand-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #fff 30%, #f95738 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header-ctrls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-header-pill {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 9999px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .btn-header-pill:hover, .btn-header-pill:active {
+      color: #fff;
+      border-color: var(--border-focus);
+    }
+
+    .btn-login {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 9999px;
+      padding: 6px 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Main Scrollable Arena */
+    .vibe-scroll-arena {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 14px 14px 140px; /* leaves room for bottom player and bottom nav dock */
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Views container */
+    .tab-view {
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .tab-view.active {
+      display: flex;
+    }
+
+    /* Section Headings */
+    .section-header-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .badge-vibe-tag {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      background: rgba(249, 87, 56, 0.12);
+      border: 1px solid rgba(249, 87, 56, 0.25);
+      padding: 3px 8px;
+      border-radius: 9999px;
+    }
+
+    /* QUICK PICKS: Exactly 2 backdrop cards in a row on mobile */
+    .top-backdrop-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 10px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .backdrop-song-card {
+      height: 60px;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      position: relative;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+
+    .backdrop-card-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(14, 16, 24, 0.92) 0%, rgba(20, 24, 35, 0.85) 60%, rgba(14, 16, 24, 0.94) 100%);
+      backdrop-filter: blur(8px);
+      z-index: 1;
+    }
+
+    .backdrop-card-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      width: 100%;
+      height: 100%;
+    }
+
+    .backdrop-art-img {
+      width: 60px;
+      height: 60px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .backdrop-text-wrap {
+      flex: 1;
+      min-width: 0;
+      padding: 0 10px;
+    }
+
+    .backdrop-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .backdrop-artist {
+      font-size: 0.72rem;
+      color: #a1a1aa;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .backdrop-play-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #ffffff;
+      color: #0b0c0e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 10px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+
+    /* Sub Navigation Bar - Horizontal Category Pills */
+    .sub-nav-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      margin-top: 6px;
+    }
+
+    .sub-nav-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-pill {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 9999px;
+      padding: 8px 16px;
+      min-height: 36px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      line-height: 1.25;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+
+    .cat-pill.active {
+      background: #ffffff;
+      color: #090a0d;
+      border-color: #ffffff;
+      font-weight: 800;
+    }
+
+    /* DISCOVERY SONG CARDS GRID: 2 songs in a row on mobile */
+    .discovery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 12px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    @media (min-width: 640px) {
+      .discovery-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      }
+      .top-backdrop-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      }
+    }
+
+    @media (min-width: 900px) {
+      .discovery-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      }
+    }
+
+    .song-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.15s ease;
+      min-width: 0 !important;
+      max-width: 100%;
+      overflow: hidden !important;
+      box-sizing: border-box;
+    }
+
+    .song-card > div {
+      min-width: 0 !important;
+      overflow: hidden !important;
+    }
+
+    .song-card:active {
+      transform: scale(0.98);
+      background: var(--card-hover);
+    }
+
+    .song-art-wrap {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      background: #111318;
+    }
+
+    .song-art-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .song-card-play-btn {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+      border: none;
+      cursor: pointer;
+    }
+
+    .song-title-text {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.3;
+    }
+
+    .song-artist-text {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .song-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: auto;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+    }
+
+    .btn-card-heart {
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      padding: 2px;
+    }
+
+    .btn-card-heart.liked {
+      color: var(--liked-pink);
+    }
+
+    /* SEARCH VIEW */
+    .search-input-wrap {
+      position: relative;
+      width: 100%;
+      margin-bottom: 8px;
+    }
+
+    .search-input-field {
+      width: 100%;
+      height: 48px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0 44px 0 44px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #fff;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .search-input-field:focus {
+      border-color: var(--accent);
+    }
+
+    .search-icon-left {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-dim);
+      pointer-events: none;
+    }
+
+    .search-clear-btn {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(255,255,255,0.1);
+      border: none;
+      color: #fff;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* Instant Autocomplete Suggestions */
+    .search-suggestions-container {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: none;
+      flex-direction: column;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    .search-suggestion-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      transition: background 0.1s;
+    }
+
+    .search-suggestion-item:last-child {
+      border-bottom: none;
+    }
+
+    .search-suggestion-item:active {
+      background: var(--card-hover);
+    }
+
+    .sugg-art-img {
+      width: 38px;
+      height: 38px;
+      border-radius: 6px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .sugg-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .sugg-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sugg-artist {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Genre browse tiles */
+    .genre-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .genre-tile {
+      height: 80px;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    /* BOTTOM FLOATING PLAYER BAR */
+    .bottom-player-bar {
+      position: fixed;
+      bottom: 60px; /* Above the mobile dock */
+      left: 10px;
+      right: 10px;
+      height: 60px;
+      background: rgba(22, 24, 32, 0.95);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: none;
+      align-items: center;
+      padding: 0 12px;
+      gap: 10px;
+      z-index: 90;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+    }
+
+    .bottom-player-bar.active {
+      display: flex;
+    }
+
+    .player-mini-cover {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .player-mini-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .player-mini-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-mini-artist {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-mini-ctrls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .player-btn-circle {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #ffffff;
+      color: #090a0d;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .player-btn-icon {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+    }
+
+    .player-btn-icon:hover {
+      color: #fff;
+    }
+
+    /* MOBILE BOTTOM DOCK (HOME / SEARCH / LIKED) */
+    .mobile-bottom-dock {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 60px;
+      background: #090a0d;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      z-index: 100;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .dock-tab-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      flex: 1;
+      height: 100%;
+      transition: color 0.15s;
+    }
+
+    .dock-tab-btn.active {
+      color: #ffffff;
+      font-weight: 800;
+    }
+
+    .dock-tab-btn.active svg {
+      color: var(--accent);
+    }
+
+    /* FULLSCREEN LYRICS OVERLAY */
+    .lyrics-overlay {
+      position: fixed;
+      inset: 0;
+      background: #090a0d;
+      z-index: 200;
+      display: none;
+      flex-direction: column;
+      padding: 20px;
+    }
+
+    .lyrics-overlay.open {
+      display: flex;
+    }
+
+    .lyrics-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .lyrics-body {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    .lyrics-body .active-line {
+      color: #ffffff;
+      transform: scale(1.04);
+      transform-origin: left;
+    }
+
+    /* LEGAL MODAL */
+    .legal-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(8px);
+      z-index: 300;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .legal-modal-backdrop.open {
+      display: flex;
+    }
+
+    .legal-card {
+      background: #13151c;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-width: 480px;
+      width: 100%;
+      padding: 20px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .legal-card h3 {
+      font-size: 1.1rem;
+      margin-bottom: 12px;
+      color: #fff;
+    }
+
+    .legal-card p {
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      line-height: 1.6;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header class="vibe-nav">
+    <div class="brand-wrap" onclick="switchTab('home')">
+      <img src="./static/logo.jpg" alt="VibeTunes" class="brand-logo-img" onerror="this.src='./static/fallback_cover.svg';">
+      <span class="brand-title">VibeTunes</span>
+    </div>
+
+    <div class="header-ctrls">
+      <button class="btn-header-pill" onclick="openLegalModal()">
+        <span>Legal & DMCA</span>
+      </button>
+      <button class="btn-login" id="authBtn" onclick="handleAuthClick()">
+        Sign In
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Scrollable Content Arena -->
+  <main class="vibe-scroll-arena" id="mainArena">
+
+    <!-- TAB 1: HOME VIEW -->
+    <div class="tab-view active" id="viewHome">
+      <!-- Quick Picks: 2 backdrop cards in a row -->
+      <section>
+        <div class="section-header-title">
+          <span id="greetingTitle">Good Evening</span>
+          <span class="badge-vibe-tag">QUICK PICKS</span>
+        </div>
+        <div class="top-backdrop-grid" id="backdropGrid">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- Suggested Songs For You (Individual Tracks) -->
+      <section>
+        <div class="section-header-title">
+          <span>Suggested Songs For You</span>
+          <span class="badge-vibe-tag">TOP STREAMING</span>
+        </div>
+        <div class="discovery-grid" id="suggestedSongsGrid">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- Category Filter Pills -->
+      <section>
+        <div class="section-header-title" id="crateHeading">
+          <span>Discover Songs</span>
+        </div>
+        <nav class="sub-nav-bar" id="categoryNavBar">
+          <button class="cat-pill active" onclick="loadCategory('Discover Songs', this)">Discover Songs</button>
+          <button class="cat-pill" onclick="loadCategory('Trending Hits', this)">Trending Hits</button>
+          <button class="cat-pill" onclick="loadCategory('Bollywood Romance', this)">Bollywood Romance</button>
+          <button class="cat-pill" onclick="loadCategory('Punjabi Hits', this)">Punjabi Hits</button>
+          <button class="cat-pill" onclick="loadCategory('Global Hits', this)">Global Hits</button>
+          <button class="cat-pill" onclick="loadCategory('Chill & Lo-Fi', this)">Chill &amp; Lo-Fi</button>
+          <button class="cat-pill" onclick="loadCategory('Acoustic & Indie', this)">Acoustic &amp; Indie</button>
+        </nav>
+        <div class="discovery-grid" id="discoveryGrid" style="margin-top: 12px;">
+          <!-- Live songs -->
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 2: SEARCH VIEW -->
+    <div class="tab-view" id="viewSearch">
+      <div class="search-input-wrap">
+        <svg class="search-icon-left" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" class="search-input-field" id="searchInput" placeholder="Search songs, artists, soundtracks..." autocomplete="off" spellcheck="false" oninput="handleSearchInput(this.value)">
+        <button type="button" class="search-clear-btn" id="searchClearBtn" onclick="clearSearch()">✕</button>
+      </div>
+
+      <!-- Real-time Autocomplete Dropdown -->
+      <div class="search-suggestions-container" id="searchSuggestionsBox">
+        <div id="suggestionsList"></div>
+      </div>
+
+      <!-- Live Search Results Grid (Overwrites Previous Immediately) -->
+      <div id="searchResultsSection" style="display:none; flex-direction:column; gap:12px;">
+        <div class="section-header-title" id="searchResultsHeader">Search Results</div>
+        <div class="discovery-grid" id="searchResultsGrid"></div>
+      </div>
+
+      <!-- Browse All Genres (When query is empty) -->
+      <div id="genreBrowseSection" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="section-header-title">Browse All Genres</div>
+        <div class="genre-grid" id="genreTilesGrid"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: LIKED SONGS VIEW -->
+    <div class="tab-view" id="viewLiked">
+      <div class="section-header-title">
+        <span>Liked Songs</span>
+        <span class="badge-vibe-tag" id="likedCountBadge">0 TRACKS</span>
+      </div>
+      <div class="discovery-grid" id="likedGrid"></div>
+    </div>
+
+  </main>
+
+  <!-- Bottom Floating Audio Player Bar -->
+  <div class="bottom-player-bar" id="playerBar">
+    <img src="./static/fallback_cover.svg" class="player-mini-cover" id="playerCover" alt="Cover" onclick="openLyrics()">
+    <div class="player-mini-meta" onclick="openLyrics()">
+      <div class="player-mini-title" id="playerTitle">Select a track</div>
+      <div class="player-mini-artist" id="playerArtist">VibeTunes</div>
+    </div>
+    <div class="player-mini-ctrls">
+      <button class="player-btn-icon" id="playerHeartBtn" onclick="toggleCurrentTrackLike()" title="Like">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+      </button>
+      <button class="player-btn-circle" id="playerPlayPauseBtn" onclick="togglePlayPause()" title="Play/Pause">
+        <svg id="playIconSvg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+      </button>
+      <button class="player-btn-icon" onclick="playNextTrack()" title="Next">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2"></line></svg>
+      </button>
+      <button class="player-btn-icon" onclick="openLyrics()" title="Lyrics">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Dock (Home, Search, Liked) -->
+  <nav class="mobile-bottom-dock">
+    <button class="dock-tab-btn active" id="dockBtnHome" onclick="switchTab('home')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="dock-tab-btn" id="dockBtnSearch" onclick="switchTab('search')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      <span>Search</span>
+    </button>
+    <button class="dock-tab-btn" id="dockBtnLiked" onclick="switchTab('liked')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <span>Liked</span>
+    </button>
+  </nav>
+
+  <!-- Synced Lyrics Overlay Screen -->
+  <div class="lyrics-overlay" id="lyricsOverlay">
+    <div class="lyrics-header">
+      <div>
+        <h3 id="lyricsTitle" style="color:#fff; font-size:1.1rem;">Song Title</h3>
+        <p id="lyricsArtist" style="color:var(--text-muted); font-size:0.8rem;">Artist</p>
+      </div>
+      <button class="btn-header-pill" onclick="closeLyrics()">Close ✕</button>
+    </div>
+    <div class="lyrics-body" id="lyricsBody">
+      <p class="active-line">Lyrics are syncing to audio stream...</p>
+      <p>Enjoy high-fidelity music on VibeTunes.</p>
+    </div>
+  </div>
+
+  <!-- Legal & DMCA Modal -->
+  <div class="legal-modal-backdrop" id="legalModal" onclick="closeLegalModal(event)">
+    <div class="legal-card" onclick="event.stopPropagation()">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+        <h3>Legal Notice &amp; DMCA Disclaimer</h3>
+        <button class="btn-header-pill" onclick="closeLegalModal()">✕</button>
+      </div>
+      <p><strong>Non-Commercial Educational &amp; Research Tool:</strong> VibeTunes is an open-source, non-commercial software application created exclusively for educational research, interface design demonstration, and personal indexing.</p>
+      <p><strong>No Hosting of Copyrighted Content:</strong> VibeTunes does not host, store, cache, upload, or broadcast any audio or copyrighted media files on its servers. All streams and metadata are indexed from publicly accessible third-party endpoints without DRM circumvention.</p>
+      <p><strong>DMCA Compliance &amp; Takedown Policy:</strong> In accordance with 17 U.S.C. § 512, any copyright owner wishing to request removal of indexed search links may contact us at <code>copyright@vibetunes.app</code> or open an issue on our GitHub repository. Legitimate requests are fulfilled within 24–48 hours.</p>
+      <p>All trademarks, logos, song titles, and artist intellectual property belong to their respective copyright owners.</p>
+      <button class="btn-login" style="width:100%; margin-top:8px;" onclick="closeLegalModal()">I Understand</button>
+    </div>
+  </div>
+
+  <audio id="vibeAudio" preload="auto"></audio>
+
+  <script>
+    // State management
+    let currentTab = 'home';
+    let currentTrack = null;
+    let playlistQueue = [];
+    let currentQueueIndex = -1;
+    let isPlaying = false;
+    let hlsInstance = null;
+    let userLikedList = JSON.parse(localStorage.getItem('vibetunes_liked') || '[]');
+    let searchDebounceTimer = null;
+    let currentSearchAbort = null;
+
+    const audioEl = document.getElementById('vibeAudio');
+
+    // Preset seed songs for initial load
+    const SEED_TRACKS = [
+      {
+            "id": "koWi7GRH",
+            "title": "Apna Bana Le",
+            "artist": "Amitabh Bhattacharya, Sachin-Jigar, Arijit Singh",
+            "album": "Sachin Jigar Bollywood Hits",
+            "image": "https://c.saavncdn.com/228/Sachin-Jigar-Bollywood-Hits-Hindi-2026-20260630213800-500x500.jpg",
+            "media_url": "https://aac.saavncdn.com/228/bed7fe5f8fe04ae6432bcb0717e2b74e_320.mp4"
+      },
+      {
+            "id": "rjkrTnma",
+            "title": "Kesariya",
+            "artist": "Pritam, Arijit Singh, Amitabh Bhattacharya",
+            "album": "Brahmastra",
+            "image": "https://c.saavncdn.com/871/Brahmastra-Original-Motion-Picture-Soundtrack-Hindi-2022-20221006155213-500x500.jpg",
+            "media_url": "https://aac.saavncdn.com/871/c2febd353f3a076a406fa37510f31f9f_320.mp4"
+      },
+      {
+            "id": "CVeqCCYc",
+            "title": "Tauba Tauba",
+            "artist": "Karan Aujla",
+            "album": "Bad Newz",
+            "image": "https://c.saavncdn.com/992/Bad-Newz-Hindi-2024-20250730113701-500x500.jpg",
+            "media_url": "https://aac.saavncdn.com/992/5d44da8bc1d78fb72d18b701d758fd1f_320.mp4"
+      },
+      {
+            "id": "T3JBuGjG",
+            "title": "Born to Shine",
+            "artist": "Diljit Dosanjh",
+            "album": "Route 66",
+            "image": "https://c.saavncdn.com/945/Route-66-Punjabi-2021-20240708055109-500x500.jpg",
+            "media_url": "https://aac.saavncdn.com/945/b509ce839059a03d7fa023630236b568_320.mp4"
+      },
+      {
+            "id": "faloMmjX",
+            "title": "Chaleya",
+            "artist": "Anirudh Ravichander, Arijit Singh, Shilpa Rao",
+            "album": "Jawan",
+            "image": "https://c.saavncdn.com/047/Jawan-Hindi-2023-20230921190854-500x500.jpg",
+            "media_url": "https://aac.saavncdn.com/047/d1366530468931703ac909e82a3ee788_320.mp4"
+      },
+      {
+            "id": "aRZbUYD7",
+            "title": "Tum Hi Ho",
+            "artist": "Mithoon, Arijit Singh",
+            "album": "Aashiqui 2",
+            "image": "https://c.saavncdn.com/430/Aashiqui-2-Hindi-2013-500x500.jpg",
+            "media_url": "https://aac.saavncdn.com/430/5c5ea5cc00e3bff45616013226f376fe_320.mp4"
+      },
+      {
+            "id": "t8ni7gtc",
+            "title": "Heeriye",
+            "artist": "Bazzotorous, Himadhri Brahmbhatt, Akshay Baheti, Haryaksh Vyas",
+            "album": "Heeriye",
+            "image": "https://c.saavncdn.com/349/Heeriye-Hindi-2026-20261029143402-500x500.jpg",
+            "media_url": "https://aac.saavncdn.com/349/660e8e97b0aaace75d8f6335f42cd9a4_320.mp4"
+      },
+      {
+            "id": "cRuFRkDP",
+            "title": "Players",
+            "artist": "Badshah, Karan Aujla",
+            "album": "Players",
+            "image": "https://c.saavncdn.com/843/Players-Hindi-2022-20221220210631-500x500.jpg",
+            "media_url": "https://aac.saavncdn.com/843/2b84943438d47dd6bdb3fa077e3d8943_320.mp4"
+      },
+      {
+            "id": "psdiPYCW",
+            "title": "Hass Hass (Lofi)",
+            "artist": "Dr Alone Singh",
+            "album": "Hass Hass",
+            "image": "https://c.saavncdn.com/048/Hass-Hass-Instrumental-2026-20260417101144-500x500.jpg",
+            "media_url": "https://aac.saavncdn.com/048/858554c6bef29a26f567702b265090f6_320.mp4"
+      },
+      {
+            "id": "PfcG4gJU",
+            "title": "Excuses",
+            "artist": "AP Dhillon, Gurinder Gill, Intense",
+            "album": "Excuses",
+            "image": "https://c.saavncdn.com/890/Excuses-English-2021-20210930112054-500x500.jpg",
+            "media_url": "https://aac.saavncdn.com/890/a18aabc4681dc6c334d5d29b67e84a0f_320.mp4"
+      },
+      {
+            "id": "nJ6Z-ayZ",
+            "title": "G.O.A.T.",
+            "artist": "Diljit Dosanjh",
+            "album": "G.O.A.T.",
+            "image": "https://c.saavncdn.com/597/G-O-A-T-Punjabi-2020-20240708055140-500x500.jpg",
+            "media_url": "https://aac.saavncdn.com/597/ce842951d6cde3c4355046ca5e250809_320.mp4"
+      }
+];
+
+    // Initialization
+    window.addEventListener('DOMContentLoaded', () => {
+      updateGreeting();
+      renderQuickPicks();
+      loadSuggestedSongs();
+      loadCategory('Discover Songs');
+      renderGenreBrowseTiles();
+      updateLikedCountBadge();
+
+      // Audio element listeners
+      audioEl.addEventListener('play', () => {
+        isPlaying = true;
+        updatePlayPauseIcons();
+        if (window.AndroidBridge && window.AndroidBridge.acquireWakeLock) {
+          window.AndroidBridge.acquireWakeLock();
+        }
+      });
+
+      audioEl.addEventListener('pause', () => {
+        isPlaying = false;
+        updatePlayPauseIcons();
+      });
+
+      audioEl.addEventListener('ended', () => {
+        // Vibe engine: automatically play next or find matching vibe in background
+        playNextTrack();
+      });
+    });
+
+    // Native Hardware Back Button Handler
+    window.__onAndroidBackPressed = function() {
+      const lyrics = document.getElementById('lyricsOverlay');
+      if (lyrics && lyrics.classList.contains('open')) {
+        closeLyrics();
+        return true;
+      }
+      const legal = document.getElementById('legalModal');
+      if (legal && legal.classList.contains('open')) {
+        closeLegalModal();
+        return true;
+      }
+      if (currentTab !== 'home') {
+        switchTab('home');
+        return true;
+      }
+      return false; // let native double tap exit
+    };
+
+    // Navigation Tab Switching
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.dock-tab-btn').forEach(b => b.classList.remove('active'));
+
+      if (tab === 'home') {
+        document.getElementById('viewHome').classList.add('active');
+        document.getElementById('dockBtnHome').classList.add('active');
+      } else if (tab === 'search') {
+        document.getElementById('viewSearch').classList.add('active');
+        document.getElementById('dockBtnSearch').classList.add('active');
+        const input = document.getElementById('searchInput');
+        if (input) setTimeout(() => input.focus(), 100);
+      } else if (tab === 'liked') {
+        document.getElementById('viewLiked').classList.add('active');
+        document.getElementById('dockBtnLiked').classList.add('active');
+        renderLikedSongs();
+      }
+      const arena = document.getElementById('mainArena');
+      if (arena) arena.scrollTop = 0;
+    }
+
+    // Dynamic Greeting
+    function updateGreeting() {
+      const hr = new Date().getHours();
+      let text = 'Good Morning';
+      if (hr >= 12 && hr < 17) text = 'Good Afternoon';
+      else if (hr >= 17) text = 'Good Evening';
+      document.getElementById('greetingTitle').textContent = text;
+    }
+
+    // Render Top Quick Picks (2 per row on mobile)
+    function renderQuickPicks() {
+      const grid = document.getElementById('backdropGrid');
+      let html = '';
+      SEED_TRACKS.forEach((track, idx) => {
+        html += `
+          <div class="backdrop-song-card" style="background-image: url('${track.image}');" onclick="playSeedTrack(${idx})">
+            <div class="backdrop-card-overlay"></div>
+            <div class="backdrop-card-content">
+              <img src="${track.image}" class="backdrop-art-img" alt="${escapeHtml(track.title)}" onerror="this.src='./static/fallback_cover.svg';">
+              <div class="backdrop-text-wrap">
+                <div class="backdrop-title">${escapeHtml(track.title)}</div>
+                <div class="backdrop-artist">${escapeHtml(track.artist)}</div>
+              </div>
+              <div class="backdrop-play-icon">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+      grid.innerHTML = html;
+    }
+
+    // Suggested Songs
+    async function loadSuggestedSongs() {
+      const grid = document.getElementById('suggestedSongsGrid');
+      grid.innerHTML = '<div style="color:var(--text-dim); padding:20px; grid-column:1/-1; text-align:center;">Loading fresh tracks...</div>';
+      try {
+        const songs = await window.vibetunesApi.searchSongs('Bollywood Hits 2024', 6);
+        if (songs && songs.length > 0) {
+          renderSongGrid(songs, grid);
+        } else {
+          renderSongGrid(SEED_TRACKS, grid);
+        }
+      } catch (e) {
+        renderSongGrid(SEED_TRACKS, grid);
+      }
+    }
+
+    // Category Loading
+    async function loadCategory(catName, btnEl) {
+      if (btnEl) {
+        document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+        btnEl.classList.add('active');
+      }
+      const heading = document.getElementById('crateHeading');
+      if (heading) {
+        heading.innerHTML = `<span>${escapeHtml(catName)}</span>`;
+      }
+      const grid = document.getElementById('discoveryGrid');
+      grid.innerHTML = '<div style="color:var(--text-dim); padding:20px; grid-column:1/-1; text-align:center;">Fetching songs...</div>';
+
+      const catQueryMap = {
+        'Discover Songs': 'Top Bollywood Hits 2024',
+        'Trending Hits': 'Trending Hindi Songs',
+        'Bollywood Romance': 'Romantic Hindi Hits',
+        'Punjabi Hits': 'Top Punjabi Hits',
+        'Global Hits': 'Global Top Billboard Hits',
+        'Chill & Lo-Fi': 'Bollywood Lofi Chill',
+        'Acoustic & Indie': 'Indian Acoustic Indie'
+      };
+      const query = catQueryMap[catName] || catName;
+
+      try {
+        const songs = await window.vibetunesApi.searchSongs(query, 12);
+        if (songs && songs.length > 0) {
+          renderSongGrid(songs, grid);
+        } else {
+          renderSongGrid(SEED_TRACKS, grid);
+        }
+      } catch (e) {
+        renderSongGrid(SEED_TRACKS, grid);
+      }
+    }
+
+    // Reusable Song Grid Renderer
+    function renderSongGrid(songs, container) {
+      let html = '';
+      songs.forEach((song, idx) => {
+        const isLiked = userLikedList.some(s => s.id === song.id);
+        const cover = song.image || './static/fallback_cover.svg';
+        html += `
+          <div class="song-card" onclick="playSingleTrack(${JSON.stringify(song).replace(/"/g, '&quot;')})">
+            <div class="song-art-wrap">
+              <img src="${cover}" class="song-art-img" alt="${escapeHtml(song.title)}" loading="lazy" onerror="this.src='./static/fallback_cover.svg';">
+              <button class="song-card-play-btn" title="Play">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              </button>
+            </div>
+            <div>
+              <div class="song-title-text" title="${escapeHtml(song.title)}">${escapeHtml(song.title)}</div>
+              <div class="song-artist-text" title="${escapeHtml(song.artist)}">${escapeHtml(song.artist)}</div>
+            </div>
+            <div class="song-card-footer" onclick="event.stopPropagation()">
+              <span>${song.source === 'gaana' ? 'Gaana' : 'JioSaavn'}</span>
+              <button class="btn-card-heart ${isLiked ? 'liked' : ''}" onclick="toggleLikeTrack(${JSON.stringify(song).replace(/"/g, '&quot;')}, this)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="${isLiked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+              </button>
+            </div>
+          </div>
+        `;
+      });
+      container.innerHTML = html;
+    }
+
+    // Playback functions
+    function playSeedTrack(idx) {
+      const track = SEED_TRACKS[idx];
+      playlistQueue = SEED_TRACKS;
+      currentQueueIndex = idx;
+      playTrack(track);
+    }
+
+    function playSingleTrack(track) {
+      playlistQueue = [track];
+      currentQueueIndex = 0;
+      playTrack(track);
+    }
+
+    function playTrack(track) {
+      currentTrack = track;
+      const bar = document.getElementById('playerBar');
+      bar.classList.add('active');
+
+      document.getElementById('playerTitle').textContent = track.title || 'Untitled';
+      document.getElementById('playerArtist').textContent = track.artist || 'Artist';
+      document.getElementById('playerCover').src = track.image || './static/fallback_cover.svg';
+
+      updateHeartButtonState();
+
+      // Check if HLS stream or standard media URL
+      const url = track.media_url;
+      if (!url) {
+        if (window.AndroidBridge && window.AndroidBridge.showToast) {
+          window.AndroidBridge.showToast('Audio stream unavailable for this track');
+        }
+        return;
+      }
+
+      if (track.isHls || url.includes('.m3u8')) {
+        if (Hls.isSupported()) {
+          if (hlsInstance) {
+            hlsInstance.destroy();
+          }
+          hlsInstance = new Hls();
+          hlsInstance.loadSource(url);
+          hlsInstance.attachMedia(audioEl);
+          hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+            audioEl.play().catch(e => console.warn(e));
+          });
+        } else if (audioEl.canPlayType('application/vnd.apple.mpegurl')) {
+          audioEl.src = url;
+          audioEl.play().catch(e => console.warn(e));
+        }
+      } else {
+        if (hlsInstance) {
+          hlsInstance.destroy();
+          hlsInstance = null;
+        }
+        audioEl.src = url;
+        audioEl.play().catch(e => console.warn(e));
+      }
+
+      if (window.AndroidBridge && window.AndroidBridge.showToast) {
+        window.AndroidBridge.showToast(`Playing: ${track.title}`);
+      }
+    }
+
+    function togglePlayPause() {
+      if (!currentTrack) return;
+      if (audioEl.paused) {
+        audioEl.play().catch(e => console.warn(e));
+      } else {
+        audioEl.pause();
+      }
+    }
+
+    function updatePlayPauseIcons() {
+      const btn = document.getElementById('playerPlayPauseBtn');
+      if (isPlaying) {
+        btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>';
+      } else {
+        btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>';
+      }
+    }
+
+    function playNextTrack() {
+      if (playlistQueue.length > 0 && currentQueueIndex < playlistQueue.length - 1) {
+        currentQueueIndex++;
+        playTrack(playlistQueue[currentQueueIndex]);
+      } else {
+        // Automatically search and play matching vibe in background
+        if (currentTrack) {
+          window.vibetunesApi.searchSongs(currentTrack.title, 5).then(songs => {
+            if (songs && songs.length > 1) {
+              playSingleTrack(songs[1]);
+            }
+          });
+        }
+      }
+    }
+
+    // SEARCH IMPLEMENTATION (Debounced & Immediate Overwrite)
+    function handleSearchInput(val) {
+      const q = (val || '').trim();
+      const clearBtn = document.getElementById('searchClearBtn');
+      clearBtn.style.display = q ? 'flex' : 'none';
+
+      clearTimeout(searchDebounceTimer);
+
+      if (!q) {
+        document.getElementById('searchSuggestionsBox').style.display = 'none';
+        document.getElementById('searchResultsSection').style.display = 'none';
+        document.getElementById('genreBrowseSection').style.display = 'flex';
+        return;
+      }
+
+      // Fast debounce for autocomplete & search
+      searchDebounceTimer = setTimeout(async () => {
+        // 1. Fetch Popular Autocomplete Suggestions
+        try {
+          const suggs = await window.vibetunesApi.getSuggestions(q);
+          renderSuggestions(suggs, q);
+        } catch (e) {}
+
+        // 2. Fetch and Live-Overwrite Search Results
+        executeSearch(q);
+      }, 180);
+    }
+
+    function renderSuggestions(suggs, query) {
+      const box = document.getElementById('searchSuggestionsBox');
+      const list = document.getElementById('suggestionsList');
+      if (!suggs || suggs.length === 0) {
+        box.style.display = 'none';
+        return;
+      }
+
+      let html = '';
+      suggs.slice(0, 5).forEach(s => {
+        html += `
+          <div class="search-suggestion-item" onclick="selectSuggestion('${escapeHtml(s.title)}')">
+            <img src="${s.image}" class="sugg-art-img" alt="${escapeHtml(s.title)}" onerror="this.src='./static/fallback_cover.svg';">
+            <div class="sugg-info">
+              <div class="sugg-title">${escapeHtml(s.title)}</div>
+              <div class="sugg-artist">${escapeHtml(s.artist)}</div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="color:var(--text-dim);"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+          </div>
+        `;
+      });
+      list.innerHTML = html;
+      box.style.display = 'flex';
+    }
+
+    function selectSuggestion(title) {
+      const input = document.getElementById('searchInput');
+      input.value = title;
+      document.getElementById('searchSuggestionsBox').style.display = 'none';
+      executeSearch(title);
+    }
+
+    async function executeSearch(query) {
+      if (!query || !query.trim()) return;
+      const q = query.trim();
+
+      const resultsSection = document.getElementById('searchResultsSection');
+      const browseSection = document.getElementById('genreBrowseSection');
+      const grid = document.getElementById('searchResultsGrid');
+      const header = document.getElementById('searchResultsHeader');
+
+      resultsSection.style.display = 'flex';
+      browseSection.style.display = 'none';
+      header.innerHTML = `Search Results: <span style="color:var(--accent);">"${escapeHtml(q)}"</span>`;
+
+      try {
+        const songs = await window.vibetunesApi.searchSongs(q, 16);
+        if (songs && songs.length > 0) {
+          renderSongGrid(songs, grid);
+        } else {
+          grid.innerHTML = '<div style="color:var(--text-dim); padding:30px; grid-column:1/-1; text-align:center;">No songs found. Try another search.</div>';
+        }
+      } catch (e) {
+        if (e.name !== 'AbortError') {
+          grid.innerHTML = '<div style="color:var(--text-dim); padding:30px; grid-column:1/-1; text-align:center;">Search error. Check network connection.</div>';
+        }
+      }
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('searchInput');
+      input.value = '';
+      document.getElementById('searchClearBtn').style.display = 'none';
+      document.getElementById('searchSuggestionsBox').style.display = 'none';
+      document.getElementById('searchResultsSection').style.display = 'none';
+      document.getElementById('genreBrowseSection').style.display = 'flex';
+    }
+
+    // Genre Browse Tiles
+    function renderGenreBrowseTiles() {
+      const genres = [
+        { name: 'Bollywood Hits', color: 'linear-gradient(135deg, #e11d48, #be123c)' },
+        { name: 'Punjabi Pop', color: 'linear-gradient(135deg, #f59e0b, #d97706)' },
+        { name: 'Romantic Songs', color: 'linear-gradient(135deg, #ec4899, #db2777)' },
+        { name: 'Lo-Fi Chill', color: 'linear-gradient(135deg, #8b5cf6, #7c3aed)' },
+        { name: 'Global Top 50', color: 'linear-gradient(135deg, #3b82f6, #2563eb)' },
+        { name: 'Acoustic & Indie', color: 'linear-gradient(135deg, #10b981, #059669)' }
+      ];
+
+      const grid = document.getElementById('genreTilesGrid');
+      let html = '';
+      genres.forEach(g => {
+        html += `
+          <div class="genre-tile" style="background: ${g.color};" onclick="selectGenre('${escapeHtml(g.name)}')">
+            <span>${escapeHtml(g.name)}</span>
+          </div>
+        `;
+      });
+      grid.innerHTML = html;
+    }
+
+    function selectGenre(genreName) {
+      const input = document.getElementById('searchInput');
+      input.value = genreName;
+      executeSearch(genreName);
+    }
+
+    // Liked Songs Management
+    function toggleCurrentTrackLike() {
+      if (!currentTrack) return;
+      const idx = userLikedList.findIndex(s => s.id === currentTrack.id);
+      if (idx > -1) {
+        userLikedList.splice(idx, 1);
+      } else {
+        userLikedList.push(currentTrack);
+      }
+      localStorage.setItem('vibetunes_liked', JSON.stringify(userLikedList));
+      updateHeartButtonState();
+      updateLikedCountBadge();
+    }
+
+    function toggleLikeTrack(track, btnEl) {
+      const idx = userLikedList.findIndex(s => s.id === track.id);
+      if (idx > -1) {
+        userLikedList.splice(idx, 1);
+        if (btnEl) {
+          btnEl.classList.remove('liked');
+          btnEl.querySelector('svg').setAttribute('fill', 'none');
+        }
+      } else {
+        userLikedList.push(track);
+        if (btnEl) {
+          btnEl.classList.add('liked');
+          btnEl.querySelector('svg').setAttribute('fill', 'currentColor');
+        }
+      }
+      localStorage.setItem('vibetunes_liked', JSON.stringify(userLikedList));
+      updateHeartButtonState();
+      updateLikedCountBadge();
+    }
+
+    function updateHeartButtonState() {
+      const btn = document.getElementById('playerHeartBtn');
+      if (!currentTrack) return;
+      const isLiked = userLikedList.some(s => s.id === currentTrack.id);
+      if (isLiked) {
+        btn.style.color = 'var(--liked-pink)';
+        btn.querySelector('svg').setAttribute('fill', 'currentColor');
+      } else {
+        btn.style.color = 'var(--text-dim)';
+        btn.querySelector('svg').setAttribute('fill', 'none');
+      }
+    }
+
+    function updateLikedCountBadge() {
+      const badge = document.getElementById('likedCountBadge');
+      if (badge) badge.textContent = `${userLikedList.length} TRACKS`;
+    }
+
+    function renderLikedSongs() {
+      const grid = document.getElementById('likedGrid');
+      if (userLikedList.length === 0) {
+        grid.innerHTML = '<div style="color:var(--text-dim); padding:40px; grid-column:1/-1; text-align:center;">No liked songs yet.<br>Tap the heart icon on any song to save it here!</div>';
+        return;
+      }
+      renderSongGrid(userLikedList, grid);
+    }
+
+    // Lyrics overlay
+    function openLyrics() {
+      if (!currentTrack) return;
+      document.getElementById('lyricsTitle').textContent = currentTrack.title || 'Song';
+      document.getElementById('lyricsArtist').textContent = currentTrack.artist || 'Artist';
+      document.getElementById('lyricsOverlay').classList.add('open');
+      if (window.AndroidBridge && window.AndroidBridge.setKeepScreenOn) {
+        window.AndroidBridge.setKeepScreenOn(true);
+      }
+    }
+
+    function closeLyrics() {
+      document.getElementById('lyricsOverlay').classList.remove('open');
+      if (window.AndroidBridge && window.AndroidBridge.setKeepScreenOn) {
+        window.AndroidBridge.setKeepScreenOn(false);
+      }
+    }
+
+    // Legal modal
+    function openLegalModal() {
+      document.getElementById('legalModal').classList.add('open');
+    }
+
+    function closeLegalModal(e) {
+      if (!e || e.target.id === 'legalModal') {
+        document.getElementById('legalModal').classList.remove('open');
+      }
+    }
+
+    // Auth handler
+    function handleAuthClick() {
+      if (window.AndroidBridge && window.AndroidBridge.showToast) {
+        window.AndroidBridge.showToast('Connecting to Firebase Auth...');
+      }
+      alert('Firebase Authentication: To connect your Google or Email Sign-in, enter your Firebase credentials in firebase_config.json as described in the setup guide.');
+    }
+
+    // Utility: HTML Escaping
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
