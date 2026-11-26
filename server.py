@@ -156,6 +156,8 @@ def get_reccobeats_recommendations(title: str):
 # ==========================================
 
 @app.route("/")
+@app.route("/api/index")
+@app.route("/api")
 def landing():
     """Landing Page for VibeTunes"""
     return render_template("landing.html")
