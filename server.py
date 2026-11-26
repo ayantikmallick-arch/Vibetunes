@@ -24,7 +24,12 @@ SEARCH_CACHE = {}
 FEED_CACHE = {}
 CACHE_TTL = 300  # 5 minutes in-memory cache
 
-app = Flask(__name__, template_folder="templates", static_folder="static")
+BASE_DIR = Path(__file__).resolve().parent
+app = Flask(
+    __name__,
+    template_folder=str(BASE_DIR / "templates"),
+    static_folder=str(BASE_DIR / "static"),
+)
 app.secret_key = os.environ.get("SECRET", "vibetunes_ultra_session_key_8821")
 app.config['TEMPLATES_AUTO_RELOAD'] = True
 app.jinja_env.auto_reload = True
@@ -156,8 +161,9 @@ def get_reccobeats_recommendations(title: str):
 # ==========================================
 
 @app.route("/")
-@app.route("/api/index")
 @app.route("/api")
+@app.route("/api/index")
+@app.route("/api/index.py")
 def landing():
     """Landing Page for VibeTunes"""
     return render_template("landing.html")
@@ -177,6 +183,7 @@ def verify_otp_page():
 
 
 @app.route("/app")
+@app.route("/api/app")
 def app_player():
     """The Main VibeTunes Music Player Application"""
     return render_template("app.html")
