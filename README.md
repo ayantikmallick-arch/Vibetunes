@@ -1,38 +1,121 @@
-# JioSaavn API - Test Song Searching App
+# VibeTunes 🎵
 
-A lightweight local testing application for the [JioSaavnAPI](https://github.com/cyberboysumanjay/JioSaavnAPI).
+[![GitHub Release](https://img.shields.io/github/v/release/ayantikmallick-arch/Vibetunes?color=f95738&style=flat-square)](https://github.com/ayantikmallick-arch/Vibetunes/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
+[![Python: 3.10+](https://img.shields.io/badge/Python-3.10+-3776ab.svg?style=flat-square&logo=python&logoColor=white)](https://python.org)
+[![Android: 7.0+](https://img.shields.io/badge/Android-7.0+-3ddc84.svg?style=flat-square&logo=android&logoColor=white)](https://github.com/ayantikmallick-arch/Vibetunes/releases/latest)
+[![Deployment: Vercel](https://img.shields.io/badge/Vercel-Deployed-000000.svg?style=flat-square&logo=vercel&logoColor=white)](https://vibetunesmusic.vercel.app/)
 
-## Setup & Location
-- **Path:** `F:\jiosaavn-test`
-- **Virtual Environment:** `F:\jiosaavn-test\venv`
-- **Main Server:** `F:\jiosaavn-test\server.py`
-- **Web UI:** `http://127.0.0.1:5000`
+A modern, open-source music streaming web client and companion Android application featuring a unified multi-provider catalog (JioSaavn & Gaana), synchronized lyrics, blurred picture backdrops, and native background playback.
 
-## Features
-- **Search songs:** Search by song title, artist name, or album.
-- **Audio playback:** In-browser audio player playing AAC 320kbps / 160kbps streams directly from Saavn CDN.
-- **Media URLs:** View and copy decrypted `.mp4` audio stream URLs directly.
-- **Inspect JSON:** Collapsible raw API response inspector for developer testing.
-- **Direct Lookup:** Query by Song ID, JioSaavn song perma-URL, Album URL, or Playlist URL.
-- **Lyrics fetch:** View song lyrics when available.
+---
 
-## How to Run
+## 🌐 Live Web Application & Direct Downloads
 
-### Method 1: Double-click launcher
-Double-click `run.bat` in `F:\jiosaavn-test\`. It will automatically launch the server and open `http://127.0.0.1:5000` in your browser.
+* **Live Web App:** [https://vibetunesmusic.vercel.app/](https://vibetunesmusic.vercel.app/)
+* **Direct Android APK Download:** [Download `vibetunes-v1.0.0.apk`](https://github.com/ayantikmallick-arch/Vibetunes/releases/download/v1.0.0/vibetunes-v1.0.0.apk)
+* **GitHub Releases:** [View All Releases](https://github.com/ayantikmallick-arch/Vibetunes/releases)
 
-### Method 2: Command Line
-```powershell
-cd F:\jiosaavn-test
-.\venv\Scripts\python.exe server.py
-```
-Open [http://127.0.0.1:5000](http://127.0.0.1:5000) in your browser.
+---
 
-## API Endpoints (for Testing)
-- `GET /` — Interactive web interface
-- `GET /song/?query=<name>&songdata=true&lyrics=false` — Search songs
-- `GET /song/get/?id=<song_id>&lyrics=false` — Fetch song details by ID
-- `GET /playlist/?query=<playlist_url>` — Fetch playlist
-- `GET /album/?query=<album_url>` — Fetch album
-- `GET /lyrics/?query=<song_id_or_url>` — Fetch lyrics
-- `GET /api/health` — API health check
+## ✨ Features
+
+- **Multi-Provider Search:** Query and stream audio from multiple public cloud providers simultaneously with automatic fallback.
+- **Mobile-First Layout:** Designed for handheld devices with 2 backdrop quick-picks in a row and a dual-column touch card grid.
+- **As-You-Type Search:** Real-time autocomplete suggestions sorted by streaming popularity with debounced cancellation to eliminate race conditions.
+- **Synchronized Lyrics:** Live time-synced lyrics viewer integrated directly into the playback drawer.
+- **Native Android APK:**
+  - Fullscreen immersive dark interface (`#090a0d`).
+  - Native background audio playback with partial wake-lock support.
+  - Native back-button navigation with double-tap exit confirmation.
+- **DMCA & Legal Compliance:** Open-source educational tool with clear takedown notices.
+
+---
+
+## 📱 Android Application Specifications
+
+| Attribute | Specification |
+|---|---|
+| **Package Name** | `com.vibetunes.app` |
+| **Target SDK** | Android 14 (API 34) |
+| **Minimum SDK** | Android 7.0 (API 24) |
+| **APK Size** | ~583 KB (Ultra-lightweight) |
+| **Architecture** | Universal (ARM, ARM64, x86, x86_64) |
+| **Signing** | APK Signature Scheme v2 & v3 |
+
+---
+
+## 🚀 Quick Start (Local Setup)
+
+### Prerequisites
+- Python 3.10 or higher
+- Git
+
+### Installation
+
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/ayantikmallick-arch/Vibetunes.git
+   cd Vibetunes
+   ```
+
+2. **Create a virtual environment:**
+   ```bash
+   python -m venv venv
+   # On Windows:
+   .\venv\Scripts\activate
+   # On macOS/Linux:
+   source venv/bin/activate
+   ```
+
+3. **Install dependencies:**
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. **Launch the application:**
+   ```bash
+   python server.py
+   ```
+   Open [http://127.0.0.1:5000](http://127.0.0.1:5000) in your browser.
+
+---
+
+## ☁️ Deployment (Vercel)
+
+The repository is configured out-of-the-box for serverless deployment on Vercel:
+
+1. Import the repository into your Vercel team dashboard.
+2. The included [`vercel.json`](vercel.json) routes requests to [`api/index.py`](api/index.py) using the Python serverless runtime.
+3. Static files are served directly from [`static/`](static/) via edge CDN.
+
+---
+
+## 🔐 Firebase Authentication Setup
+
+To link Firebase Authentication (Google Sign-In / Email Auth) to the Android APK:
+
+1. Register `com.vibetunes.app` in your Firebase Console project.
+2. Add your SHA-1 and SHA-256 certificate fingerprints in **Project Settings > General**:
+   * **SHA-1:** `F1:2B:78:1C:B9:1E:31:A8:C5:9B:6C:9C:93:A6:D7:57:84:01:A1:A9`
+   * **SHA-256:** `1D:B8:74:60:BA:53:84:27:72:30:40:97:84:38:3D:D2:04:CD:E4:D7:1B:0B:6D:B6:5F:78:8C:EA:03:3A:C4:51`
+3. Enable **Email/Password** and **Google** under **Authentication > Sign-in method**.
+4. Configure your client credentials in the app settings.
+
+---
+
+## 📜 Legal & Fair Use Notice
+
+VibeTunes is an open-source, non-commercial software client created exclusively for educational research and interface experimentation. 
+
+- VibeTunes does not host, store, cache, upload, or own any copyrighted media files on its servers.
+- All media streams and metadata are resolved dynamically from public third-party endpoints without DRM modification.
+- In accordance with 17 U.S.C. § 512 (DMCA), copyright owners may submit takedown requests to `copyright@vibetunes.app` or open a GitHub issue. Legitimate requests are fulfilled within 24–48 hours.
+
+For full details, please refer to [LEGAL.md](LEGAL.md).
+
+---
+
+## 📄 License
+
+Distributed under the [MIT License](LICENSE).
