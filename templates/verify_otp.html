@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verify Code — VibeTunes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000000;
+      --card: #121212;
+      --border: #282828;
+      --text: #ffffff;
+      --text-muted: #a7a7a7;
+      --accent: #1ed760;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+
+    .auth-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 440px;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      text-decoration: none;
+      color: #fff;
+    }
+
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      object-fit: cover;
+    }
+
+    .brand-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .auth-heading {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 8px;
+    }
+
+    .auth-sub {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 28px;
+      line-height: 1.5;
+    }
+
+    .auth-sub strong {
+      color: #fff;
+    }
+
+    .otp-inputs {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 24px;
+      width: 100%;
+    }
+
+    .otp-box {
+      width: 52px;
+      height: 56px;
+      background: #181818;
+      border: 1px solid #727272;
+      border-radius: 6px;
+      color: #ffffff;
+      font-size: 1.5rem;
+      font-weight: 700;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .otp-box:focus {
+      border-color: #ffffff;
+      background: #202020;
+    }
+
+    .btn-verify {
+      width: 100%;
+      background: #ffffff;
+      color: #000000;
+      border: none;
+      border-radius: 9999px;
+      padding: 14px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.15s;
+    }
+
+    .btn-verify:hover {
+      background: #e4e4e7;
+      transform: scale(1.01);
+    }
+
+    .test-hint {
+      margin-top: 18px;
+      font-size: 0.8rem;
+      color: #71717a;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px dashed #3f3f46;
+    }
+
+    .test-hint code {
+      color: #a1a1aa;
+      font-weight: 700;
+    }
+
+    .resend-row {
+      margin-top: 24px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .resend-btn {
+      background: none;
+      border: none;
+      color: #ffffff;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: underline;
+      font-family: inherit;
+    }
+
+    .resend-btn:disabled {
+      color: #71717a;
+      cursor: not-allowed;
+      text-decoration: none;
+    }
+
+    .alert-banner {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 4px;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid #ef4444;
+      color: #fca5a5;
+      font-size: 0.82rem;
+      margin-bottom: 16px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="auth-card">
+    <a href="/" class="brand-wrap">
+      <img src="/static/logo.jpg" alt="VibeTunes" class="brand-logo" onerror="this.onerror=null; this.src='/static/fallback_cover.svg';">
+      <span class="brand-title">VibeTunes</span>
+    </a>
+
+    <h1 class="auth-heading">Check your email</h1>
+    <p class="auth-sub">
+      We sent a 6-digit confirmation code to<br>
+      <strong id="displayEmail">{{ email or 'your email' }}</strong>
+    </p>
+
+    <div class="alert-banner" id="alertBanner"></div>
+
+    <form onsubmit="event.preventDefault(); submitOtp();" style="width: 100%;">
+      <div class="otp-inputs">
+        <input type="text" class="otp-box" maxlength="1" autofocus>
+        <input type="text" class="otp-box" maxlength="1">
+        <input type="text" class="otp-box" maxlength="1">
+        <input type="text" class="otp-box" maxlength="1">
+        <input type="text" class="otp-box" maxlength="1">
+        <input type="text" class="otp-box" maxlength="1">
+      </div>
+
+      <button type="submit" class="btn-verify" id="verifyBtn">
+        Verify & Open Player
+      </button>
+    </form>
+
+    <div class="test-hint">
+      Testing mode active &bull; Test OTP code: <code>123456</code>
+    </div>
+
+    <div class="resend-row">
+      Didn't get the email? 
+      <button type="button" class="resend-btn" id="resendBtn" onclick="triggerResend()">Resend Code</button>
+    </div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const email = urlParams.get('email') || 'listener@vibetimes.com';
+    document.getElementById('displayEmail').textContent = email;
+
+    const boxes = document.querySelectorAll('.otp-box');
+    boxes.forEach((box, idx) => {
+      box.addEventListener('input', (e) => {
+        if (e.target.value.length === 1 && idx < boxes.length - 1) {
+          boxes[idx + 1].focus();
+        }
+        checkFullCode();
+      });
+
+      box.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !e.target.value && idx > 0) {
+          boxes[idx - 1].focus();
+        }
+      });
+
+      // Handle paste
+      box.addEventListener('paste', (e) => {
+        e.preventDefault();
+        const pasted = (e.clipboardData || window.clipboardData).getData('text').trim();
+        if (/^\d{6}$/.test(pasted)) {
+          pasted.split('').forEach((char, i) => {
+            if (boxes[i]) boxes[i].value = char;
+          });
+          submitOtp();
+        }
+      });
+    });
+
+    function getEnteredOtp() {
+      let code = '';
+      boxes.forEach(b => code += b.value);
+      return code.trim();
+    }
+
+    function checkFullCode() {
+      if (getEnteredOtp().length === 6) {
+        submitOtp();
+      }
+    }
+
+    function showAlert(msg) {
+      const el = document.getElementById('alertBanner');
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+
+    async function submitOtp() {
+      const otp = getEnteredOtp();
+      if (otp.length < 6) {
+        showAlert('Please enter the complete 6-digit code.');
+        return;
+      }
+
+      const btn = document.getElementById('verifyBtn');
+      btn.disabled = true;
+      btn.textContent = 'Verifying...';
+
+      try {
+        const res = await fetch('/api/auth/verify-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email, otp: otp })
+        });
+        const data = await res.json();
+
+        if (data.status) {
+          localStorage.setItem('vibetimes_user', JSON.stringify(data.user));
+          window.location.href = '/app';
+        } else {
+          showAlert(data.error || 'Invalid code.');
+          btn.disabled = false;
+          btn.textContent = 'Verify & Open Player';
+        }
+      } catch (err) {
+        showAlert('Verification failed: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = 'Verify & Open Player';
+      }
+    }
+
+    function triggerResend() {
+      const btn = document.getElementById('resendBtn');
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+
+      fetch('/api/auth/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email })
+      }).then(r => r.json()).then(d => {
+        let count = 30;
+        const interval = setInterval(() => {
+          btn.textContent = `Resend in ${count}s`;
+          count--;
+          if (count < 0) {
+            clearInterval(interval);
+            btn.disabled = false;
+            btn.textContent = 'Resend Code';
+          }
+        }, 1000);
+      });
+    }
+  </script>
+</body>
+</html>

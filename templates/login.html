@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Log in — VibeTunes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000000;
+      --card: #121212;
+      --border: #282828;
+      --text: #ffffff;
+      --text-muted: #a7a7a7;
+      --accent: #1ed760;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+
+    .auth-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 440px;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      text-decoration: none;
+      color: #fff;
+    }
+
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      object-fit: cover;
+    }
+
+    .brand-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .auth-heading {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 28px;
+      text-align: center;
+    }
+
+    .btn-oauth-google {
+      width: 100%;
+      background: transparent;
+      border: 1px solid #727272;
+      color: #ffffff;
+      border-radius: 9999px;
+      padding: 12px 18px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .btn-oauth-google:hover {
+      border-color: #ffffff;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .divider {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      margin: 24px 0;
+      gap: 14px;
+    }
+
+    .divider-line {
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .divider-text {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .auth-form {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .input-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .text-input {
+      background: #121212;
+      border: 1px solid #727272;
+      border-radius: 4px;
+      padding: 12px 14px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: #fff;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .text-input:focus {
+      border-color: #ffffff;
+    }
+
+    .btn-submit {
+      background: #ffffff;
+      color: #000000;
+      border: none;
+      border-radius: 9999px;
+      padding: 14px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.15s;
+      margin-top: 6px;
+    }
+
+    .btn-submit:hover {
+      background: #e4e4e7;
+      transform: scale(1.01);
+    }
+
+    .auth-footer {
+      margin-top: 32px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .auth-footer a {
+      color: #ffffff;
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .alert-banner {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 4px;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid #ef4444;
+      color: #fca5a5;
+      font-size: 0.82rem;
+      margin-bottom: 16px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="auth-card">
+    <a href="/" class="brand-wrap">
+      <img src="/static/logo.jpg" alt="VibeTunes" class="brand-logo" onerror="this.onerror=null; this.src='/static/fallback_cover.svg';">
+      <span class="brand-title">VibeTunes</span>
+    </a>
+
+    <h1 class="auth-heading" id="formHeading">Log in to VibeTunes</h1>
+
+    <div class="alert-banner" id="alertBanner"></div>
+
+    <!-- Google OAuth Button -->
+    <button type="button" class="btn-oauth-google" onclick="handleGoogleSignIn()">
+      <svg width="20" height="20" viewBox="0 0 24 24">
+        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+      </svg>
+      Continue with Google
+    </button>
+
+    <div class="divider">
+      <div class="divider-line"></div>
+      <span class="divider-text">or</span>
+      <div class="divider-line"></div>
+    </div>
+
+    <!-- Email Form -->
+    <form class="auth-form" id="emailForm" onsubmit="event.preventDefault(); submitEmail();">
+      <div class="input-group">
+        <label class="input-label" for="emailInput">Email address</label>
+        <input type="email" id="emailInput" class="text-input" placeholder="name@domain.com" required autofocus>
+      </div>
+
+      <button type="submit" class="btn-submit" id="submitBtn">
+        Continue with Email
+      </button>
+    </form>
+
+    <div class="auth-footer" id="authFooter">
+      Don't have an account? <a onclick="toggleAuthMode()">Sign up for VibeTunes</a>
+    </div>
+  </div>
+
+  <script>
+    let isSignUp = false;
+
+    function showAlert(msg) {
+      const el = document.getElementById('alertBanner');
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+
+    function toggleAuthMode() {
+      isSignUp = !isSignUp;
+      document.getElementById('formHeading').textContent = isSignUp ? 'Sign up for VibeTunes' : 'Log in to VibeTunes';
+      document.getElementById('submitBtn').textContent = isSignUp ? 'Create Account & Verify' : 'Continue with Email';
+      document.getElementById('authFooter').innerHTML = isSignUp 
+        ? 'Already have an account? <a onclick="toggleAuthMode()">Log in</a>'
+        : "Don't have an account? <a onclick=\"toggleAuthMode()\">Sign up for VibeTunes</a>";
+    }
+
+    function handleGoogleSignIn() {
+      // Smooth Google OAuth simulation
+      const sampleEmail = 'ayantik@google.com';
+      const user = {
+        email: sampleEmail,
+        name: 'Ayantik',
+        loggedIn: true
+      };
+      localStorage.setItem('vibetimes_user', JSON.stringify(user));
+      window.location.href = '/app';
+    }
+
+    async function submitEmail() {
+      const email = document.getElementById('emailInput').value.trim();
+      if (!email) return;
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Sending Verification...';
+
+      try {
+        const res = await fetch('/api/auth/send-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email })
+        });
+        const data = await res.json();
+
+        if (data.status) {
+          // Redirect to OTP verification page
+          window.location.href = `/verify-otp?email=${encodeURIComponent(email)}`;
+        } else {
+          showAlert(data.error || 'Failed to send verification code.');
+          btn.disabled = false;
+          btn.textContent = isSignUp ? 'Create Account & Verify' : 'Continue with Email';
+        }
+      } catch (err) {
+        showAlert('Network error: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = isSignUp ? 'Create Account & Verify' : 'Continue with Email';
+      }
+    }
+  </script>
+</body>
+</html>

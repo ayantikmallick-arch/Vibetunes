@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PHONO // JioSaavn Audio Player & Synced Lyrics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0c0d0f;
+      --panel: #14161a;
+      --surface: #1b1e24;
+      --surface-hover: #22262e;
+      --border: #272a33;
+      --border-focus: #494e5b;
+      --text-main: #f3f3f0;
+      --text-muted: #8c909c;
+      --text-dim: #525663;
+      --accent: #f05a28;
+      --accent-hover: #ff6e3d;
+      --mono: 'JetBrains Mono', monospace;
+      --heading: 'Syne', sans-serif;
+      --body: 'Space Grotesk', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: var(--body);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Masthead */
+    header {
+      border-bottom: 1px solid var(--border);
+      background-color: var(--bg);
+      padding: 18px 28px;
+    }
+
+    .masthead {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand-mark {
+      font-family: var(--heading);
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark span {
+      color: var(--accent);
+    }
+
+    .brand-meta {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--text-dim);
+    }
+
+    .header-specs {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      display: flex;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .live-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-main);
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      max-width: 1240px;
+      margin: 0 auto;
+      width: 100%;
+      padding: 28px 24px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+
+    /* ======================================================== */
+    /* THE CENTERPIECE: TURNTABLE SLEEVE & ACTIVE MONITOR DECK  */
+    /* ======================================================== */
+    .deck-stage {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      min-height: 400px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Vinyl + Sleeve Display */
+    .deck-sleeve-side {
+      background: #0f1013;
+      border-right: 1px solid var(--border);
+      padding: 36px 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .record-sleeve-stage {
+      position: relative;
+      width: 250px;
+      height: 250px;
+      margin-bottom: 24px;
+    }
+
+    /* Physical Vinyl Disc */
+    .vinyl-disc {
+      position: absolute;
+      top: 5px;
+      right: 0px;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #080808 0%, #151515 35%, #0a0a0a 40%, #1c1c1c 65%, #050505 100%);
+      box-shadow: inset 0 0 0 2px #262626, inset 0 0 0 16px #101010, inset 0 0 0 32px #181818, 0 10px 24px rgba(0,0,0,0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+      transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .vinyl-disc::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: repeating-radial-gradient(circle, transparent 0, transparent 4px, rgba(255,255,255,0.02) 5px, transparent 6px);
+      pointer-events: none;
+    }
+
+    .vinyl-center-label {
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      background-size: cover;
+      background-position: center;
+      border: 3px solid #080808;
+      box-shadow: inset 0 0 0 3px rgba(0,0,0,0.6);
+      position: relative;
+    }
+
+    .vinyl-spindle-hole {
+      position: absolute;
+      inset: calc(50% - 6px);
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #000;
+      border: 1px solid #333;
+    }
+
+    /* Physical Album Jacket */
+    .album-jacket {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 250px;
+      height: 250px;
+      background: #181a20;
+      border: 1px solid #313540;
+      border-radius: 2px;
+      overflow: hidden;
+      z-index: 2;
+      box-shadow: 4px 8px 24px rgba(0,0,0,0.7);
+    }
+
+    .album-jacket-art {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Rotation state when audio is playing */
+    .deck-stage.playing .vinyl-disc {
+      transform: translateX(45px);
+      animation: vinylSpin 2.2s linear infinite;
+    }
+
+    @keyframes vinylSpin {
+      from { transform: translateX(45px) rotate(0deg); }
+      to { transform: translateX(45px) rotate(360deg); }
+    }
+
+    .deck-sleeve-meta {
+      text-align: center;
+      width: 100%;
+    }
+
+    .deck-track-title {
+      font-family: var(--heading);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+
+    .deck-track-artist {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Deck Right Side: Lyrics & Monitor Engine */
+    .deck-monitor-side {
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .monitor-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+    }
+
+    .monitor-tabs {
+      display: flex;
+      gap: 20px;
+    }
+
+    .monitor-tab-btn {
+      background: none;
+      border: none;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-dim);
+      cursor: pointer;
+      padding-bottom: 2px;
+      position: relative;
+    }
+
+    .monitor-tab-btn.active {
+      color: var(--text-main);
+    }
+
+    .monitor-tab-btn.active::after {
+      content: '';
+      position: absolute;
+      bottom: -15px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    .monitor-sync-status {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Live Lyrics Display Section */
+    .lyrics-view-box {
+      flex: 1;
+      padding: 30px 32px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 230px;
+      overflow: hidden;
+    }
+
+    .active-lyric-lead {
+      font-family: var(--heading);
+      font-size: 2.1rem;
+      font-weight: 800;
+      line-height: 1.25;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+      transition: color 0.15s ease;
+    }
+
+    .upcoming-lyric-trail {
+      font-size: 1.05rem;
+      color: var(--text-dim);
+      font-weight: 500;
+      line-height: 1.4;
+    }
+
+    .full-lyrics-tape {
+      display: none;
+      flex: 1;
+      padding: 20px 32px;
+      overflow-y: auto;
+      max-height: 250px;
+    }
+
+    .tape-line {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text-dim);
+      padding: 8px 0;
+      cursor: pointer;
+      transition: color 0.15s;
+    }
+
+    .tape-line:hover {
+      color: var(--text-muted);
+    }
+
+    .tape-line.active {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Liner Notes Panel */
+    .liner-notes-box {
+      display: none;
+      flex: 1;
+      padding: 26px 32px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      overflow-y: auto;
+    }
+
+    .liner-row {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .liner-label {
+      color: var(--text-dim);
+    }
+
+    .liner-value {
+      color: var(--text-main);
+    }
+
+    /* Integrated Hardware Deck Controls */
+    .deck-controls-strip {
+      border-top: 1px solid var(--border);
+      background: #111216;
+      padding: 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .seek-bar-track {
+      width: 100%;
+      height: 4px;
+      background: #252831;
+      position: relative;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+
+    .seek-bar-progress {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      border-radius: 2px;
+    }
+
+    .strip-lower {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .time-digits {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      min-width: 90px;
+    }
+
+    .playback-buttons {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .deck-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 3px;
+      padding: 8px 14px;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .deck-btn:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-focus);
+    }
+
+    .deck-btn-play {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      padding: 9px 22px;
+      font-size: 0.82rem;
+    }
+
+    .deck-btn-play:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .vol-deck-control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .vol-slider {
+      width: 75px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* ======================================================== */
+    /* CATALOG & SEARCH ARCHITECTURE                            */
+    /* ======================================================== */
+    .catalog-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+
+    .catalog-heading {
+      font-family: var(--heading);
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .search-console {
+      display: flex;
+      gap: 10px;
+      max-width: 520px;
+      width: 100%;
+    }
+
+    .search-input-field {
+      flex: 1;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 10px 14px;
+      color: var(--text-main);
+      font-family: var(--body);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .search-input-field:focus {
+      border-color: var(--border-focus);
+    }
+
+    .search-input-field::placeholder {
+      color: var(--text-dim);
+    }
+
+    .btn-search-trigger {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 0 18px;
+      border-radius: 3px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn-search-trigger:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-focus);
+    }
+
+    /* Crate Filter Triggers */
+    .curated-triggers {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: -18px;
+    }
+
+    .curated-label {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--text-dim);
+      margin-right: 4px;
+    }
+
+    .curated-tag {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      color: var(--text-muted);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .curated-tag:hover {
+      border-color: var(--text-muted);
+      color: var(--text-main);
+    }
+
+    /* Record Shelf Grid */
+    .record-shelf-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    .record-item-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: border-color 0.15s;
+    }
+
+    .record-item-card:hover {
+      border-color: var(--border-focus);
+    }
+
+    .record-item-card.is-active {
+      border-color: var(--accent);
+    }
+
+    .card-cover-wrap {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #0f1013;
+      overflow: hidden;
+      border-radius: 2px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      position: relative;
+    }
+
+    .card-cover-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-meta-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .card-song-title {
+      font-family: var(--heading);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-artist-line {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-human-notes {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      line-height: 1.4;
+      margin-top: 4px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-specs-row {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: auto;
+    }
+
+    .card-action-bar {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-card-listen {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      color: var(--text-main);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 8px 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn-card-listen:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-focus);
+    }
+
+    .btn-card-stream-link {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      color: var(--text-dim);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .btn-card-stream-link:hover {
+      color: var(--text-muted);
+      border-color: var(--border-focus);
+    }
+
+    /* States */
+    .shelf-empty-state {
+      grid-column: 1 / -1;
+      padding: 60px 20px;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      color: var(--text-dim);
+    }
+
+    /* Toast */
+    .hud-toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border-focus);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--text-main);
+      padding: 10px 16px;
+      border-radius: 3px;
+      z-index: 999;
+      display: none;
+    }
+
+    .hud-toast.visible {
+      display: block;
+    }
+
+    @media (max-width: 900px) {
+      .deck-stage {
+        grid-template-columns: 1fr;
+      }
+      .deck-sleeve-side {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .strip-lower {
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Masthead -->
+  <header>
+    <div class="masthead">
+      <div>
+        <div class="brand-mark">PHONO <span>//</span> SAAVN</div>
+        <div class="brand-meta">Audio Engine & Lyric Alignment Architecture</div>
+      </div>
+      <div class="header-specs">
+        <div class="live-indicator">
+          <div class="live-dot"></div>
+          <span>320 kbps Stream</span>
+        </div>
+        <span>LRCLIB Protocol</span>
+        <span>Saavn CDN Direct</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ======================================================== -->
+    <!-- THE ONE THING WORTH LOOKING AT: TURNTABLE & ACTIVE DECK  -->
+    <!-- ======================================================== -->
+    <section class="deck-stage" id="deckStage">
+      <!-- Physical Record & Sleeve View -->
+      <div class="deck-sleeve-side">
+        <div class="record-sleeve-stage">
+          <div class="vinyl-disc" id="deckVinylDisc">
+            <div class="vinyl-center-label" id="vinylCenterLabel">
+              <div class="vinyl-spindle-hole"></div>
+            </div>
+          </div>
+          <div class="album-jacket">
+            <img src="" id="deckJacketImg" class="album-jacket-art" alt="Album Cover">
+          </div>
+        </div>
+
+        <div class="deck-sleeve-meta">
+          <div class="deck-track-title" id="deckTrackTitle">No Track Mounted</div>
+          <div class="deck-track-artist" id="deckTrackArtist">Select a record from the crate below</div>
+        </div>
+      </div>
+
+      <!-- Monitor Canvas & Control Panel -->
+      <div class="deck-monitor-side">
+        <!-- Monitor Navigation -->
+        <div class="monitor-nav">
+          <div class="monitor-tabs">
+            <button class="monitor-tab-btn active" id="tabFocusBtn" onclick="switchMonitorMode('focus')">Live Lyric Line</button>
+            <button class="monitor-tab-btn" id="tabTapeBtn" onclick="switchMonitorMode('tape')">Full Tape Stream</button>
+            <button class="monitor-tab-btn" id="tabNotesBtn" onclick="switchMonitorMode('notes')">Liner Notes</button>
+          </div>
+          <div class="monitor-sync-status" id="monitorSyncStatus">
+            <span>Awaiting Playback</span>
+          </div>
+        </div>
+
+        <!-- Mode 1: Large Focus Lyric Line -->
+        <div class="lyrics-view-box" id="lyricsFocusBox">
+          <div class="active-lyric-lead" id="activeLyricLead">Press play on any track to start alignment.</div>
+          <div class="upcoming-lyric-trail" id="upcomingLyricTrail">The lyrics will sync here in real time as the vocalist delivers each bar.</div>
+        </div>
+
+        <!-- Mode 2: Full Scrollable Lyric Tape -->
+        <div class="full-lyrics-tape" id="fullLyricsTape">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Mode 3: Liner Notes -->
+        <div class="liner-notes-box" id="linerNotesBox">
+          <div class="liner-row">
+            <div class="liner-label">Recording Title</div>
+            <div class="liner-value" id="noteTitle">—</div>
+          </div>
+          <div class="liner-row">
+            <div class="liner-label">Lead Vocals / Artists</div>
+            <div class="liner-value" id="noteArtists">—</div>
+          </div>
+          <div class="liner-row">
+            <div class="liner-label">Composer / Music</div>
+            <div class="liner-value" id="noteMusic">—</div>
+          </div>
+          <div class="liner-row">
+            <div class="liner-label">Album Release</div>
+            <div class="liner-value" id="noteAlbum">—</div>
+          </div>
+          <div class="liner-row">
+            <div class="liner-label">Release Year</div>
+            <div class="liner-value" id="noteYear">—</div>
+          </div>
+          <div class="liner-row">
+            <div class="liner-label">Publishing Label</div>
+            <div class="liner-value" id="noteLabel">—</div>
+          </div>
+          <div class="liner-row">
+            <div class="liner-label">Audio Container</div>
+            <div class="liner-value" id="noteAudio">MPEG-4 AAC (320kbps Stream)</div>
+          </div>
+          <div class="liner-row">
+            <div class="liner-label">Direct Saavn URL</div>
+            <div class="liner-value" id="notePerma" style="word-break: break-all;">—</div>
+          </div>
+        </div>
+
+        <!-- Hardware Controls Strip -->
+        <div class="deck-controls-strip">
+          <div class="seek-bar-track" id="seekBarTrack" onclick="handleSeekClick(event)">
+            <div class="seek-bar-progress" id="seekBarProgress"></div>
+          </div>
+
+          <div class="strip-lower">
+            <div class="time-digits" id="timeDigits">0:00 / 0:00</div>
+
+            <div class="playback-buttons">
+              <button class="deck-btn" onclick="seekRelative(-10)">-10s</button>
+              <button class="deck-btn deck-btn-play" id="deckPlayToggle" onclick="togglePlayback()">Play</button>
+              <button class="deck-btn" onclick="seekRelative(10)">+10s</button>
+            </div>
+
+            <div class="vol-deck-control">
+              <span>VOL</span>
+              <input type="range" class="vol-slider" min="0" max="1" step="0.05" value="0.9" oninput="setDeckVolume(this.value)">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- RECORD CRATE (CATALOG & SEARCH)                          -->
+    <!-- ======================================================== -->
+    <section>
+      <div class="catalog-header-row">
+        <h2 class="catalog-heading">Record Crate</h2>
+        <form class="search-console" onsubmit="event.preventDefault(); runCatalogSearch();">
+          <input type="text" id="catalogSearchInput" class="search-input-field" placeholder="Search song title, artist, composer (e.g. Kesariya, Arijit, Believer)...">
+          <button type="submit" class="btn-search-trigger">Search</button>
+        </form>
+      </div>
+
+      <div class="curated-triggers">
+        <span class="curated-label">Quick Search:</span>
+        <button class="curated-tag" onclick="quickQuery('Kesariya')">Kesariya</button>
+        <button class="curated-tag" onclick="quickQuery('Tum Hi Ho')">Tum Hi Ho</button>
+        <button class="curated-tag" onclick="quickQuery('Believer Imagine Dragons')">Believer</button>
+        <button class="curated-tag" onclick="quickQuery('Tu Hai Kahan')">Tu Hai Kahan</button>
+        <button class="curated-tag" onclick="quickQuery('Starboy The Weeknd')">Starboy</button>
+        <button class="curated-tag" onclick="quickQuery('Pritam')">Pritam (Composer)</button>
+      </div>
+
+      <!-- Grid of Real Music Cards -->
+      <div class="record-shelf-grid" id="recordShelfGrid">
+        <div class="shelf-empty-state">Loading crate items...</div>
+      </div>
+    </section>
+  </main>
+
+  <div class="hud-toast" id="hudToast">Link copied to clipboard</div>
+  <audio id="audioCore" preload="metadata"></audio>
+
+  <script>
+    const audio = document.getElementById('audioCore');
+    let loadedTracks = [];
+    let activeTrack = null;
+    let syncedLines = []; // [{time, text}]
+    let activeLineIndex = -1;
+    let monitorMode = 'focus'; // 'focus' | 'tape' | 'notes'
+
+    // On Load: Fetch high quality starting tracks
+    window.addEventListener('DOMContentLoaded', () => {
+      runCatalogSearch('Arijit Singh');
+    });
+
+    async function runCatalogSearch(prefill) {
+      const query = prefill || document.getElementById('catalogSearchInput').value.trim();
+      if (!query) return;
+
+      if (prefill) {
+        document.getElementById('catalogSearchInput').value = prefill;
+      }
+
+      const shelf = document.getElementById('recordShelfGrid');
+      shelf.innerHTML = '<div class="shelf-empty-state">Searching JioSaavn catalog for "' + escapeHtml(query) + '"...</div>';
+
+      try {
+        const res = await fetch(`/song/?query=${encodeURIComponent(query)}&songdata=true&lyrics=false`);
+        const data = await res.json();
+
+        if (!Array.isArray(data) || data.length === 0) {
+          shelf.innerHTML = '<div class="shelf-empty-state">No matching recordings found in the catalog. Try another artist or title.</div>';
+          return;
+        }
+
+        loadedTracks = data;
+        renderRecordCards(data);
+
+        // Mount first song into deck if none mounted yet
+        if (!activeTrack && data.length > 0) {
+          mountTrackIntoDeck(0, false);
+        }
+      } catch (e) {
+        shelf.innerHTML = '<div class="shelf-empty-state">Failed to query catalog: ' + escapeHtml(e.message) + '</div>';
+      }
+    }
+
+    function quickQuery(str) {
+      document.getElementById('catalogSearchInput').value = str;
+      runCatalogSearch(str);
+    }
+
+    function renderRecordCards(tracks) {
+      const shelf = document.getElementById('recordShelfGrid');
+      let html = '';
+
+      tracks.forEach((track, idx) => {
+        const title = track.song || track.title || 'Untitled Track';
+        const artist = track.primary_artists || track.singers || track.music || 'Unknown Performer';
+        const composer = track.music ? `Music directed by ${track.music}` : '';
+        const album = track.album || '';
+        const year = track.year ? `${track.year}` : '';
+        const durationSec = parseInt(track.duration || 0);
+        const duration = durationSec > 0 ? formatTime(durationSec) : '--:--';
+        const cover = track.image || '';
+        const mediaUrl = track.media_url || track.media_preview_url || '';
+        const label = track.label || '';
+
+        // Formulate real human context note
+        let humanNote = [];
+        if (composer) humanNote.push(composer);
+        if (album) humanNote.push(`Featured on "${album}"`);
+        if (label) humanNote.push(`Released via ${label}`);
+        const realNoteText = humanNote.length > 0 ? humanNote.join(' · ') : `Performed by ${artist}.`;
+
+        html += `
+          <div class="record-item-card" id="card_${idx}">
+            <div class="card-cover-wrap">
+              <img src="${cover}" class="card-cover-img" alt="${escapeHtml(title)}" loading="lazy">
+            </div>
+
+            <div class="card-meta-block">
+              <div class="card-song-title" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
+              <div class="card-artist-line" title="${escapeHtml(artist)}">${escapeHtml(artist)}</div>
+              <div class="card-human-notes">${escapeHtml(realNoteText)}</div>
+            </div>
+
+            <div class="card-specs-row">
+              <span>${year ? year + ' · ' : ''}${duration}</span>
+              <span>${track['320kbps'] === 'true' ? '320 kbps AAC' : '160 kbps'}</span>
+            </div>
+
+            <div class="card-action-bar">
+              <button class="btn-card-listen" onclick="mountTrackIntoDeck(${idx}, true)">
+                Spin Track
+              </button>
+              ${mediaUrl ? `
+                <button class="btn-card-stream-link" onclick="copyStreamDirect('${escapeAttr(mediaUrl)}')" title="Copy Stream URL">
+                  Stream URL
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      });
+
+      shelf.innerHTML = html;
+    }
+
+    function mountTrackIntoDeck(idx, shouldPlay = true) {
+      const track = loadedTracks[idx];
+      if (!track) return;
+
+      activeTrack = track;
+      const mediaUrl = track.media_url || track.media_preview_url || '';
+
+      // Update Card highlight
+      document.querySelectorAll('.record-item-card').forEach(c => c.classList.remove('is-active'));
+      const cardEl = document.getElementById(`card_${idx}`);
+      if (cardEl) cardEl.classList.add('is-active');
+
+      // Update Sleeve & Turntable
+      document.getElementById('deckJacketImg').src = track.image || '';
+      document.getElementById('vinylCenterLabel').style.backgroundImage = `url('${track.image || ''}')`;
+      document.getElementById('deckTrackTitle').textContent = track.song || track.title || 'Untitled';
+      document.getElementById('deckTrackArtist').textContent = track.primary_artists || track.singers || track.music || '';
+
+      // Update Liner Notes
+      document.getElementById('noteTitle').textContent = track.song || track.title || '—';
+      document.getElementById('noteArtists').textContent = track.primary_artists || track.singers || '—';
+      document.getElementById('noteMusic').textContent = track.music || '—';
+      document.getElementById('noteAlbum').textContent = track.album || '—';
+      document.getElementById('noteYear').textContent = track.year || '—';
+      document.getElementById('noteLabel').textContent = track.label || '—';
+      document.getElementById('notePerma').textContent = track.perma_url || '—';
+
+      // Load audio stream
+      if (mediaUrl) {
+        audio.src = mediaUrl;
+        if (shouldPlay) {
+          audio.play().catch(e => console.log('Autoplay deferred:', e));
+        }
+      }
+
+      // Load Synced Lyrics
+      fetchDeckLyrics(track);
+    }
+
+    async function fetchDeckLyrics(track) {
+      const syncStatus = document.getElementById('monitorSyncStatus');
+      const leadEl = document.getElementById('activeLyricLead');
+      const trailEl = document.getElementById('upcomingLyricTrail');
+      const tapeEl = document.getElementById('fullLyricsTape');
+
+      syncStatus.innerHTML = `<span>Fetching alignment...</span>`;
+      leadEl.textContent = "Locating synchronized lyric timestamps...";
+      trailEl.textContent = track.song || track.title;
+      tapeEl.innerHTML = '';
+      syncedLines = [];
+      activeLineIndex = -1;
+
+      try {
+        const title = track.song || track.title || '';
+        const artist = track.primary_artists || track.singers || '';
+        const duration = track.duration || '0';
+        const id = track.id || '';
+
+        const res = await fetch(`/api/lyrics/synced?title=${encodeURIComponent(title)}&artist=${encodeURIComponent(artist)}&duration=${encodeURIComponent(duration)}&id=${encodeURIComponent(id)}`);
+        const data = await res.json();
+
+        if (data.status && data.synced && Array.isArray(data.lines) && data.lines.length > 0) {
+          syncedLines = data.lines;
+          syncStatus.innerHTML = `<span style="color:var(--accent);">● Real-Time Synced</span>`;
+          leadEl.textContent = syncedLines[0].text;
+          trailEl.textContent = syncedLines[1] ? syncedLines[1].text : '';
+
+          // Build Tape View
+          let tapeHtml = '';
+          syncedLines.forEach((line, i) => {
+            tapeHtml += `<div class="tape-line" id="tapeLine_${i}" onclick="jumpToLyricTime(${line.time}, ${i})">${escapeHtml(line.text)}</div>`;
+          });
+          tapeEl.innerHTML = tapeHtml;
+        } else if (data.status && data.plain) {
+          syncStatus.innerHTML = `<span>Unsynced Plain Text</span>`;
+          leadEl.textContent = "Unsynced lyric sheet loaded.";
+          trailEl.textContent = "Select Full Tape Stream to read the complete lyrics.";
+
+          const plainLines = data.plain.split('\n');
+          let tapeHtml = '';
+          plainLines.forEach(l => {
+            const clean = l.trim();
+            if (clean) tapeHtml += `<div class="tape-line" style="cursor:default;">${escapeHtml(clean)}</div>`;
+          });
+          tapeEl.innerHTML = tapeHtml;
+        } else {
+          syncStatus.innerHTML = `<span>No Lyrics Found</span>`;
+          leadEl.textContent = "No verified lyrics found for this recording.";
+          trailEl.textContent = "Audio will play cleanly without lyric alignment.";
+        }
+      } catch (err) {
+        syncStatus.innerHTML = `<span>Alignment Error</span>`;
+        leadEl.textContent = "Could not fetch lyrics.";
+        trailEl.textContent = err.message;
+      }
+    }
+
+    function switchMonitorMode(mode) {
+      monitorMode = mode;
+      document.querySelectorAll('.monitor-tab-btn').forEach(b => b.classList.remove('active'));
+
+      document.getElementById('lyricsFocusBox').style.display = 'none';
+      document.getElementById('fullLyricsTape').style.display = 'none';
+      document.getElementById('linerNotesBox').style.display = 'none';
+
+      if (mode === 'focus') {
+        document.getElementById('tabFocusBtn').classList.add('active');
+        document.getElementById('lyricsFocusBox').style.display = 'flex';
+      } else if (mode === 'tape') {
+        document.getElementById('tabTapeBtn').classList.add('active');
+        document.getElementById('fullLyricsTape').style.display = 'block';
+      } else if (mode === 'notes') {
+        document.getElementById('tabNotesBtn').classList.add('active');
+        document.getElementById('linerNotesBox').style.display = 'block';
+      }
+    }
+
+    function jumpToLyricTime(sec, lineIdx) {
+      audio.currentTime = sec;
+      updateLyricHighlight(sec);
+      if (audio.paused) {
+        audio.play();
+      }
+    }
+
+    function updateLyricHighlight(currentTime) {
+      if (!syncedLines || syncedLines.length === 0) return;
+
+      let matchedIdx = -1;
+      for (let i = 0; i < syncedLines.length; i++) {
+        if (currentTime >= syncedLines[i].time) {
+          matchedIdx = i;
+        } else {
+          break;
+        }
+      }
+
+      if (matchedIdx !== -1 && matchedIdx !== activeLineIndex) {
+        activeLineIndex = matchedIdx;
+
+        // Update Focus Lead
+        const currentLine = syncedLines[activeLineIndex];
+        const nextLine = syncedLines[activeLineIndex + 1];
+
+        document.getElementById('activeLyricLead').textContent = currentLine ? currentLine.text : '';
+        document.getElementById('upcomingLyricTrail').textContent = nextLine ? nextLine.text : '';
+
+        // Update Tape Line
+        document.querySelectorAll('.tape-line').forEach(el => el.classList.remove('active'));
+        const activeTapeEl = document.getElementById(`tapeLine_${activeLineIndex}`);
+        if (activeTapeEl) {
+          activeTapeEl.classList.add('active');
+          if (monitorMode === 'tape') {
+            activeTapeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+      }
+    }
+
+    /* Deck Controls & Audio Listeners */
+    function togglePlayback() {
+      if (audio.paused) {
+        audio.play();
+      } else {
+        audio.pause();
+      }
+    }
+
+    function seekRelative(delta) {
+      audio.currentTime = Math.max(0, Math.min(audio.duration || 0, audio.currentTime + delta));
+    }
+
+    function handleSeekClick(e) {
+      const bar = document.getElementById('seekBarTrack');
+      const rect = bar.getBoundingClientRect();
+      const pct = (e.clientX - rect.left) / rect.width;
+      if (audio.duration) {
+        audio.currentTime = pct * audio.duration;
+      }
+    }
+
+    function setDeckVolume(val) {
+      audio.volume = parseFloat(val);
+    }
+
+    audio.addEventListener('play', () => {
+      document.getElementById('deckStage').classList.add('playing');
+      document.getElementById('deckPlayToggle').textContent = 'Pause';
+    });
+
+    audio.addEventListener('pause', () => {
+      document.getElementById('deckStage').classList.remove('playing');
+      document.getElementById('deckPlayToggle').textContent = 'Play';
+    });
+
+    audio.addEventListener('timeupdate', () => {
+      if (!audio.duration) return;
+      const pct = (audio.currentTime / audio.duration) * 100;
+      document.getElementById('seekBarProgress').style.width = pct + '%';
+
+      const cur = formatTime(Math.floor(audio.currentTime));
+      const tot = formatTime(Math.floor(audio.duration));
+      document.getElementById('timeDigits').textContent = `${cur} / ${tot}`;
+
+      // Synchronize lyrics
+      updateLyricHighlight(audio.currentTime);
+    });
+
+    audio.addEventListener('loadedmetadata', () => {
+      const tot = formatTime(Math.floor(audio.duration || 0));
+      document.getElementById('timeDigits').textContent = `0:00 / ${tot}`;
+    });
+
+    function copyStreamDirect(url) {
+      navigator.clipboard.writeText(url).then(() => {
+        showHudToast('Stream URL copied');
+      }).catch(() => {
+        prompt('Copy stream URL:', url);
+      });
+    }
+
+    function showHudToast(text) {
+      const t = document.getElementById('hudToast');
+      t.textContent = text;
+      t.classList.add('visible');
+      setTimeout(() => t.classList.remove('visible'), 2200);
+    }
+
+    function formatTime(seconds) {
+      const m = Math.floor(seconds / 60);
+      const s = Math.floor(seconds % 60);
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function escapeAttr(str) {
+      if (!str) return '';
+      return String(str).replace(/'/g, "\\'");
+    }
+  </script>
+</body>
+</html>

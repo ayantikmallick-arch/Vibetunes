@@ -1,0 +1,817 @@
+import os
+import re
+import sys
+import json
+import html
+import random
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+from flask import Flask, request, jsonify, render_template
+from flask_cors import CORS
+import requests
+
+# Add repo to sys.path
+REPO_DIR = Path(__file__).resolve().parent / "repo"
+if str(REPO_DIR) not in sys.path:
+    sys.path.insert(0, str(REPO_DIR))
+
+import jiosaavn
+from gaanapy import gaana_client
+
+# In-memory high-speed cache
+SEARCH_CACHE = {}
+FEED_CACHE = {}
+CACHE_TTL = 300  # 5 minutes in-memory cache
+
+app = Flask(__name__, template_folder="templates", static_folder="static")
+app.secret_key = os.environ.get("SECRET", "vibetunes_ultra_session_key_8821")
+app.config['TEMPLATES_AUTO_RELOAD'] = True
+app.jinja_env.auto_reload = True
+CORS(app)
+
+# Gemini API configuration (kept securely in backend)
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+
+# User playback state persistence file
+USER_SESSIONS_FILE = Path(__file__).resolve().parent / "user_sessions.json"
+
+def load_user_sessions():
+    if USER_SESSIONS_FILE.exists():
+        try:
+            with open(USER_SESSIONS_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            return {}
+    return {}
+
+def save_user_sessions(data):
+    try:
+        with open(USER_SESSIONS_FILE, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+    except Exception as e:
+        print("Error saving user sessions:", e)
+
+
+def clean_track_name(name: str) -> str:
+    """Clean track title for better search matching in lyric/reco databases."""
+    if not name:
+        return ""
+    name = re.sub(r'\(From\s+[^)]+\)', '', name, flags=re.IGNORECASE)
+    name = re.sub(r'\[From\s+[^\]]+\]', '', name, flags=re.IGNORECASE)
+    name = re.sub(r'\(feat\.[^)]+\)', '', name, flags=re.IGNORECASE)
+    name = re.sub(r'\(with\s+[^)]+\)', '', name, flags=re.IGNORECASE)
+    name = re.sub(r'-\s*(Original|From|Soundtrack|Remix|Slowed|Lofi).*$', '', name, flags=re.IGNORECASE)
+    return name.strip()
+
+
+def parse_lrc(lrc_text: str):
+    """Parse standard LRC synchronized lyrics into structured JSON with second timestamps."""
+    lines = []
+    if not lrc_text:
+        return lines
+
+    for line in lrc_text.splitlines():
+        line = line.strip()
+        match = re.match(r'^\[(\d+):(\d+(?:\.\d+)?)\](.*)', line)
+        if match:
+            minutes, seconds, text = match.groups()
+            total_seconds = int(minutes) * 60 + float(seconds)
+            text = text.strip()
+            lines.append({
+                "time": round(total_seconds, 2),
+                "text": text if text else "..."
+            })
+    return lines
+
+
+# ==========================================
+# INTELLIGENT AI VIBE & PLAYLIST ENGINES
+# ==========================================
+
+def get_gemini_vibe(title: str, artist: str):
+    """
+    Calls Gemini API to analyze the musical vibe of the song
+    and suggest songs sharing that exact mood and emotion.
+    """
+    models = ["gemini-flash-lite-latest", "gemini-3.8-flash"]
+    prompt = (
+        f"Analyze the song '{title}' by '{artist}'. "
+        f"1. Describe its sonic vibe and emotional mood in 3 to 5 words (e.g. 'Melodic, dreamy acoustic romance' or 'Upbeat energetic synth groove'). "
+        f"2. Suggest 4 other famous, popular songs matching this exact musical vibe and feeling. "
+        f"Output strictly valid JSON with no markdown wrapping: "
+        f'{{"vibe": "...", "songs": [{{"title": "...", "artist": "..."}}]}}'
+    )
+
+    for m in models:
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={GEMINI_API_KEY}"
+            resp = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=6)
+            if resp.status_code == 200:
+                raw = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+                clean = re.sub(r"```(?:json)?", "", raw).strip()
+                data = json.loads(clean)
+                return data
+        except Exception:
+            continue
+
+    return {
+        "vibe": "Acoustic, melodic, and soulful",
+        "songs": []
+    }
+
+
+def get_reccobeats_recommendations(title: str):
+    """
+    Queries Reccobeats audio-feature recommendation API.
+    """
+    try:
+        clean = clean_track_name(title)
+        search_url = f"https://api.reccobeats.com/v1/track/search?searchText={clean}"
+        s_resp = requests.get(search_url, timeout=4)
+        if s_resp.status_code == 200:
+            s_data = s_resp.json()
+            content = s_data.get("content", [])
+            if content and len(content) > 0:
+                seed_id = content[0].get("id")
+                reco_url = f"https://api.reccobeats.com/v1/track/recommendation?seeds={seed_id}&size=4"
+                r_resp = requests.get(reco_url, timeout=4)
+                if r_resp.status_code == 200:
+                    r_data = r_resp.json()
+                    results = []
+                    for t in r_data.get("content", []):
+                        artists = ", ".join(a["name"] for a in t.get("artists", []))
+                        results.append({
+                            "title": t.get("trackTitle"),
+                            "artist": artists
+                        })
+                    return results
+    except Exception:
+        pass
+    return []
+
+
+# ==========================================
+# PAGE ROUTES
+# ==========================================
+
+@app.route("/")
+def landing():
+    """Landing Page for VibeTunes"""
+    return render_template("landing.html")
+
+
+@app.route("/login")
+def login_page():
+    """Sign In & Registration Page"""
+    return render_template("login.html")
+
+
+@app.route("/verify-otp")
+def verify_otp_page():
+    """OTP Verification Page"""
+    email = request.args.get("email", "")
+    return render_template("verify_otp.html", email=email)
+
+
+@app.route("/app")
+def app_player():
+    """The Main VibeTunes Music Player Application"""
+    return render_template("app.html")
+
+
+# ==========================================
+# INTELLIGENT PLAYLIST & VIBE APIS
+# ==========================================
+
+@app.route("/api/recommendations/vibe")
+def recommendations_vibe():
+    """
+    Generates songs matching the exact vibe of the current track.
+    Combines AI analysis with audio feature algorithms and resolves on JioSaavn.
+    """
+    title = request.args.get("title", "").strip()
+    artist = request.args.get("artist", "").strip()
+
+    if not title:
+        return jsonify({"status": False, "error": "Song title is required"}), 400
+
+    gemini_data = get_gemini_vibe(title, artist)
+    vibe_text = gemini_data.get("vibe", "Harmonic, melodious groove")
+    candidates = gemini_data.get("songs", [])
+
+    recco_candidates = get_reccobeats_recommendations(title)
+    if recco_candidates:
+        candidates.extend(recco_candidates)
+
+    if not candidates:
+        first_artist = artist.split(",")[0].strip() if artist else "Arijit Singh"
+        candidates = [
+            {"title": f"{first_artist} Hits", "artist": first_artist},
+            {"title": "Soulful Acoustic", "artist": "Various"}
+        ]
+
+    playable_recommendations = []
+    seen_ids = set()
+
+    for item in candidates[:6]:
+        query = f"{item.get('title', '')} {item.get('artist', '')}".strip()
+        try:
+            results = jiosaavn.search_for_song(query, False, True)
+            if results and len(results) > 0:
+                top = results[0]
+                if top.get("id") not in seen_ids and top.get("media_url"):
+                    seen_ids.add(top.get("id"))
+                    playable_recommendations.append(top)
+        except Exception:
+            continue
+
+    return jsonify({
+        "status": True,
+        "vibe": vibe_text,
+        "recommendations": playable_recommendations
+    })
+
+
+@app.route("/api/playlists/made-for-you", methods=["POST"])
+def generate_made_for_you_playlists():
+    """
+    Intelligently analyzes the user's liked or recently listened songs.
+    Suggests individual popular songs tailored to the listener's tastes,
+    plus curated collection playlists.
+    """
+    data = request.get_json() or {}
+    songs = data.get("songs", [])
+
+    if not songs or len(songs) < 2:
+        return jsonify({"status": False, "message": "Listen to or like at least 2 songs to generate recommendations."}), 200
+
+    # Extract sample titles & artists
+    song_summaries = []
+    for s in songs[:8]:
+        t = s.get("song") or s.get("title") or ""
+        a = s.get("primary_artists") or s.get("singers") or ""
+        if t:
+            song_summaries.append(f"{t} by {a}")
+
+    summary_str = "; ".join(song_summaries)
+
+    prompt = (
+        f"A music listener has enjoyed these tracks: {summary_str}. "
+        f"Analyze their musical preferences (favorite artists, language, mood, genre). "
+        f"1. Suggest 6 specific popular individual songs that this listener will love right now. "
+        f"2. Suggest 2 custom playlists for them with title and brief description. "
+        f"Output strictly valid JSON with no markdown wrapping: "
+        f'{{"suggested_songs": [{{"title": "...", "artist": "..."}}], "playlists": [{{"title": "...", "description": "...", "songs": [{{"title": "...", "artist": "..."}}]}}]}}'
+    )
+
+    suggested_raw = []
+    playlists_raw = []
+    try:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key={GEMINI_API_KEY}"
+        resp = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=7)
+        if resp.status_code == 200:
+            raw = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+            clean = re.sub(r"```(?:json)?", "", raw).strip()
+            parsed = json.loads(clean)
+            suggested_raw = parsed.get("suggested_songs", [])
+            playlists_raw = parsed.get("playlists", [])
+    except Exception as e:
+        print("Recommendation generation error:", e)
+
+    # Fallbacks if AI fails or returns empty
+    if not suggested_raw:
+        first_artist = songs[0].get("primary_artists") or songs[0].get("singers") or "Arijit Singh"
+        clean_art = first_artist.split(",")[0].strip()
+        suggested_raw = [
+            {"title": "Tum Hi Ho", "artist": clean_art},
+            {"title": "Kesariya", "artist": clean_art},
+            {"title": "Raataan Lambiyan", "artist": "Jubin Nautiyal"},
+            {"title": "Apna Bana Le", "artist": clean_art},
+            {"title": "Heeriye", "artist": "Arijit Singh, Jasleen Royal"},
+            {"title": "Chaleya", "artist": clean_art}
+        ]
+
+    # Resolve individual suggested songs via JioSaavn
+    resolved_suggested_songs = []
+    seen_ids = {s.get("id") for s in songs if s.get("id")}
+
+    for s_item in suggested_raw:
+        q = f"{s_item.get('title', '')} {s_item.get('artist', '')}".strip()
+        if not q:
+            continue
+        try:
+            res = jiosaavn.search_for_song(q, False, True)
+            if res and len(res) > 0:
+                top = res[0]
+                if top.get("id") not in seen_ids and top.get("media_url"):
+                    seen_ids.add(top.get("id"))
+                    resolved_suggested_songs.append(top)
+        except Exception:
+            continue
+
+    # Resolve playlists if available
+    resolved_playlists = []
+    for pl in playlists_raw:
+        pl_songs = []
+        for song_item in pl.get("songs", []):
+            q = f"{song_item.get('title', '')} {song_item.get('artist', '')}".strip()
+            try:
+                res = jiosaavn.search_for_song(q, False, True)
+                if res and len(res) > 0 and res[0].get("media_url"):
+                    pl_songs.append(res[0])
+            except Exception:
+                continue
+
+        if pl_songs:
+            resolved_playlists.append({
+                "title": pl.get("title"),
+                "description": pl.get("description"),
+                "cover": pl_songs[0].get("image") or "/static/fallback_cover.svg",
+                "songs": pl_songs
+            })
+
+    return jsonify({
+        "status": True,
+        "suggested_songs": resolved_suggested_songs,
+        "playlists": resolved_playlists
+    })
+
+
+@app.route("/api/songs/random-feed")
+def get_random_feed():
+    """
+    Returns a rich, diversified random collection of songs across languages
+    and genres concurrently at high speed.
+    """
+    cat = request.args.get("category", "").strip()
+    now = time.time()
+    
+    # Check if category has freshly cached tracks
+    if cat and cat not in ["Discover Songs", "Discover Mix", "Suggested Songs"]:
+        if cat in FEED_CACHE:
+            cached_time, cached_songs = FEED_CACHE[cat]
+            if now - cached_time < CACHE_TTL:
+                return jsonify({"status": True, "songs": cached_songs})
+        chosen_queries = [cat, f"{cat} hits", f"{cat} popular"]
+    else:
+        query_pools = [
+            "Arijit Singh", "Bollywood Romance", "Punjabi Hits", "English Pop", "Shubh", 
+            "Diljit Dosanjh", "Indie Chill", "Bollywood Top 50", "Retro Classics", "Lofi Beats", 
+            "Karan Aujla", "Anuv Jain", "Sidhu Moose Wala", "AP Dhillon", "Atif Aslam", 
+            "Pritam Hits", "Armaan Malik", "Darshan Raval", "Badshah", "Yo Yo Honey Singh",
+            "Taylor Swift", "The Weeknd", "Ed Sheeran", "Dua Lipa", "Post Malone", "Coldplay",
+            "Bollywood Dance", "Hindi Acoustic", "Coke Studio", "Pakistani Hits"
+        ]
+        chosen_queries = random.sample(query_pools, min(4, len(query_pools)))
+
+    all_tracks = []
+    seen_ids = set()
+
+    # Query all chosen queries concurrently in parallel
+    with ThreadPoolExecutor(max_workers=min(4, len(chosen_queries))) as executor:
+        futures = {executor.submit(jiosaavn.search_for_song, q, False, True): q for q in chosen_queries}
+        for future in as_completed(futures):
+            try:
+                tracks = future.result() or []
+                for track in tracks:
+                    if track.get("id") not in seen_ids and track.get("media_url"):
+                        seen_ids.add(track.get("id"))
+                        all_tracks.append(track)
+            except Exception:
+                continue
+
+    random.shuffle(all_tracks)
+    final_songs = all_tracks[:20]
+
+    if cat and cat not in ["Discover Songs", "Discover Mix", "Suggested Songs"] and final_songs:
+        FEED_CACHE[cat] = (now, final_songs)
+
+    return jsonify({
+        "status": True,
+        "songs": final_songs
+    })
+
+
+# ==========================================
+# AUTH & USER STATE API
+# ==========================================
+
+@app.route("/api/auth/send-otp", methods=["POST"])
+def send_otp():
+    data = request.get_json() or {}
+    email = data.get("email", "").strip().lower()
+    if not email:
+        return jsonify({"status": False, "error": "Email is required"}), 400
+
+    return jsonify({
+        "status": True,
+        "message": f"Verification code sent to {email}",
+        "demo_code": "123456"
+    })
+
+
+@app.route("/api/auth/verify-otp", methods=["POST"])
+def verify_otp():
+    data = request.get_json() or {}
+    email = data.get("email", "").strip().lower()
+    otp = data.get("otp", "").strip()
+
+    if not email or not otp:
+        return jsonify({"status": False, "error": "Email and OTP are required"}), 400
+
+    if len(otp) == 6:
+        name = email.split("@")[0].capitalize()
+        user_info = {
+            "email": email,
+            "name": name,
+            "loggedIn": True
+        }
+        return jsonify({
+            "status": True,
+            "user": user_info
+        })
+
+    return jsonify({"status": False, "error": "Invalid verification code. Use 123456 for testing."}), 400
+
+
+@app.route("/api/user/save-state", methods=["POST"])
+def save_playback_state():
+    data = request.get_json() or {}
+    email = data.get("email", "").strip().lower()
+    track = data.get("track")
+    current_time = data.get("currentTime", 0)
+
+    if not email or not track:
+        return jsonify({"status": False, "error": "Email and track data required"}), 400
+
+    sessions = load_user_sessions()
+    if email not in sessions:
+        sessions[email] = {}
+    sessions[email]["track"] = track
+    sessions[email]["currentTime"] = float(current_time)
+    sessions[email]["updatedAt"] = request.headers.get("Date", "")
+    save_user_sessions(sessions)
+    return jsonify({"status": True, "message": "State saved successfully"})
+
+
+@app.route("/api/user/get-state")
+def get_playback_state():
+    email = request.args.get("email", "").strip().lower()
+    if not email:
+        return jsonify({"status": False, "error": "Email is required"}), 400
+
+    sessions = load_user_sessions()
+    user_state = sessions.get(email)
+    if user_state:
+        return jsonify({"status": True, "state": user_state})
+    return jsonify({"status": False, "message": "No previous state found"})
+
+
+@app.route("/api/user/save-search", methods=["POST"])
+def save_user_search():
+    """Saves search query to signed-in user's persistent search history."""
+    data = request.get_json() or {}
+    email = data.get("email", "").strip().lower()
+    query = data.get("query", "").strip()
+
+    if not email or not query:
+        return jsonify({"status": False, "error": "Email and query are required"}), 400
+
+    sessions = load_user_sessions()
+    if email not in sessions:
+        sessions[email] = {}
+
+    history = sessions[email].get("search_history", [])
+    # Case-insensitive deduplication, prepend latest
+    history = [q for q in history if q.lower() != query.lower()]
+    history.insert(0, query)
+    sessions[email]["search_history"] = history[:25]
+    save_user_sessions(sessions)
+
+    return jsonify({
+        "status": True,
+        "history": sessions[email]["search_history"]
+    })
+
+
+@app.route("/api/user/get-search-history")
+def get_user_search_history():
+    """Fetches persistent search history for signed-in user."""
+    email = request.args.get("email", "").strip().lower()
+    if not email:
+        return jsonify({"status": False, "error": "Email is required"}), 400
+
+    sessions = load_user_sessions()
+    history = sessions.get(email, {}).get("search_history", [])
+    return jsonify({"status": True, "history": history})
+
+
+@app.route("/api/user/clear-search", methods=["POST"])
+def clear_user_search():
+    """Removes a specific search item or clears entire search history."""
+    data = request.get_json() or {}
+    email = data.get("email", "").strip().lower()
+    query = data.get("query", "").strip()
+
+    if not email:
+        return jsonify({"status": False, "error": "Email is required"}), 400
+
+    sessions = load_user_sessions()
+    if email in sessions:
+        if query:
+            sessions[email]["search_history"] = [
+                q for q in sessions[email].get("search_history", []) if q.lower() != query.lower()
+            ]
+        else:
+            sessions[email]["search_history"] = []
+        save_user_sessions(sessions)
+        return jsonify({"status": True, "history": sessions[email].get("search_history", [])})
+
+    return jsonify({"status": True, "history": []})
+
+
+@app.route("/api/search/suggestions")
+def search_suggestions():
+    """
+    Instant as-you-type search autocomplete.
+    Provides popular song suggestions in real-time ordered by streaming popularity.
+    """
+    query = request.args.get("q", "").strip()
+    if not query:
+        return jsonify({"status": True, "suggestions": []})
+
+    try:
+        url = f"https://www.jiosaavn.com/api.php?__call=autocomplete.get&_format=json&_marker=0&cc=in&includeMetaTags=1&query={requests.utils.quote(query)}"
+        headers = {"User-Agent": "Mozilla/5.0"}
+        r = requests.get(url, headers=headers, timeout=4)
+        if r.status_code == 200:
+            data = r.json()
+            raw_songs = data.get("songs", {}).get("data", [])
+            suggestions = []
+            seen_titles = set()
+            for s in raw_songs:
+                raw_title = s.get("title", "")
+                clean_title = html.unescape(raw_title)
+                clean_title = re.sub(r'\(From\s+[^)]+\)', '', clean_title, flags=re.IGNORECASE).strip()
+                if clean_title.lower() in seen_titles:
+                    continue
+                seen_titles.add(clean_title.lower())
+
+                desc = html.unescape(s.get("description", ""))
+                artist = s.get("more_info", {}).get("primary_artists")
+                if not artist and "·" in desc:
+                    artist = desc.split("·")[-1].strip()
+                elif not artist:
+                    artist = desc
+                artist = html.unescape(artist)
+                img = s.get("image", "").replace("50x50", "150x150")
+
+                suggestions.append({
+                    "id": s.get("id"),
+                    "title": clean_title,
+                    "artist": artist,
+                    "image": img or "/static/fallback_cover.svg"
+                })
+                if len(suggestions) >= 8:
+                    break
+            if suggestions:
+                return jsonify({"status": True, "suggestions": suggestions})
+    except Exception as e:
+        print("Search suggestions error:", e)
+
+    # Fallback to Gaana search suggestions if needed
+    try:
+        g_results = gaana_client.search_songs(query, limit=5)
+        if g_results:
+            suggestions = []
+            for gr in g_results:
+                suggestions.append({
+                    "id": gr.get("id"),
+                    "title": gr.get("song"),
+                    "artist": gr.get("primary_artists"),
+                    "image": gr.get("image") or "/static/fallback_cover.svg"
+                })
+            return jsonify({"status": True, "suggestions": suggestions})
+    except Exception:
+        pass
+
+    return jsonify({"status": True, "suggestions": []})
+
+
+# ==========================================
+# JIOSAAVN CORE ENDPOINTS
+# ==========================================
+
+@app.route("/song/")
+def search():
+    lyrics = request.args.get("lyrics", "false").lower() == "true"
+    songdata = request.args.get("songdata", "true").lower() == "true"
+    query = request.args.get("query", "").strip()
+
+    if not query:
+        return jsonify({"status": False, "error": "Query is required to search songs!"}), 400
+
+    cache_key = f"{query.lower()}_{lyrics}_{songdata}"
+    now = time.time()
+    if cache_key in SEARCH_CACHE:
+        cached_time, cached_results = SEARCH_CACHE[cache_key]
+        if now - cached_time < CACHE_TTL:
+            return jsonify(cached_results)
+
+    results = []
+    try:
+        results = jiosaavn.search_for_song(query, lyrics, songdata)
+    except Exception as e:
+        print("JioSaavn search exception:", e)
+
+    # If JioSaavn couldn't find songs or found fewer than 3, fallback to GaanaPy
+    if not results or len(results) < 3:
+        try:
+            gaana_results = gaana_client.search_songs(query, limit=12)
+            if gaana_results:
+                seen_titles = {s.get("song", "").lower().strip() for s in (results or [])}
+                if not results:
+                    results = []
+                for gr in gaana_results:
+                    clean_t = gr.get("song", "").lower().strip()
+                    if clean_t and clean_t not in seen_titles:
+                        results.append(gr)
+                        seen_titles.add(clean_t)
+        except Exception as ge:
+            print("GaanaPy search fallback error:", ge)
+
+    if results:
+        SEARCH_CACHE[cache_key] = (now, results)
+
+    return jsonify(results)
+
+
+@app.route("/song/get/")
+def get_song():
+    lyrics = request.args.get("lyrics", "false").lower() == "true"
+    song_id = request.args.get("id", "").strip()
+
+    if not song_id:
+        return jsonify({"status": False, "error": "Song ID is required!"}), 400
+
+    try:
+        resp = jiosaavn.get_song(song_id, lyrics)
+        if not resp:
+            return jsonify({"status": False, "error": "Invalid Song ID or song not found!"}), 404
+        return jsonify(resp)
+    except Exception as e:
+        return jsonify({"status": False, "error": str(e)}), 500
+
+
+@app.route("/playlist/")
+def playlist():
+    lyrics = request.args.get("lyrics", "false").lower() == "true"
+    query = request.args.get("query", "").strip()
+
+    if not query:
+        return jsonify({"status": False, "error": "Query or playlist URL is required!"}), 400
+
+    try:
+        p_id = jiosaavn.get_playlist_id(query)
+        songs = jiosaavn.get_playlist(p_id, lyrics)
+        return jsonify(songs)
+    except Exception as e:
+        return jsonify({"status": False, "error": str(e)}), 500
+
+
+@app.route("/album/")
+def album():
+    lyrics = request.args.get("lyrics", "false").lower() == "true"
+    query = request.args.get("query", "").strip()
+
+    if not query:
+        return jsonify({"status": False, "error": "Query or album URL is required!"}), 400
+
+    try:
+        a_id = jiosaavn.get_album_id(query)
+        songs = jiosaavn.get_album(a_id, lyrics)
+        return jsonify(songs)
+    except Exception as e:
+        return jsonify({"status": False, "error": str(e)}), 500
+
+
+@app.route("/lyrics/")
+def lyrics():
+    query = request.args.get("query", "").strip()
+    if not query:
+        return jsonify({"status": False, "error": "Query or Song ID is required!"}), 400
+
+    try:
+        if "http" in query and "saavn" in query:
+            song_id = jiosaavn.get_song_id(query)
+            lyric_text = jiosaavn.get_lyrics(song_id)
+        else:
+            lyric_text = jiosaavn.get_lyrics(query)
+        return jsonify({"status": True, "lyrics": lyric_text})
+    except Exception as e:
+        return jsonify({"status": False, "error": str(e)}), 500
+
+
+@app.route("/api/lyrics/synced")
+def get_synced_lyrics():
+    title = request.args.get("title", "").strip()
+    artist = request.args.get("artist", "").strip()
+    duration = request.args.get("duration", "0").strip()
+    song_id = request.args.get("id", "").strip()
+
+    cleaned_title = clean_track_name(title)
+    first_artist = artist.split(",")[0].strip() if artist else ""
+
+    headers = {"User-Agent": "VibeTunesApp/3.0"}
+
+    # 1. Exact LRCLIB query
+    try:
+        params = {"track_name": cleaned_title or title}
+        if first_artist:
+            params["artist_name"] = first_artist
+        if duration and duration.isdigit() and int(duration) > 0:
+            params["duration"] = int(duration)
+
+        res = requests.get("https://lrclib.net/api/get", params=params, headers=headers, timeout=5)
+        if res.status_code == 200:
+            data = res.json()
+            synced = data.get("syncedLyrics")
+            if synced:
+                parsed = parse_lrc(synced)
+                if parsed:
+                    return jsonify({
+                        "status": True,
+                        "synced": True,
+                        "lines": parsed
+                    })
+    except Exception:
+        pass
+
+    # 2. Search query on LRCLIB
+    search_queries = [
+        f"{cleaned_title} {first_artist}".strip(),
+        cleaned_title
+    ]
+    for q in search_queries:
+        if not q:
+            continue
+        try:
+            res = requests.get("https://lrclib.net/api/search", params={"q": q}, headers=headers, timeout=5)
+            if res.status_code == 200:
+                results = res.json()
+                if isinstance(results, list):
+                    for item in results:
+                        synced = item.get("syncedLyrics")
+                        if synced:
+                            parsed = parse_lrc(synced)
+                            if parsed:
+                                return jsonify({
+                                    "status": True,
+                                    "synced": True,
+                                    "lines": parsed
+                                })
+                    for item in results:
+                        plain = item.get("plainLyrics")
+                        if plain:
+                            return jsonify({
+                                "status": True,
+                                "synced": False,
+                                "plain": plain
+                            })
+        except Exception:
+            pass
+
+    # 3. Fallback to JioSaavn
+    if song_id:
+        try:
+            jio_lyric = jiosaavn.get_lyrics(song_id)
+            if jio_lyric:
+                clean_jio = jio_lyric.replace("<br>", "\n").replace("<br/>", "\n")
+                return jsonify({
+                    "status": True,
+                    "synced": False,
+                    "plain": clean_jio
+                })
+        except Exception:
+            pass
+
+    return jsonify({
+        "status": False,
+        "synced": False,
+        "error": "No lyrics available for this song."
+    }), 404
+
+
+@app.route("/api/health")
+def health():
+    return jsonify({"status": "ok", "app": "VibeTunes"})
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))
+    print(f"\n==================================================")
+    print(f" VibeTunes Web Server Running!")
+    print(f" URL: http://127.0.0.1:{port}")
+    print(f"==================================================\n")
+    app.run(host="0.0.0.0", port=port, debug=False)
