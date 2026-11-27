@@ -2207,6 +2207,243 @@
       }
     }
 
+
+    /* ======================================================== */
+    /* GREEN UP-DOWN EQUALIZER & PLAYING CARD LOCK              */
+    /* ======================================================== */
+    @keyframes vibeEqBounce {
+      0%   { height: 4px; }
+      50%  { height: 15px; }
+      100% { height: 6px; }
+    }
+
+    .vibe-eq-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2.5px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .vibe-eq-bars span {
+      width: 3px;
+      height: 10px;
+      background: #1ed760;
+      border-radius: 2px;
+      animation: vibeEqBounce 0.75s ease-in-out infinite alternate;
+    }
+
+    .vibe-eq-bars span:nth-child(1) { animation-delay: 0.0s; animation-duration: 0.65s; }
+    .vibe-eq-bars span:nth-child(2) { animation-delay: 0.2s; animation-duration: 0.85s; }
+    .vibe-eq-bars span:nth-child(3) { animation-delay: 0.4s; animation-duration: 0.55s; }
+    .vibe-eq-bars span:nth-child(4) { animation-delay: 0.15s; animation-duration: 0.75s; }
+
+    .vibe-eq-bars.paused span {
+      animation-play-state: paused !important;
+      height: 4px !important;
+    }
+
+    .song-card.is-playing-now,
+    .backdrop-song-card.is-playing-now {
+      border-color: rgba(30, 215, 96, 0.55) !important;
+      background: rgba(30, 215, 96, 0.08) !important;
+    }
+
+    .song-card.is-playing-now .song-title-text,
+    .backdrop-song-card.is-playing-now .backdrop-title {
+      color: #1ed760 !important;
+    }
+
+    .song-card.is-playing-now .song-play-btn,
+    .song-card.is-playing-now .mobile-row-play-btn,
+    .backdrop-song-card.is-playing-now .backdrop-play-icon {
+      pointer-events: none !important;
+      cursor: default !important;
+      opacity: 1 !important;
+      background: rgba(30, 215, 96, 0.14) !important;
+      border: 1.5px solid #1ed760 !important;
+      color: #1ed760 !important;
+    }
+
+    .deck-eq-slot {
+      display: none;
+      margin-left: 6px;
+    }
+    .deck-eq-slot.active {
+      display: inline-flex;
+    }
+
+    /* Now-Playing Controls inside Lyrics Sheet (Mobile Only <= 768px) */
+    .now-playing-mobile-controls {
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      .vibe-scroll-arena {
+        padding-bottom: 92px !important;
+      }
+
+      /* Spotify-Style Floating Mobile Mini-Player */
+      footer.bottom-deck {
+        position: fixed !important;
+        left: 8px !important;
+        right: 8px !important;
+        bottom: 8px !important;
+        height: 64px !important;
+        border-radius: 12px !important;
+        background: #161822 !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.78) !important;
+        padding: 0 12px !important;
+        z-index: 55 !important;
+        overflow: hidden !important;
+      }
+
+      .mobile-deck-seek-top {
+        top: auto !important;
+        bottom: 0 !important;
+        height: 2.5px !important;
+        background: rgba(255, 255, 255, 0.12) !important;
+      }
+
+      .mobile-deck-seek-fill {
+        background: #1ed760 !important;
+      }
+
+      .deck-track-meta {
+        cursor: pointer !important;
+        flex: 1 !important;
+        min-width: 0 !important;
+      }
+
+      /* Hide Prev/Next/Lyrics pill in mini-bar for clean Spotify mobile layout */
+      .deck-btn-row .deck-btn-icon,
+      .deck-right-tools {
+        display: none !important;
+      }
+
+      .deck-master-play-btn {
+        width: 36px !important;
+        height: 36px !important;
+      }
+
+      /* Fullscreen Now-Playing + Lyrics Sheet on Mobile */
+      .lyrics-side-canvas {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100vh !important;
+        height: 100dvh !important;
+        z-index: 90 !important;
+        background: linear-gradient(180deg, #161822 0%, #090a0d 45%) !important;
+      }
+
+      .lyrics-side-canvas.collapsed {
+        display: none !important;
+      }
+
+      .now-playing-mobile-controls {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 14px !important;
+        padding: 16px 20px 14px !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+        background: rgba(0, 0, 0, 0.25) !important;
+        flex-shrink: 0 !important;
+      }
+
+      .np-track-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .np-thumb-img {
+        width: 58px;
+        height: 58px;
+        border-radius: 10px;
+        object-fit: cover;
+        flex-shrink: 0;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+      }
+
+      .np-meta {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .np-title {
+        font-size: 1.05rem;
+        font-weight: 800;
+        color: #fff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .np-artist {
+        font-size: 0.84rem;
+        color: #a1a1aa;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-top: 2px;
+      }
+
+      .np-seek-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .np-seek-slider {
+        width: 100%;
+        accent-color: #1ed760;
+        cursor: pointer;
+        height: 4px;
+      }
+
+      .np-time-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.72rem;
+        color: #9ca3af;
+        font-family: 'JetBrains Mono', monospace;
+      }
+
+      .np-btn-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 28px;
+      }
+
+      .np-ctrl-btn {
+        background: none;
+        border: none;
+        color: #e4e4e7;
+        cursor: pointer;
+        padding: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .np-play-circle {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: #ffffff;
+        color: #090a0d;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      }
+    }
+
 </style>
 </head>
 <body>
@@ -2435,6 +2672,40 @@
         <button class="lyrics-close-btn" onclick="toggleLyricsPanel()">&times;</button>
       </div>
 
+      
+      <!-- Mobile Now-Playing Controls (Above Lyrics) -->
+      <div class="now-playing-mobile-controls" id="npMobileControls">
+        <div class="np-track-row">
+          <img src="/static/fallback_cover.svg" id="npThumbImg" class="np-thumb-img" alt="" onerror="this.src='/static/fallback_cover.svg';">
+          <div class="np-meta">
+            <div class="np-title" id="npTrackTitle">No Song Selected</div>
+            <div class="np-artist" id="npTrackArtist">—</div>
+          </div>
+          <div class="vibe-eq-bars paused" id="npEqBars"><span></span><span></span><span></span><span></span></div>
+        </div>
+
+        <div class="np-seek-wrap">
+          <input type="range" class="np-seek-slider" id="npSeekSlider" min="0" max="100" value="0" oninput="handleNpSeekInput(this.value)">
+          <div class="np-time-row">
+            <span id="npCurTimeText">0:00</span>
+            <span id="npTotTimeText">0:00</span>
+          </div>
+        </div>
+
+        <div class="np-btn-row">
+          <button type="button" class="np-ctrl-btn" onclick="playPrevious()" title="Previous">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"></polygon><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2"></line></svg>
+          </button>
+          <button type="button" class="np-play-circle" onclick="togglePlayback()" title="Play / Pause">
+            <svg id="npPlayIconSvg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            <svg id="npPauseIconSvg" style="display:none;" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+          </button>
+          <button type="button" class="np-ctrl-btn" onclick="playNextAuto()" title="Next">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2"></line></svg>
+          </button>
+        </div>
+      </div>
+
       <div class="lyrics-scroll-flow" id="lyricsScrollFlow">
         <div style="color:var(--text-dim); text-align:center; margin-top:80px;">
           Play a song to view real-time synchronized karaoke lyrics.
@@ -2451,13 +2722,13 @@
     </div>
 
     <!-- Left Song Info -->
-    <div class="deck-track-meta">
+    <div class="deck-track-meta" onclick="toggleLyricsPanel()">
       <img src="/static/fallback_cover.svg" id="deckThumbImg" class="deck-thumb-img" alt="" onerror="this.src='/static/fallback_cover.svg';">
       <div class="deck-titles-box">
-        <div class="deck-title-text" id="deckTrackTitle" onclick="toggleLyricsPanel()">No Song Selected</div>
+        <div style="display:flex; align-items:center; min-width:0;"><div class="deck-title-text" id="deckTrackTitle">No Song Selected</div><span class="deck-eq-slot" id="deckEqSlot"><div class="vibe-eq-bars paused"><span></span><span></span><span></span><span></span></div></span></div>
         <div class="deck-artist-text" id="deckTrackArtist">—</div>
       </div>
-      <button class="deck-like-toggle" id="deckHeartToggle" onclick="toggleCurrentSongLike()" title="Save to Liked">
+      <button class="deck-like-toggle" id="deckHeartToggle" onclick="event.stopPropagation(); toggleCurrentSongLike()" title="Save to Liked">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
       </button>
     </div>
@@ -3088,7 +3359,7 @@
         const isLiked = userLikedList.some(s => s.id === song.id);
 
         html += `
-          <div class="song-card" onclick="selectFeedTrack(${idx})">
+          <div class="song-card" data-track-id="${escapeHtml(song.id || \'\')}" onclick="selectFeedTrack(${idx})">
             <div class="song-art-wrap">
               <img src="${cover}" class="song-art-img" alt="${escapeHtml(title)}" loading="lazy" onerror="this.src='/static/fallback_cover.svg';">
               <button class="song-play-btn" title="Play">
@@ -3109,7 +3380,7 @@
         `;
       });
 
-      grid.innerHTML = html;
+      grid.innerHTML = html; syncPlayingCardIndicators();
     }
 
     function selectFeedTrack(idx) {
@@ -3208,7 +3479,7 @@
         const cover = song.image || '/static/fallback_cover.svg';
 
         html += `
-          <div class="song-card" onclick="playCuratedTrack(${idx})">
+          <div class="song-card" data-track-id="${escapeHtml(song.id || \'\')}" onclick="playCuratedTrack(${idx})">
             <div class="song-art-wrap">
               <img src="${cover}" class="song-art-img" alt="${escapeHtml(title)}" loading="lazy" onerror="this.src='/static/fallback_cover.svg';">
               <button class="song-play-btn" title="Play">
@@ -3228,7 +3499,7 @@
           </div>
         `;
       });
-      grid.innerHTML = html;
+      grid.innerHTML = html; syncPlayingCardIndicators();
 
       // Scroll arena to top
       const arena = document.getElementById('arenaMain');
@@ -3400,7 +3671,7 @@
             const detailStr = detailParts.join(' · ');
 
             html += `
-              <div class="song-card" onclick="selectSearchResultTrack(${idx})">
+              <div class="song-card" data-track-id="${escapeHtml(song.id || \'\')}" onclick="selectSearchResultTrack(${idx})">
                 <div class="song-art-wrap">
                   <img src="${cover}" class="song-art-img" alt="${escapeHtml(title)}" loading="lazy" onerror="this.src='/static/fallback_cover.svg';">
                   <button class="song-play-btn" title="Play">
@@ -3602,7 +3873,7 @@
         const duration = durSec > 0 ? formatTime(durSec) : '--:--';
 
         html += `
-          <div class="song-card" onclick="selectLikedTrack(${idx})">
+          <div class="song-card" data-track-id="${escapeHtml(song.id || \'\')}" onclick="selectLikedTrack(${idx})">
             <div class="song-art-wrap">
               <img src="${cover}" class="song-art-img" alt="${escapeHtml(title)}" onerror="this.src='/static/fallback_cover.svg';">
               <button class="song-play-btn" title="Play">
@@ -3622,7 +3893,7 @@
           </div>
         `;
       });
-      grid.innerHTML = html;
+      grid.innerHTML = html; syncPlayingCardIndicators();
     }
 
     function selectLikedTrack(idx) {
@@ -3645,12 +3916,26 @@
     }
 
     function mountAndPlayTrack(song, shouldPlay = true) {
+      // Do not allow re-clicking / restarting the currently playing song
+      if (shouldPlay && activeTrack && song && activeTrack.id && song.id && activeTrack.id === song.id && audio && audio.src) {
+        return;
+      }
       activeTrack = song;
 
-      // Update Bottom Bar
-      document.getElementById('deckThumbImg').src = song.image || '/static/fallback_cover.svg';
-      document.getElementById('deckTrackTitle').textContent = song.song || song.title || 'Untitled';
-      document.getElementById('deckTrackArtist').textContent = song.primary_artists || song.singers || '';
+      // Update Bottom Bar & Mobile Now-Playing Sheet
+      const coverUrl = song.image || '/static/fallback_cover.svg';
+      const titleStr = song.song || song.title || 'Untitled';
+      const artistStr = song.primary_artists || song.singers || '';
+      document.getElementById('deckThumbImg').src = coverUrl;
+      document.getElementById('deckTrackTitle').textContent = titleStr;
+      document.getElementById('deckTrackArtist').textContent = artistStr;
+      const npThumb = document.getElementById('npThumbImg');
+      const npTitle = document.getElementById('npTrackTitle');
+      const npArtist = document.getElementById('npTrackArtist');
+      if (npThumb) npThumb.src = coverUrl;
+      if (npTitle) npTitle.textContent = titleStr;
+      if (npArtist) npArtist.textContent = artistStr;
+      setTimeout(syncPlayingCardIndicators, 20);
 
       const isLiked = userLikedList.some(s => s.id === song.id);
       document.getElementById('deckHeartToggle').classList.toggle('liked', isLiked);
@@ -4030,7 +4315,88 @@
       const m = document.getElementById('legalModal');
       if (m) m.classList.remove('open');
     }
-  </script>
+  
+
+    const EQ_HTML = '<div class="vibe-eq-bars"><span></span><span></span><span></span><span></span></div>';
+    const PLAY_SVG_HTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>';
+    const ROW_PLAY_SVG_HTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>';
+
+    function syncPlayingCardIndicators() {
+      const activeId = activeTrack ? String(activeTrack.id || '') : '';
+      const isPaused = audio.paused;
+
+      // 1. Update song cards & backdrop cards
+      document.querySelectorAll('.song-card, .backdrop-song-card').forEach(card => {
+        const cid = card.getAttribute('data-track-id') || '';
+        const isMatch = activeId && cid && cid === activeId;
+        card.classList.toggle('is-playing-now', isMatch);
+
+        const playBtn = card.querySelector('.song-play-btn');
+        if (playBtn) {
+          if (isMatch) {
+            playBtn.innerHTML = `<div class="vibe-eq-bars ${isPaused ? 'paused' : ''}"><span></span><span></span><span></span><span></span></div>`;
+            playBtn.disabled = true;
+          } else {
+            playBtn.innerHTML = PLAY_SVG_HTML;
+            playBtn.disabled = false;
+          }
+        }
+
+        const rowPlayBtn = card.querySelector('.mobile-row-play-btn');
+        if (rowPlayBtn) {
+          if (isMatch) {
+            rowPlayBtn.innerHTML = `<div class="vibe-eq-bars ${isPaused ? 'paused' : ''}"><span></span><span></span><span></span><span></span></div>`;
+            rowPlayBtn.disabled = true;
+          } else {
+            rowPlayBtn.innerHTML = ROW_PLAY_SVG_HTML;
+            rowPlayBtn.disabled = false;
+          }
+        }
+      });
+
+      // 2. Update Bottom Deck & Mobile Now-Playing EQ + Play/Pause icons
+      const deckEq = document.getElementById('deckEqSlot');
+      if (deckEq) {
+        deckEq.classList.toggle('active', !!activeId);
+        const bars = deckEq.querySelector('.vibe-eq-bars');
+        if (bars) bars.classList.toggle('paused', isPaused);
+      }
+
+      const npEq = document.getElementById('npEqBars');
+      if (npEq) {
+        npEq.classList.toggle('paused', isPaused);
+      }
+
+      const npPlay = document.getElementById('npPlayIconSvg');
+      const npPause = document.getElementById('npPauseIconSvg');
+      if (npPlay && npPause) {
+        npPlay.style.display = isPaused ? 'block' : 'none';
+        npPause.style.display = isPaused ? 'none' : 'block';
+      }
+    }
+
+    function handleNpSeekInput(val) {
+      if (audio && audio.duration) {
+        audio.currentTime = (parseFloat(val) / 100) * audio.duration;
+      }
+    }
+
+    if (audio) {
+      audio.addEventListener('play', syncPlayingCardIndicators);
+      audio.addEventListener('pause', syncPlayingCardIndicators);
+      audio.addEventListener('timeupdate', () => {
+        const npSlider = document.getElementById('npSeekSlider');
+        const npCur = document.getElementById('npCurTimeText');
+        const npTot = document.getElementById('npTotTimeText');
+        if (audio.duration && npSlider) {
+          npSlider.value = (audio.currentTime / audio.duration) * 100;
+        }
+        if (npCur) npCur.textContent = formatTime(audio.currentTime || 0);
+        if (npTot && audio.duration) npTot.textContent = formatTime(audio.duration);
+      });
+    }
+
+</script>
 
   <!-- Legal Notice & Compliance Modal (Unobtrusive) -->
   <div class="legal-modal-backdrop" id="legalModal" onclick="closeLegalModal(event)">
