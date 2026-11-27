@@ -244,6 +244,20 @@ def recommendations_vibe():
     })
 
 
+@app.route("/api/playlists/curated")
+def get_curated_playlists():
+    """Returns the daily-rotated curated genre playlists with verified tracks."""
+    curated_file = Path(__file__).resolve().parent / "curated_playlists.json"
+    if curated_file.exists():
+        try:
+            with open(curated_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            return jsonify({"status": True, "playlists": data})
+        except Exception as e:
+            return jsonify({"status": False, "error": str(e)}), 500
+    return jsonify({"status": False, "error": "Playlists database not found"}), 404
+
+
 @app.route("/api/playlists/made-for-you", methods=["POST"])
 def generate_made_for_you_playlists():
     """

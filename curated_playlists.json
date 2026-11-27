@@ -1,0 +1,944 @@
+{
+  "Romantic Melodies": {
+    "title": "Romantic Melodies",
+    "description": "Heartwarming romantic anthems, timeless love ballads, and soulful acoustic melodies.",
+    "color": "linear-gradient(135deg, #ec4899, #db2777)",
+    "tracks": [
+      {
+        "id": "aRZbUYD7",
+        "song": "Tum Hi Ho",
+        "title": "Tum Hi Ho",
+        "primary_artists": "Mithoon, Arijit Singh",
+        "artist": "Mithoon, Arijit Singh",
+        "album": "Aashiqui 2",
+        "image": "https://c.saavncdn.com/430/Aashiqui-2-Hindi-2013-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/430/5c5ea5cc00e3bff45616013226f376fe_320.mp4",
+        "duration": "262"
+      },
+      {
+        "id": "rjkrTnma",
+        "song": "Kesariya",
+        "title": "Kesariya",
+        "primary_artists": "Pritam, Arijit Singh, Amitabh Bhattacharya",
+        "artist": "Pritam, Arijit Singh, Amitabh Bhattacharya",
+        "album": "Brahmastra",
+        "image": "https://c.saavncdn.com/871/Brahmastra-Original-Motion-Picture-Soundtrack-Hindi-2022-20221006155213-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/871/c2febd353f3a076a406fa37510f31f9f_320.mp4",
+        "duration": "268"
+      },
+      {
+        "id": "mPTrDSun",
+        "song": "Raataan Lambiyan",
+        "title": "Raataan Lambiyan",
+        "primary_artists": "Tanishk Bagchi, Jubin Nautiyal, Asees Kaur",
+        "artist": "Tanishk Bagchi, Jubin Nautiyal, Asees Kaur",
+        "album": "Shershaah",
+        "image": "https://c.saavncdn.com/238/Shershaah-Original-Motion-Picture-Soundtrack--Hindi-2021-20210815181610-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/238/35726d4394604604e961bf5b846870d0_320.mp4",
+        "duration": "230"
+      },
+      {
+        "id": "ZAwUB9Jy",
+        "song": "Apna Bana Le",
+        "title": "Apna Bana Le",
+        "primary_artists": "Amitabh Bhattacharya, Sachin-Jigar, Arijit Singh",
+        "artist": "Amitabh Bhattacharya, Sachin-Jigar, Arijit Singh",
+        "album": "Romantic Classics Hits",
+        "image": "https://c.saavncdn.com/238/Romantic-Classics-Hits-Hindi-2026-20260529163838-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/238/5583fbab6328b12f467f01ee335e496d_320.mp4",
+        "duration": "261"
+      },
+      {
+        "id": "gaana_57423818",
+        "song": "Pehle Bhi Main Remix(Remix By Dj Chetas,Dj Nyk,Designiter)",
+        "title": "Pehle Bhi Main Remix(Remix By Dj Chetas,Dj Nyk,Designiter)",
+        "primary_artists": "Vishal Mishra",
+        "artist": "Vishal Mishra",
+        "album": "Pehle Bhi Main Remix",
+        "image": "https://a10.gaanacdn.com/gn_img/albums/JD2KJyAbOL/2KJ5qAolbO/size_l_1712426542.jpg",
+        "media_url": "https://vodhlsgaana-ebw.akamaized.net/hls/87/9284287/57423818/128.mp4.master.m3u8?hdnts=st=1795789233~exp=1795803633~acl=/hls/87/9284287/57423818/*~hmac=5e065de9cfa5d953a83b12231d18b29aba995408cf2c0e26adf7d8347a3bc40e",
+        "duration": "236"
+      },
+      {
+        "id": "HhIIPT5B",
+        "song": "Shayad (Aaj Kal) (From 'Love Aaj Kal')",
+        "title": "Shayad (Aaj Kal) (From 'Love Aaj Kal')",
+        "primary_artists": "Pritam, Arijit Singh",
+        "artist": "Pritam, Arijit Singh",
+        "album": "Shayad (Aaj Kal) (From 'Love Aaj Kal')",
+        "image": "https://c.saavncdn.com/159/Shayad-Aaj-Kal-From-Love-Aaj-Kal--Hindi-2020-20200618055014-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/159/a34596c3ca87455d6e135a76a2528511_320.mp4",
+        "duration": "220"
+      },
+      {
+        "id": "Ni6noMmw",
+        "song": "Agar Tum Saath Ho",
+        "title": "Agar Tum Saath Ho",
+        "primary_artists": "Alka Yagnik, Arijit Singh",
+        "artist": "Alka Yagnik, Arijit Singh",
+        "album": "Tamasha",
+        "image": "https://c.saavncdn.com/994/Tamasha-Hindi-2015-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/994/2e6b47719cea3e7c9f971a3f1ddc9b0a_320.mp4",
+        "duration": "341"
+      },
+      {
+        "id": "dw5XKaT9",
+        "song": "Zaalima",
+        "title": "Zaalima",
+        "primary_artists": "Arijit Singh, Harshdeep Kaur",
+        "artist": "Arijit Singh, Harshdeep Kaur",
+        "album": "Feel Good Bollywood",
+        "image": "https://c.saavncdn.com/659/Feel-Good-Bollywood-Hindi-2026-20260904111022-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/659/b296391caea0cb72c5b72deb930a154d_320.mp4",
+        "duration": "299"
+      }
+    ]
+  },
+  "Bollywood Hits": {
+    "title": "Bollywood Hits",
+    "description": "The biggest blockbuster chart-toppers, trending soundtracks, and Bollywood sensations.",
+    "color": "linear-gradient(135deg, #e11d48, #be123c)",
+    "tracks": [
+      {
+        "id": "yDnFw7my",
+        "song": "Chaleya (From 'Jawan')",
+        "title": "Chaleya (From 'Jawan')",
+        "primary_artists": "Kumaar, Anirudh Ravichander, Arijit Singh, Shilpa Rao",
+        "artist": "Kumaar, Anirudh Ravichander, Arijit Singh, Shilpa Rao",
+        "album": "World Music Day - Best Of Bollywood Hits",
+        "image": "https://c.saavncdn.com/179/World-Music-Day-Best-Of-Bollywood-Hits-Hindi-2026-20260622111029-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/179/1be373323edc90024d93873d85f644ec_320.mp4",
+        "duration": "200"
+      },
+      {
+        "id": "mb_41833ee8-ed0e-4440-96db-d7cd16fd3aac",
+        "song": "Heeriye",
+        "title": "Heeriye",
+        "primary_artists": "Pratsofficial & Ang\u2010R",
+        "artist": "Pratsofficial & Ang\u2010R",
+        "album": "Heeriye",
+        "image": "https://coverartarchive.org/release/6adf639a-12e6-411e-b99e-7f039fab2c7c/front-500",
+        "media_url": "",
+        "duration": 244
+      },
+      {
+        "id": "rjkrTnma",
+        "song": "Kesariya",
+        "title": "Kesariya",
+        "primary_artists": "Pritam, Arijit Singh, Amitabh Bhattacharya",
+        "artist": "Pritam, Arijit Singh, Amitabh Bhattacharya",
+        "album": "Brahmastra",
+        "image": "https://c.saavncdn.com/871/Brahmastra-Original-Motion-Picture-Soundtrack-Hindi-2022-20221006155213-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/871/c2febd353f3a076a406fa37510f31f9f_320.mp4",
+        "duration": "268"
+      },
+      {
+        "id": "ZAwUB9Jy",
+        "song": "Apna Bana Le",
+        "title": "Apna Bana Le",
+        "primary_artists": "Amitabh Bhattacharya, Sachin-Jigar, Arijit Singh",
+        "artist": "Amitabh Bhattacharya, Sachin-Jigar, Arijit Singh",
+        "album": "Romantic Classics Hits",
+        "image": "https://c.saavncdn.com/238/Romantic-Classics-Hits-Hindi-2026-20260529163838-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/238/5583fbab6328b12f467f01ee335e496d_320.mp4",
+        "duration": "261"
+      },
+      {
+        "id": "aRZbUYD7",
+        "song": "Tum Hi Ho",
+        "title": "Tum Hi Ho",
+        "primary_artists": "Mithoon, Arijit Singh",
+        "artist": "Mithoon, Arijit Singh",
+        "album": "Aashiqui 2",
+        "image": "https://c.saavncdn.com/430/Aashiqui-2-Hindi-2013-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/430/5c5ea5cc00e3bff45616013226f376fe_320.mp4",
+        "duration": "262"
+      },
+      {
+        "id": "CVeqCCYc",
+        "song": "Tauba Tauba",
+        "title": "Tauba Tauba",
+        "primary_artists": "Karan Aujla",
+        "artist": "Karan Aujla",
+        "album": "Bad Newz",
+        "image": "https://c.saavncdn.com/992/Bad-Newz-Hindi-2024-20250730113701-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/992/5d44da8bc1d78fb72d18b701d758fd1f_320.mp4",
+        "duration": "207"
+      },
+      {
+        "id": "6EJDhnq4",
+        "song": "Maahi",
+        "title": "Maahi",
+        "primary_artists": "Sharib Toshi, Sayeed Quadri",
+        "artist": "Sharib Toshi, Sayeed Quadri",
+        "album": "RAAZ - The Mystery Continues",
+        "image": "https://c.saavncdn.com/542/RAAZ-The-Mystery-Continues-Hindi-2008-20190617160418-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/542/d36757cb6ac219df5c3d74bf40955dd8_320.mp4",
+        "duration": "329"
+      },
+      {
+        "id": "LU5-HHC1",
+        "song": "Satranga (From 'Animal')",
+        "title": "Satranga (From 'Animal')",
+        "primary_artists": "Siddharth-Garima, Shreyas Puranik, Arijit Singh",
+        "artist": "Siddharth-Garima, Shreyas Puranik, Arijit Singh",
+        "album": "World Music Day - Best Of Bollywood Hits",
+        "image": "https://c.saavncdn.com/179/World-Music-Day-Best-Of-Bollywood-Hits-Hindi-2026-20260622111029-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/179/7516f568c5f5140c05604dfb11810c52_320.mp4",
+        "duration": "271"
+      }
+    ]
+  },
+  "Punjabi Pop": {
+    "title": "Punjabi Pop",
+    "description": "Electrifying Punjabi anthems, high-energy beats, and contemporary bhangra fusion.",
+    "color": "linear-gradient(135deg, #d97706, #b45309)",
+    "tracks": [
+      {
+        "id": "CVeqCCYc",
+        "song": "Tauba Tauba",
+        "title": "Tauba Tauba",
+        "primary_artists": "Karan Aujla",
+        "artist": "Karan Aujla",
+        "album": "Bad Newz",
+        "image": "https://c.saavncdn.com/992/Bad-Newz-Hindi-2024-20250730113701-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/992/5d44da8bc1d78fb72d18b701d758fd1f_320.mp4",
+        "duration": "207"
+      },
+      {
+        "id": "iMzGQX6_",
+        "song": "Softly",
+        "title": "Softly",
+        "primary_artists": "Karan Aujla, IKKY",
+        "artist": "Karan Aujla, IKKY",
+        "album": "Making Memories",
+        "image": "https://c.saavncdn.com/538/Making-Memories-English-2023-20230818075015-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/538/727114725cd7ec508b1df0a7e4515e5e_320.mp4",
+        "duration": "155"
+      },
+      {
+        "id": "aAOXwvz-",
+        "song": "Born to Shine",
+        "title": "Born to Shine",
+        "primary_artists": "Diljit Dosanjh",
+        "artist": "Diljit Dosanjh",
+        "album": "G.O.A.T.",
+        "image": "https://c.saavncdn.com/597/G-O-A-T-Punjabi-2020-20240708055140-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/597/f1efd650819d3f427bd10e8b9addcd40_320.mp4",
+        "duration": "214"
+      },
+      {
+        "id": "yeWce4l2",
+        "song": "Big Dawgs X Winning Speech",
+        "title": "Big Dawgs X Winning Speech",
+        "primary_artists": "IAMPRANN",
+        "artist": "IAMPRANN",
+        "album": "Big Dawgs X Winning Speech",
+        "image": "https://c.saavncdn.com/035/Big-Dawgs-X-Winning-Speech-Punjabi-2024-20241030140834-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/035/be84fc83d43e2cfa8530261c65a014f7_320.mp4",
+        "duration": "122"
+      },
+      {
+        "id": "yWIzzs8Z",
+        "song": "5 Taara",
+        "title": "5 Taara",
+        "primary_artists": "Diljit Dosanjh, Jatinder Shah",
+        "artist": "Diljit Dosanjh, Jatinder Shah",
+        "album": "5 Taara",
+        "image": "https://c.saavncdn.com/003/5-Taara-Punjabi-2015-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/003/5b8ed0419bc878fbdc9c615a0a915e65_320.mp4",
+        "duration": "148"
+      },
+      {
+        "id": "PfcG4gJU",
+        "song": "Excuses",
+        "title": "Excuses",
+        "primary_artists": "AP Dhillon, Gurinder Gill, Intense",
+        "artist": "AP Dhillon, Gurinder Gill, Intense",
+        "album": "Excuses",
+        "image": "https://c.saavncdn.com/890/Excuses-English-2021-20210930112054-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/890/a18aabc4681dc6c334d5d29b67e84a0f_320.mp4",
+        "duration": "177"
+      },
+      {
+        "id": "S2yNtS31",
+        "song": "Players",
+        "title": "Players",
+        "primary_artists": "Badshah, Karan Aujla",
+        "artist": "Badshah, Karan Aujla",
+        "album": "BADSHAH's HITLIST",
+        "image": "https://c.saavncdn.com/477/BADSHAH-s-HITLIST-Hindi-2024-20240607123725-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/477/55115829e1c21104595c151578cda2fb_320.mp4",
+        "duration": "171"
+      },
+      {
+        "id": "nJ6Z-ayZ",
+        "song": "G.O.A.T.",
+        "title": "G.O.A.T.",
+        "primary_artists": "Diljit Dosanjh",
+        "artist": "Diljit Dosanjh",
+        "album": "G.O.A.T.",
+        "image": "https://c.saavncdn.com/597/G-O-A-T-Punjabi-2020-20240708055140-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/597/ce842951d6cde3c4355046ca5e250809_320.mp4",
+        "duration": "224"
+      }
+    ]
+  },
+  "Chill & Lo-Fi": {
+    "title": "Chill & Lo-Fi",
+    "description": "Dreamy ambient textures, relaxed lo-fi beats, and late-night calm acoustic vibrations.",
+    "color": "linear-gradient(135deg, #6366f1, #4f46e5)",
+    "tracks": [
+      {
+        "id": "2atVqOMY",
+        "song": "Tu hai kahan",
+        "title": "Tu hai kahan",
+        "primary_artists": "Swapnil Choudhary",
+        "artist": "Swapnil Choudhary",
+        "album": "Tu hai kahan",
+        "image": "https://c.saavncdn.com/859/Tu-hai-kahan-Hindi-2023-20231229111509-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/859/5932b8f911ef56d1bc62b5ef42580e9d_320.mp4",
+        "duration": "109"
+      },
+      {
+        "id": "2FqMA-jn",
+        "song": "Baarishein",
+        "title": "Baarishein",
+        "primary_artists": "Anuv Jain",
+        "artist": "Anuv Jain",
+        "album": "Best Hindi Love Songs",
+        "image": "https://c.saavncdn.com/829/Best-Hindi-Love-Songs-Hindi-2026-20260709220107-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/829/9c52bd442c012df0a98b904e3d6ed2b7_320.mp4",
+        "duration": "207"
+      },
+      {
+        "id": "W-d2FbBr",
+        "song": "Alag Aasmaan",
+        "title": "Alag Aasmaan",
+        "primary_artists": "Anuv Jain",
+        "artist": "Anuv Jain",
+        "album": "Alag Aasmaan",
+        "image": "https://c.saavncdn.com/879/Alag-Aasmaan-Unknown-2020-20200716212927-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/879/72ded7665bbd5f8947f014de81e5fc1d_320.mp4",
+        "duration": "213"
+      },
+      {
+        "id": "Jzpfzszr",
+        "song": "Kasoor",
+        "title": "Kasoor",
+        "primary_artists": "Prateek Kuhad",
+        "artist": "Prateek Kuhad",
+        "album": "Kasoor",
+        "image": "https://c.saavncdn.com/036/Kasoor-Hindi-2020-20200623224600-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/036/5ac1b1f1898a2e772191079ae1186e4c_320.mp4",
+        "duration": "197"
+      },
+      {
+        "id": "B1eNhSKz",
+        "song": "Kho Gaye Hum Kahan",
+        "title": "Kho Gaye Hum Kahan",
+        "primary_artists": "Jasleen Royal, Prateek Kuhad",
+        "artist": "Jasleen Royal, Prateek Kuhad",
+        "album": "Sunset & Strings",
+        "image": "https://c.saavncdn.com/700/Sunset-Strings-Hindi-2026-20260921123457-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/700/a45adf642e490f1a1c3024ca71b7f25c_320.mp4",
+        "duration": "213"
+      },
+      {
+        "id": "3Be_U0qz",
+        "song": "Iktara",
+        "title": "Iktara",
+        "primary_artists": "Amit Trivedi, Kavita Seth, Amitabh Bhattacharya",
+        "artist": "Amit Trivedi, Kavita Seth, Amitabh Bhattacharya",
+        "album": "Wake Up Sid",
+        "image": "https://c.saavncdn.com/910/Wake-Up-Sid-Hindi-2009-20190617160255-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/910/00bad068211036ad7a4c06d705c52bd4_320.mp4",
+        "duration": "253"
+      },
+      {
+        "id": "i4L0p0ZB",
+        "song": "Co2 (Acoustic) (Acoustic)",
+        "title": "Co2 (Acoustic) (Acoustic)",
+        "primary_artists": "Prateek Kuhad",
+        "artist": "Prateek Kuhad",
+        "album": "Co2 (Acoustic)",
+        "image": "https://c.saavncdn.com/006/Co2-Acoustic-English-2023-20231111114406-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/006/8b444bda1717c89bd8a90ccbce1a3c7c_320.mp4",
+        "duration": "167"
+      }
+    ]
+  },
+  "Global Top 50": {
+    "title": "Global Top 50",
+    "description": "Global viral sensations, record-breaking pop anthems, and international number ones.",
+    "color": "linear-gradient(135deg, #10b981, #059669)",
+    "tracks": [
+      {
+        "id": "wwSCc15h",
+        "song": "Shape of You",
+        "title": "Shape of You",
+        "primary_artists": "Ed Sheeran",
+        "artist": "Ed Sheeran",
+        "album": "\u00f7",
+        "image": "https://c.saavncdn.com/286/WMG_190295851286-English-2017-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/286/2929d11a5d44a3592ced0383fa6f1977_320.mp4",
+        "duration": "233"
+      },
+      {
+        "id": "pW-kkdqr",
+        "song": "Blinding Lights",
+        "title": "Blinding Lights",
+        "primary_artists": "The Weeknd",
+        "artist": "The Weeknd",
+        "album": "Blinding Lights",
+        "image": "https://c.saavncdn.com/820/Blinding-Lights-English-2020-20200912094411-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/820/5ddb9a79a5218f85ca9bef170f3a461d_320.mp4",
+        "duration": "204"
+      },
+      {
+        "id": "Paem2Kf1",
+        "song": "Starboy",
+        "title": "Starboy",
+        "primary_artists": "The Weeknd",
+        "artist": "The Weeknd",
+        "album": "Starboy",
+        "image": "https://c.saavncdn.com/372/Starboy-English-2016-20261007033842-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/372/b7f9937fefd686876e90be4a96c9a6e9_320.mp4",
+        "duration": "230"
+      },
+      {
+        "id": "0Ke627qR",
+        "song": "STAY",
+        "title": "STAY",
+        "primary_artists": "The Kid Laroi, Justin Bieber",
+        "artist": "The Kid Laroi, Justin Bieber",
+        "album": "F*CK LOVE 3+: OVER YOU",
+        "image": "https://c.saavncdn.com/663/F-CK-LOVE-3-OVER-YOU-English-2021-20210727032800-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/663/a1d051c95254676b565d2afef135b626_320.mp4",
+        "duration": "140"
+      },
+      {
+        "id": "3IoDK8qI",
+        "song": "Levitating",
+        "title": "Levitating",
+        "primary_artists": "Dua Lipa",
+        "artist": "Dua Lipa",
+        "album": "Future Nostalgia",
+        "image": "https://c.saavncdn.com/665/Future-Nostalgia-English-2020-20260306223201-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/665/7790c3b9097592113008eaf1031d6e57_320.mp4",
+        "duration": "203"
+      },
+      {
+        "id": "FKxcUXFT",
+        "song": "As It Was",
+        "title": "As It Was",
+        "primary_artists": "Harry Styles",
+        "artist": "Harry Styles",
+        "album": "Mundial 2026: Copa de F\u00fatbol del Mundo 2026",
+        "image": "https://c.saavncdn.com/798/Mundial-2026-Copa-de-F-tbol-del-Mundo-2026-English-2026-20260714021441-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/798/d05a7404f5bba5c3a8077ad3f36d546a_320.mp4",
+        "duration": "167"
+      },
+      {
+        "id": "BeXBcbVK",
+        "song": "Believer",
+        "title": "Believer",
+        "primary_artists": "Imagine Dragons",
+        "artist": "Imagine Dragons",
+        "album": "Evolve",
+        "image": "https://c.saavncdn.com/248/Evolve-English-2018-20260605220036-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/248/46944eb7b4b31f5b0abf5eb2e1be2d2a_320.mp4",
+        "duration": "204"
+      },
+      {
+        "id": "IF2UR2N2",
+        "song": "Sunflower (Spider-Man: Into the Spider-Verse)",
+        "title": "Sunflower (Spider-Man: Into the Spider-Verse)",
+        "primary_artists": "Post Malone, Swae Lee",
+        "artist": "Post Malone, Swae Lee",
+        "album": "The Diamond Collection",
+        "image": "https://c.saavncdn.com/504/The-Diamond-Collection-English-2023-20240201105640-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/504/b3bc79be82cb12784fd3f8835bd22bf5_320.mp4",
+        "duration": "158"
+      }
+    ]
+  },
+  "Hip-Hop Beats": {
+    "title": "Hip-Hop Beats",
+    "description": "Heavy bass drops, hard-hitting rap flows, and underground urban anthems.",
+    "color": "linear-gradient(135deg, #8b5cf6, #7c3aed)",
+    "tracks": [
+      {
+        "id": "q7nvYeRF",
+        "song": "Big Dawgs",
+        "title": "Big Dawgs",
+        "primary_artists": "Hanumankind, Kalmi",
+        "artist": "Hanumankind, Kalmi",
+        "album": "Big Dawgs",
+        "image": "https://c.saavncdn.com/883/Big-Dawgs-English-2024-20240707053259-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/883/c0a119218206e3e43e2496dc0f2d8d7e_320.mp4",
+        "duration": "191"
+      },
+      {
+        "id": "yeWce4l2",
+        "song": "Big Dawgs X Winning Speech",
+        "title": "Big Dawgs X Winning Speech",
+        "primary_artists": "IAMPRANN",
+        "artist": "IAMPRANN",
+        "album": "Big Dawgs X Winning Speech",
+        "image": "https://c.saavncdn.com/035/Big-Dawgs-X-Winning-Speech-Punjabi-2024-20241030140834-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/035/be84fc83d43e2cfa8530261c65a014f7_320.mp4",
+        "duration": "122"
+      },
+      {
+        "id": "T6HEwHnO",
+        "song": "NO LOVE",
+        "title": "NO LOVE",
+        "primary_artists": "Shubh",
+        "artist": "Shubh",
+        "album": "NO LOVE",
+        "image": "https://c.saavncdn.com/972/NO-LOVE-Punjabi-2022-20220621214632-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/972/d6b77308db70f7d63f16ddeff68c9a2c_320.mp4",
+        "duration": "170"
+      },
+      {
+        "id": "WarSRDtF",
+        "song": "Baller",
+        "title": "Baller",
+        "primary_artists": "Shubh, IKKY",
+        "artist": "Shubh, IKKY",
+        "album": "Baller",
+        "image": "https://c.saavncdn.com/489/Baller-Punjabi-2022-20230428075337-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/489/c05a843e0d1f5c7bf3b29076f8322649_320.mp4",
+        "duration": "148"
+      },
+      {
+        "id": "gwi-7v6z",
+        "song": "Roll Up",
+        "title": "Roll Up",
+        "primary_artists": "KR$NA",
+        "artist": "KR$NA",
+        "album": "Roll Up",
+        "image": "https://c.saavncdn.com/582/Roll-Up-Hindi-2021-20260605070228-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/582/ed0541c04948fea32045da865e5bdeb4_320.mp4",
+        "duration": "195"
+      },
+      {
+        "id": "OTmiAydz",
+        "song": "ANTIDOTE",
+        "title": "ANTIDOTE",
+        "primary_artists": "Karan Aujla",
+        "artist": "Karan Aujla",
+        "album": "Four Me",
+        "image": "https://c.saavncdn.com/374/Four-Me-Punjabi-2024-20240627054614-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/374/0fb1a52161fbcab7c5703ab6db64a937_320.mp4",
+        "duration": "187"
+      },
+      {
+        "id": "fOI_mIYs",
+        "song": "Check Kar",
+        "title": "Check Kar",
+        "primary_artists": "Jaskaran Riarr",
+        "artist": "Jaskaran Riarr",
+        "album": "Check Kar",
+        "image": "https://c.saavncdn.com/544/Check-Kar-Punjabi-2023-20230228222704-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/544/ca9095f40e9d77e9c6b881987f352aca_320.mp4",
+        "duration": "181"
+      }
+    ]
+  },
+  "Acoustic & Indie": {
+    "title": "Acoustic & Indie",
+    "description": "Stripped-down guitars, indie singer-songwriters, and raw, heartfelt storytelling.",
+    "color": "linear-gradient(135deg, #0d9488, #0f766e)",
+    "tracks": [
+      {
+        "id": "mb_51e93052-28bc-44fe-8834-72c4d8aea98f",
+        "song": "Husn",
+        "title": "Husn",
+        "primary_artists": "Ash Chandler",
+        "artist": "Ash Chandler",
+        "album": "Title Hits: The Very Best of Hindi Pop",
+        "image": "https://coverartarchive.org/release/c0bbf715-3b51-4dcb-a5bd-0e3fe4d904fb/front-500",
+        "media_url": "",
+        "duration": 237
+      },
+      {
+        "id": "6f34n5wM",
+        "song": "Choo Lo",
+        "title": "Choo Lo",
+        "primary_artists": "The Local Train",
+        "artist": "The Local Train",
+        "album": "Aalas Ka Pedh",
+        "image": "https://c.saavncdn.com/111/Aalas-Ka-Pedh-Hindi-2015-20231005005130-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/111/09c5dba8ec03665a9a679e19338917a6_320.mp4",
+        "duration": "233"
+      },
+      {
+        "id": "2FqMA-jn",
+        "song": "Baarishein",
+        "title": "Baarishein",
+        "primary_artists": "Anuv Jain",
+        "artist": "Anuv Jain",
+        "album": "Best Hindi Love Songs",
+        "image": "https://c.saavncdn.com/829/Best-Hindi-Love-Songs-Hindi-2026-20260709220107-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/829/9c52bd442c012df0a98b904e3d6ed2b7_320.mp4",
+        "duration": "207"
+      },
+      {
+        "id": "I5SqBU62",
+        "song": "Waqt Ki Baatein",
+        "title": "Waqt Ki Baatein",
+        "primary_artists": "Dream Note",
+        "artist": "Dream Note",
+        "album": "Waqt Ki Baatein - Single",
+        "image": "https://c.saavncdn.com/084/Waqt-Ki-Baatein-Single-Hindi-2018-20180412143803-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/084/d953a60203af8d816ca83cc167556bfd_320.mp4",
+        "duration": "243"
+      },
+      {
+        "id": "Jzpfzszr",
+        "song": "Kasoor",
+        "title": "Kasoor",
+        "primary_artists": "Prateek Kuhad",
+        "artist": "Prateek Kuhad",
+        "album": "Kasoor",
+        "image": "https://c.saavncdn.com/036/Kasoor-Hindi-2020-20200623224600-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/036/5ac1b1f1898a2e772191079ae1186e4c_320.mp4",
+        "duration": "197"
+      },
+      {
+        "id": "3U0iP8Ki",
+        "song": "Dil Mere",
+        "title": "Dil Mere",
+        "primary_artists": "The Local Train",
+        "artist": "The Local Train",
+        "album": "Aalas Ka Pedh",
+        "image": "https://c.saavncdn.com/111/Aalas-Ka-Pedh-Hindi-2015-20231005005130-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/111/3c5b40e7ba5d2cd3d103f03f51e75d31_320.mp4",
+        "duration": "211"
+      },
+      {
+        "id": "tTuZu1i1",
+        "song": "Liggi",
+        "title": "Liggi",
+        "primary_artists": "Ritviz",
+        "artist": "Ritviz",
+        "album": "Dev",
+        "image": "https://c.saavncdn.com/078/Dev-Hindi-2021-20231013202844-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/078/a4c70bb2dd953079e9fbe29a0c3b63fd_320.mp4",
+        "duration": "182"
+      }
+    ]
+  },
+  "90s Retro Classics": {
+    "title": "90s Retro Classics",
+    "description": "Golden era nostalgia, unforgettable romantic melodies, and evergreen vintage favorites.",
+    "color": "linear-gradient(135deg, #f97316, #ea580c)",
+    "tracks": [
+      {
+        "id": "U3wEEo6F",
+        "song": "Tujhe Dekha To",
+        "title": "Tujhe Dekha To",
+        "primary_artists": "Lata Mangeshkar, Kumar Sanu",
+        "artist": "Lata Mangeshkar, Kumar Sanu",
+        "album": "Dilwale Dulhania Le Jayenge",
+        "image": "https://c.saavncdn.com/588/Dilwale-Dulhania-Le-Jayenge-Hindi-1995-20171114-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/588/1915cd0934f79eeb646ffebde384e59d_sar_320.mp4",
+        "duration": "303"
+      },
+      {
+        "id": "TX73Q0ZS",
+        "song": "Pehla Nasha",
+        "title": "Pehla Nasha",
+        "primary_artists": "Udit Narayan, Sadhana Sargam",
+        "artist": "Udit Narayan, Sadhana Sargam",
+        "album": "Jo Jeeta Wohi Sikandar",
+        "image": "https://c.saavncdn.com/852/Jo-Jeeta-Wohi-Sikandar-Hindi-1992-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/852/9d335ee08b26f171a3d65e11f8819d52_sar_320.mp4",
+        "duration": "293"
+      },
+      {
+        "id": "TC5PSqsJ",
+        "song": "Chura Ke Dil Mera",
+        "title": "Chura Ke Dil Mera",
+        "primary_artists": "Kumar Sanu, Alka Yagnik",
+        "artist": "Kumar Sanu, Alka Yagnik",
+        "album": "Main Khiladi Tu Anari (Original Motion Picture Soundtrack)",
+        "image": "https://c.saavncdn.com/474/Main-Khiladi-Tu-Anari-Original-Motion-Picture-Soundtrack-Hindi-1994-20250912131553-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/474/fc90bd930001b9e5eb98ac005cce18ba_320.mp4",
+        "duration": "468"
+      },
+      {
+        "id": "PNHIkJPr",
+        "song": "Dil To Pagal Hai",
+        "title": "Dil To Pagal Hai",
+        "primary_artists": "Uttam Singh, Lata Mangeshkar, Udit Narayan, Anand Bakshi",
+        "artist": "Uttam Singh, Lata Mangeshkar, Udit Narayan, Anand Bakshi",
+        "album": "Dil To Pagal Hai",
+        "image": "https://c.saavncdn.com/410/Dil-To-Pagal-Hai-Hindi-1997-20190329145756-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/410/b5be2bac8157611cc97d399cf27a5783_320.mp4",
+        "duration": "336"
+      },
+      {
+        "id": "ohExjW3j",
+        "song": "Chaiyya Chaiyya",
+        "title": "Chaiyya Chaiyya",
+        "primary_artists": "Sukhwinder Singh, Sapna Awasthi",
+        "artist": "Sukhwinder Singh, Sapna Awasthi",
+        "album": "Best of Shahrukh Khan",
+        "image": "https://c.saavncdn.com/596/Best-of-Shahrukh-Khan-Hindi-2021-20260401031226-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/596/4638940380eca6bcbc1e1de0d8e63938_320.mp4",
+        "duration": "406"
+      }
+    ]
+  },
+  "Party & Dance": {
+    "title": "Party & Dance",
+    "description": "Unstoppable club floor-fillers, celebratory festival beats, and peak-time dance bangers.",
+    "color": "linear-gradient(135deg, #f43f5e, #e11d48)",
+    "tracks": [
+      {
+        "id": "mb_46a5f227-35ba-4798-8a59-18c608b57b53",
+        "song": "Kar Gayi Chull",
+        "title": "Kar Gayi Chull",
+        "primary_artists": "Neha Kakkar",
+        "artist": "Neha Kakkar",
+        "album": "Kar Gayi Chull",
+        "image": "https://coverartarchive.org/release/6de105e2-27f8-445c-aa1b-addfa61a12ae/front-500",
+        "media_url": "",
+        "duration": 175
+      },
+      {
+        "id": "fhgSh9QQ",
+        "song": "Kala Chashma",
+        "title": "Kala Chashma",
+        "primary_artists": "Kumaar, Amar Arshi, Badshah, Neha Kakkar, Indeep Bakshi, Prem & Hardeep",
+        "artist": "Kumaar, Amar Arshi, Badshah, Neha Kakkar, Indeep Bakshi, Prem & Hardeep",
+        "album": "Diwali Party Mix",
+        "image": "https://c.saavncdn.com/872/Diwali-Party-Mix-Hindi-2025-20251226211740-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/872/3e42a911db2339dcf92694572ea1b495_320.mp4",
+        "duration": "187"
+      },
+      {
+        "id": "NLVt_02H",
+        "song": "Badtameez Dil",
+        "title": "Badtameez Dil",
+        "primary_artists": "Pritam, Benny Dayal, Shefali Alvares",
+        "artist": "Pritam, Benny Dayal, Shefali Alvares",
+        "album": "Yeh Jawaani Hai Deewani",
+        "image": "https://c.saavncdn.com/440/Yeh-Jawaani-Hai-Deewani-2013-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/440/71ef535f42247d0ffcd3c9cfa04cdd60_320.mp4",
+        "duration": "253"
+      },
+      {
+        "id": "1I2Ua0sr",
+        "song": "Ghungroo",
+        "title": "Ghungroo",
+        "primary_artists": "Vishal & Shekhar, Arijit Singh, Shilpa Rao, Kumaar",
+        "artist": "Vishal & Shekhar, Arijit Singh, Shilpa Rao, Kumaar",
+        "album": "War",
+        "image": "https://c.saavncdn.com/881/War-Hindi-2019-20191001104931-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/881/604fb2ba41aac81b5db565fcbf4fca9b_320.mp4",
+        "duration": "302"
+      },
+      {
+        "id": "mb_d23b95f4-71ea-412d-886b-548708175b84",
+        "song": "Gallan Goodiyaan",
+        "title": "Gallan Goodiyaan",
+        "primary_artists": "Yashita Sharma, Manish Kumar Tipu, Farhan Akhtar, Shankar Mahadevan & Sukhvinder Singh",
+        "artist": "Yashita Sharma, Manish Kumar Tipu, Farhan Akhtar, Shankar Mahadevan & Sukhvinder Singh",
+        "album": "Dil Dhadakne Do",
+        "image": "https://coverartarchive.org/release/9dfd48cf-4eb2-45ef-94c5-12d0ebb6524b/front-500",
+        "media_url": "",
+        "duration": 296
+      },
+      {
+        "id": "5LuU2TMq",
+        "song": "Hookah Bar",
+        "title": "Hookah Bar",
+        "primary_artists": "Himesh Reshammiya, Vineet Singh, Aaman Trikha",
+        "artist": "Himesh Reshammiya, Vineet Singh, Aaman Trikha",
+        "album": "Khiladi 786",
+        "image": "https://c.saavncdn.com/485/Khiladi-786-Hindi-2012-20221213035019-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/485/b5634f549c269af126d4b6da4bea9faa_320.mp4",
+        "duration": "254"
+      }
+    ]
+  },
+  "Devotional": {
+    "title": "Devotional",
+    "description": "Soul-stirring prayers, peaceful morning bhajans, and uplifting spiritual hymns.",
+    "color": "linear-gradient(135deg, #eab308, #ca8a04)",
+    "tracks": [
+      {
+        "id": "7CwLvXc6",
+        "song": "Shree Hanuman Chalisa",
+        "title": "Shree Hanuman Chalisa",
+        "primary_artists": "Hariharan, Lalit Sen, Chander, Traditional",
+        "artist": "Hariharan, Lalit Sen, Chander, Traditional",
+        "album": "Shree Hanuman Chalisa (Hanuman Ashtak)",
+        "image": "https://c.saavncdn.com/256/Shree-Hanuman-Chalisa-Hanuman-Ashtak-Hindi-1992-20260324161030-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/256/254c18ccf39f955649057ed4426aa7f3_320.mp4",
+        "duration": "586"
+      },
+      {
+        "id": "GUYdHvlZ",
+        "song": "Achyutam Keshavam Krishna Damodaram",
+        "title": "Achyutam Keshavam Krishna Damodaram",
+        "primary_artists": "Pratiksha Vashishtha, Amjad Nadeem Aamir",
+        "artist": "Pratiksha Vashishtha, Amjad Nadeem Aamir",
+        "album": "Divine Melodies",
+        "image": "https://c.saavncdn.com/225/Divine-Melodies-Hindi-2026-20260821114218-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/225/4d5b20b0cd6f140961cceb3310e298e2_320.mp4",
+        "duration": "274"
+      },
+      {
+        "id": "xkKvYGed",
+        "song": "Namo Namo",
+        "title": "Namo Namo",
+        "primary_artists": "Amit Trivedi",
+        "artist": "Amit Trivedi",
+        "album": "Divine Melodies",
+        "image": "https://c.saavncdn.com/225/Divine-Melodies-Hindi-2026-20260821114218-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/225/e888112f65300e8b319b2d7f41887de3_320.mp4",
+        "duration": "322"
+      },
+      {
+        "id": "dqhyxkoH",
+        "song": "Shiv Tandav Stotram",
+        "title": "Shiv Tandav Stotram",
+        "primary_artists": "Shankar Mahadevan",
+        "artist": "Shankar Mahadevan",
+        "album": "Bhole Shiv Shankar",
+        "image": "https://c.saavncdn.com/870/Bhole-Shiv-Shankar-Sanskrit-2025-20250720025922-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/870/4c18e7546871c08147aa76462fccc52f_320.mp4",
+        "duration": "553"
+      },
+      {
+        "id": "HLulXlir",
+        "song": "Ram Siya Ram",
+        "title": "Ram Siya Ram",
+        "primary_artists": "Sachet Tandon",
+        "artist": "Sachet Tandon",
+        "album": "Ram Siya Ram",
+        "image": "https://c.saavncdn.com/215/Ram-Siya-Ram-Hindi-2021-20210222031001-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/215/5a6134d5860b9b47cc9fb2e058e22a18_320.mp4",
+        "duration": "265"
+      }
+    ]
+  },
+  "Rock & Alternative": {
+    "title": "Rock & Alternative",
+    "description": "Distorted guitars, anthemic stadium rock, and raw alternative energy.",
+    "color": "linear-gradient(135deg, #0284c7, #0369a1)",
+    "tracks": [
+      {
+        "id": "6-QpF34d",
+        "song": "Rock On!!",
+        "title": "Rock On!!",
+        "primary_artists": "Farhan Akhtar",
+        "artist": "Farhan Akhtar",
+        "album": "Rock On",
+        "image": "https://c.saavncdn.com/266/Rock-On-Hindi-2010-20221209104541-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/266/ea914fcbdeb7eaecfa93d29d26e82722_320.mp4",
+        "duration": "231"
+      },
+      {
+        "id": "jE4Mjfr0",
+        "song": "Saadda Haq (Featuring Orianthi Panagaris On Guitars)",
+        "title": "Saadda Haq (Featuring Orianthi Panagaris On Guitars)",
+        "primary_artists": "A.R. Rahman, Clinton Cerejo, Mohit Chauhan",
+        "artist": "A.R. Rahman, Clinton Cerejo, Mohit Chauhan",
+        "album": "Rockstar",
+        "image": "https://c.saavncdn.com/408/Rockstar-Hindi-2011-20221212023139-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/274/ec39b6b040265fdf0c97080bad3b9e86_320.mp4",
+        "duration": "365"
+      },
+      {
+        "id": "W3ZAWX5t",
+        "song": "Nadaan Parindey",
+        "title": "Nadaan Parindey",
+        "primary_artists": "A.R. Rahman, Mohit Chauhan",
+        "artist": "A.R. Rahman, Mohit Chauhan",
+        "album": "Rockstar",
+        "image": "https://c.saavncdn.com/408/Rockstar-Hindi-2011-20221212023139-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/274/ed2193d56b29e06f96ad428cf6ffeae0_320.mp4",
+        "duration": "386"
+      },
+      {
+        "id": "-BDnqSUV",
+        "song": "Bose Bose Bhabi",
+        "title": "Bose Bose Bhabi",
+        "primary_artists": "Raghav Chatterjee",
+        "artist": "Raghav Chatterjee",
+        "album": "Bandhan",
+        "image": "https://c.saavncdn.com/587/Bandhan-Bengali-2005-20240105233606-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/587/6081a7e3dad9df10d2c4b23d6ae9430e_320.mp4",
+        "duration": "301"
+      },
+      {
+        "id": "0n55hALC",
+        "song": "Jiyein Kyun",
+        "title": "Jiyein Kyun",
+        "primary_artists": "Pritam, Papon, Jaideep Sahni",
+        "artist": "Pritam, Papon, Jaideep Sahni",
+        "album": "Dum Maaro Dum",
+        "image": "https://c.saavncdn.com/599/Dum-Maaro-Dum-Hindi-2011-20260414181240-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/599/b679c19fc347f0b2ac84faca30e8f2bb_320.mp4",
+        "duration": "264"
+      }
+    ]
+  },
+  "Night Moods": {
+    "title": "Night Moods",
+    "description": "Melancholic midnight thoughts, introspective late-night vibes, and deep emotional sounds.",
+    "color": "linear-gradient(135deg, #3b82f6, #1d4ed8)",
+    "tracks": [
+      {
+        "id": "mb_9270ca36-9223-437e-b734-14b0ddba61c3",
+        "song": "Barbaad",
+        "title": "Barbaad",
+        "primary_artists": "Kashan Ali",
+        "artist": "Kashan Ali",
+        "album": "Barbaad",
+        "image": "https://coverartarchive.org/release/26eed6b7-d32e-43ea-b7be-b0cd0d24b9e9/front-500",
+        "media_url": "",
+        "duration": 132
+      },
+      {
+        "id": "J82LrEcw",
+        "song": "Phir Le Aya Dil (Reprise)",
+        "title": "Phir Le Aya Dil (Reprise)",
+        "primary_artists": "Arijit Singh",
+        "artist": "Arijit Singh",
+        "album": "Barfi",
+        "image": "https://c.saavncdn.com/678/Barfi-2012-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/678/2fa567f57cfc85469780214d9a8910af_320.mp4",
+        "duration": "305"
+      },
+      {
+        "id": "fcCGo02Z",
+        "song": "Judaai",
+        "title": "Judaai",
+        "primary_artists": "Neelkamal Singh",
+        "artist": "Neelkamal Singh",
+        "album": "Judaai",
+        "image": "https://c.saavncdn.com/839/Judaai-Bhojpuri-2022-20221215154200-500x500.jpg",
+        "media_url": "https://aac.saavncdn.com/839/18632da28e84039a710a189f2dffa690_sar_320.mp4",
+        "duration": "295"
+      },
+      {
+        "id": "mb_e27ee5d7-703d-4985-a183-e5eef0020fb5",
+        "song": "Channa Mereya",
+        "title": "Channa Mereya",
+        "primary_artists": "Arijit Singh",
+        "artist": "Arijit Singh",
+        "album": "Imperial Black Super Hits",
+        "image": "https://coverartarchive.org/release/3ba42573-330c-4f33-88a9-44d99d0624c0/front-500",
+        "media_url": "",
+        "duration": 289
+      }
+    ]
+  }
+}
