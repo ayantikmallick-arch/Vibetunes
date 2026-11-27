@@ -612,8 +612,6 @@ def search_suggestions():
 # JIOSAAVN CORE ENDPOINTS
 # ==========================================
 
-@app.route("/song/")
-
 NON_MUSIC_KEYWORDS = [
     'podcast', 'shadowing', 'lesson', 'episode', 'audiobook',
     'meditation', 'spoken', 'lecture', 'satsang', 'katha',
@@ -637,6 +635,7 @@ def is_podcast_or_spoken(item):
         pass
     return False
 
+@app.route("/song/")
 def search():
     lyrics = request.args.get("lyrics", "false").lower() == "true"
     songdata = request.args.get("songdata", "true").lower() == "true"
