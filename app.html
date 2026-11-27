@@ -2253,7 +2253,7 @@
             <span class="bar bar5"></span>
           </div>
           <div class="vibe-loading-label">${escapeHtml(label)}</div>
-          <div class="vibe-loading-engine">⚡ JioSaavn + GaanaPy + MusicBrainz + LRCLIB</div>
+          <div class="vibe-loading-engine">⚡ High-Fidelity Stream</div>
         </div>
       `;
       for (let i = 0; i < count; i++) {
@@ -3007,7 +3007,7 @@
       heading.innerHTML = `Search Results: <span style="color:var(--accent); font-weight:800;">"${escapeHtml(q)}"</span>`;
 
       if (!isLive) {
-        grid.innerHTML = getLoadingSkeletonHtml(6, `Searching "${escapeHtml(q)}" simultaneously across JioSaavn, Gaana & MusicBrainz...`);
+        grid.innerHTML = getLoadingSkeletonHtml(6, `Searching "${escapeHtml(q)}" simultaneously across high-fidelity catalog...`);
       }
 
       try {

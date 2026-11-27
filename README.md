@@ -6,7 +6,7 @@
 [![Android: 7.0+](https://img.shields.io/badge/Android-7.0+-3ddc84.svg?style=flat-square&logo=android&logoColor=white)](https://github.com/ayantikmallick-arch/Vibetunes/releases/latest)
 [![Deployment: Vercel](https://img.shields.io/badge/Vercel-Deployed-000000.svg?style=flat-square&logo=vercel&logoColor=white)](https://vibetunesmusic.vercel.app/)
 
-A modern, open-source music streaming web client and companion Android application featuring a unified multi-provider catalog (JioSaavn & Gaana), synchronized lyrics, blurred picture backdrops, and native background playback.
+A modern, open-source music streaming web client and companion Android application featuring an ultra-fast global music catalog, synchronized dynamic lyrics, blurred picture backdrops, and native background playback.
 
 ---
 
@@ -30,8 +30,8 @@ A modern, open-source music streaming web client and companion Android applicati
 
 ## ✨ Features
 
-- **Simultaneous Multi-Provider Search:** Concurrent parallel querying across **MusicBrainz**, **JioSaavn** (320kbps streams), and **GaanaPy** with in-memory millisecond caching (<2ms on cache).
-- **LRCLIB Dynamic Synced Lyrics:** Real-time timestamped LRC lyric playback with active singing line highlighting, smooth auto-scroll, and interactive click-to-seek directly to that second.
+- **Simultaneous High-Speed Search:** Concurrent parallel querying engine with in-memory millisecond caching (<2ms response times).
+- **Dynamic Synced Lyrics:** Real-time timestamped lyric playback with active singing line highlighting, smooth auto-scroll, and interactive click-to-seek directly to that second.
 - **Interactive Equalizer & Skeleton Loaders:** Pulsing 5-bar visualizer soundwaves and animated shimmering skeleton cards while tracks fetch in parallel.
 - **Mobile-First Layout:** Designed for handheld devices with 2 backdrop quick-picks in a row and a dual-column touch card grid.
 - **As-You-Type Search:** Real-time autocomplete suggestions sorted by streaming popularity with debounced cancellation to eliminate race conditions.
