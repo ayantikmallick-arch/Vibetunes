@@ -1415,9 +1415,11 @@
     </div>
   </div>
 
+  <div id="ytFallbackHost" style="position:fixed;width:1px;height:1px;opacity:0.001;pointer-events:none;bottom:0;right:0;z-index:-1;"></div>
   <audio id="vibeAudio" preload="auto"></audio>
 
 
+  <script src="https://www.youtube.com/iframe_api"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 
@@ -1785,11 +1787,33 @@
       // Check if HLS stream or standard media URL
       const url = track.media_url;
       if (!url) {
-        if (window.AndroidBridge && window.AndroidBridge.showToast) {
-          window.AndroidBridge.showToast('Audio stream unavailable for this track');
+        const q = `${track.title || track.song || ''} ${track.artist || track.primary_artists || ''}`.trim();
+        if (q) {
+          fetch(`https://vibetunes-six.vercel.app/song/?query=${encodeURIComponent(q)}&songdata=true&lyrics=false`)
+            .then(r => r.json())
+            .then(matches => {
+              const playable = Array.isArray(matches) && matches.find(m => m.media_url);
+              if (playable && currentTrack === track) {
+                track.media_url = playable.media_url;
+                stopApkYtPlayer();
+                audioEl.src = playable.media_url;
+                audioEl.play().catch(() => {});
+              } else if (currentTrack === track && track.videoId) {
+                playApkYtVideo(track.videoId);
+              } else if (currentTrack === track && window.AndroidBridge && window.AndroidBridge.showToast) {
+                window.AndroidBridge.showToast('Audio stream unavailable for this track');
+              }
+            }).catch(() => {
+              if (currentTrack === track && track.videoId) {
+                playApkYtVideo(track.videoId);
+              }
+            });
+        } else if (track.videoId) {
+          playApkYtVideo(track.videoId);
         }
         return;
       }
+      stopApkYtPlayer();
 
       if (track.isHls || url.includes('.m3u8')) {
         if (Hls.isSupported()) {
@@ -2337,7 +2361,7 @@
 
     function syncApkPlayingIndicators() {
       const activeId = currentTrack ? String(currentTrack.id || '') : '';
-      const isPaused = audioEl ? audioEl.paused : true;
+      const isPaused = apkUsingYtPlayer ? !apkYtIsPlaying : (audioEl ? audioEl.paused : true);
       document.querySelectorAll('.song-card, .backdrop-song-card').forEach(card => {
         const cid = card.getAttribute('data-track-id') || '';
         const isMatch = activeId && cid && cid === activeId;
@@ -2366,6 +2390,11 @@
     }
 
     function handleApkNpSeek(val) {
+      if (apkUsingYtPlayer && apkYtPlayer && typeof apkYtPlayer.getDuration === "function") {
+        const dur = apkYtPlayer.getDuration();
+        if (dur) apkYtPlayer.seekTo((parseFloat(val) / 100) * dur, true);
+        return;
+      }
       if (audioEl && audioEl.duration) {
         audioEl.currentTime = (parseFloat(val) / 100) * audioEl.duration;
       }

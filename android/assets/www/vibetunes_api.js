@@ -85,15 +85,23 @@ class VibeTunesAPI {
     this.currentAbort = new AbortController();
     const signal = this.currentAbort.signal;
 
-    // Simultaneous Multi-Source Execution
+    // Simultaneous Multi-Source Execution (including simplified fallback for long full-name queries)
+    const cleanQ = mapped.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/\b(full song|official video|official audio|lyrics|lyrical|4k|hd|video|audio|feat\.?|ft\.?)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+    const qWords = cleanQ.split(' ').filter(Boolean);
+    const shortQ = qWords.length > 4 ? qWords.slice(0, 4).join(' ') : (cleanQ.toLowerCase() !== mapped.toLowerCase() ? cleanQ : '');
+
     const unifiedPromise = this._fetchUnifiedBackend(mapped, signal);
+    const unifiedShortPromise = shortQ ? this._fetchUnifiedBackend(shortQ, signal) : Promise.resolve([]);
     const jioPromise = this._fetchJioSaavn(mapped, signal);
     const gaanaPromise = this._fetchGaana(mapped, signal);
     const mbPromise = this._fetchMusicBrainz(mapped, signal);
 
-    const [uniRes, jioRes, gaanaRes, mbRes] = await Promise.allSettled([unifiedPromise, jioPromise, gaanaPromise, mbPromise]);
+    const [uniRes, uniShortRes, jioRes, gaanaRes, mbRes] = await Promise.allSettled([unifiedPromise, unifiedShortPromise, jioPromise, gaanaPromise, mbPromise]);
 
-    const uniTracks = uniRes.status === 'fulfilled' ? uniRes.value : [];
+    const uniTracks = [
+      ...(uniRes.status === 'fulfilled' ? uniRes.value : []),
+      ...(uniShortRes.status === 'fulfilled' ? uniShortRes.value : [])
+    ];
     const jioTracks = jioRes.status === 'fulfilled' ? jioRes.value : [];
     const gaanaTracks = gaanaRes.status === 'fulfilled' ? gaanaRes.value : [];
     const mbTracks = mbRes.status === 'fulfilled' ? mbRes.value : [];
@@ -107,6 +115,7 @@ class VibeTunesAPI {
       if (seenTitles.has(norm)) {
         const idx = seenTitles.get(norm);
         if (!merged[idx].media_url && track.media_url) merged[idx].media_url = track.media_url;
+        if (!merged[idx].videoId && track.videoId) merged[idx].videoId = track.videoId;
         if (!merged[idx].album && track.album) merged[idx].album = track.album;
         if (!merged[idx].duration && track.duration) merged[idx].duration = track.duration;
         if (!merged[idx].language && track.language) merged[idx].language = track.language;
@@ -138,6 +147,7 @@ class VibeTunesAPI {
       if (!Array.isArray(data)) return [];
       return data.filter(item => !isPodcastOrNonMusic(item)).map(item => ({
         id: item.id,
+        videoId: item.videoId || '',
         title: item.song || item.title || 'Untitled',
         artist: item.primary_artists || item.singers || item.artist || 'Artist',
         album: item.album || '',
