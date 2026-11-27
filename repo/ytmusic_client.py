@@ -21,29 +21,22 @@ def _upgrade_thumb(thumbnails):
     url = thumbnails[-1].get("url", "")
     if not url:
         return ""
-    # Upgrade GoogleUserContent / YT Music square thumbnails to 544x544
     url = re.sub(r"=w\d+-h\d+", "=w544-h544", url)
     return url
 
 
-def search_songs(query, limit=15):
-    """Search songs via ytmusicapi and return normalized VibeTunes track objects."""
-    if not query:
-        return []
-    try:
-        yt = get_ytmusic()
-        raw = yt.search(query, filter="songs", limit=limit) or []
-    except Exception:
-        return []
-
+def _parse_yt_items(raw):
     results = []
+    seen_vids = set()
     for item in raw:
-        if item.get("resultType") not in ("song", "video", None):
+        rtype = item.get("resultType")
+        if rtype not in ("song", "video", None):
             continue
         video_id = item.get("videoId")
         title = (item.get("title") or "").strip()
-        if not video_id or not title:
+        if not video_id or not title or video_id in seen_vids:
             continue
+        seen_vids.add(video_id)
 
         artists_list = item.get("artists") or []
         artist_names = ", ".join(a.get("name", "") for a in artists_list if a.get("name")).strip()
@@ -82,6 +75,34 @@ def search_songs(query, limit=15):
             "media_url": ""
         })
     return results
+
+
+def search_songs(query, limit=18):
+    """Search songs (and fallback to music videos) via ytmusicapi."""
+    if not query:
+        return []
+    yt = get_ytmusic()
+    raw_songs = []
+    try:
+        raw_songs = yt.search(query, filter="songs", limit=limit) or []
+    except Exception:
+        raw_songs = []
+
+    parsed = _parse_yt_items(raw_songs)
+
+    # If few song matches (e.g. full long title / rare track), also search unfiltered
+    if len(parsed) < 5:
+        try:
+            raw_all = yt.search(query, limit=limit) or []
+            existing_vids = {p["videoId"] for p in parsed}
+            for item in _parse_yt_items(raw_all):
+                if item["videoId"] not in existing_vids:
+                    parsed.append(item)
+                    existing_vids.add(item["videoId"])
+        except Exception:
+            pass
+
+    return parsed[:limit]
 
 
 def get_suggestions(query, limit=6):

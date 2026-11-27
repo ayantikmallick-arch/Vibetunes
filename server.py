@@ -719,16 +719,25 @@ def search():
     yt_results = []
     mb_results = []
 
-    # Run all 4 catalog & streaming sources simultaneously in parallel
-    with ThreadPoolExecutor(max_workers=4) as executor:
+    # Simplify long full-song queries so multi-word titles never return 0 results
+    clean_q = re.sub(r"\([^)]*\)|\[[^\]]*\]", " ", query)
+    clean_q = re.sub(r"\b(full song|official video|official audio|lyrics|lyrical|4k|hd|video|audio|feat\.?|ft\.?)\b", " ", clean_q, flags=re.IGNORECASE)
+    clean_q = re.sub(r"\s+", " ", clean_q).strip()
+    q_words = clean_q.split()
+    short_q = " ".join(q_words[:4]) if len(q_words) > 4 else (clean_q if clean_q.lower() != query.lower() else "")
+
+    # Run all catalog & streaming sources simultaneously in parallel
+    with ThreadPoolExecutor(max_workers=6) as executor:
         f_jio = executor.submit(lambda: jiosaavn.search_for_song(query, lyrics, songdata))
         f_gaana = executor.submit(lambda: gaana_client.search_songs(query, limit=12))
-        f_yt = executor.submit(lambda: ytmusic_client.search_songs(query, limit=15))
+        f_yt = executor.submit(lambda: ytmusic_client.search_songs(query, limit=18))
         f_mb = executor.submit(lambda: musicbrainz_client.search_recordings(query, limit=8))
+        f_jio_short = executor.submit(lambda: jiosaavn.search_for_song(short_q, lyrics, songdata)) if short_q else None
+        f_yt_short = executor.submit(lambda: ytmusic_client.search_songs(short_q, limit=12)) if short_q else None
 
         for fut, target_name in ((f_jio, "jio"), (f_gaana, "gaana"), (f_yt, "yt"), (f_mb, "mb")):
             try:
-                res = fut.result(timeout=4.5) or []
+                res = fut.result(timeout=6.0) or []
                 if target_name == "jio":
                     jio_results = res
                 elif target_name == "gaana":
@@ -737,6 +746,17 @@ def search():
                     yt_results = res
                 elif target_name == "mb":
                     mb_results = res
+            except Exception:
+                pass
+
+        if f_jio_short:
+            try:
+                jio_results = jio_results + (f_jio_short.result(timeout=4.0) or [])
+            except Exception:
+                pass
+        if f_yt_short:
+            try:
+                yt_results = yt_results + (f_yt_short.result(timeout=4.0) or [])
             except Exception:
                 pass
 
@@ -767,6 +787,8 @@ def search():
                     existing["image"] = track["image"]
                 if not existing.get("language") and track.get("language"):
                     existing["language"] = track["language"]
+                if not existing.get("videoId") and track.get("videoId"):
+                    existing["videoId"] = track["videoId"]
                 return
 
         entry = dict(track)
