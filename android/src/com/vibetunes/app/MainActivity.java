@@ -53,6 +53,7 @@ public class MainActivity extends Activity {
         settings.setUseWideViewPort(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setTextZoom(100);
         settings.setUserAgentString(settings.getUserAgentString() + " VibeTunesAndroid/1.0");
 
         mBridge = new AndroidBridge(this);

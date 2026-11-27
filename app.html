@@ -1864,63 +1864,25 @@
       }
 
     /* Interactive Equalizer & Skeleton Loading Experience */
-    .vibe-loading-box {
-      grid-column: 1 / -1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px 16px 16px;
-      gap: 10px;
-    }
+    
 
-    .sound-wave-bars {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      height: 32px;
-    }
+    
 
-    .sound-wave-bars .bar {
-      width: 4px;
-      background: linear-gradient(180deg, var(--accent) 0%, #a855f7 100%);
-      border-radius: 4px;
-      animation: soundWave 1.2s ease-in-out infinite;
-    }
+    
 
-    .sound-wave-bars .bar1 { height: 16px; animation-delay: 0.0s; }
-    .sound-wave-bars .bar2 { height: 26px; animation-delay: 0.15s; }
-    .sound-wave-bars .bar3 { height: 32px; animation-delay: 0.3s; }
-    .sound-wave-bars .bar4 { height: 22px; animation-delay: 0.45s; }
-    .sound-wave-bars .bar5 { height: 14px; animation-delay: 0.6s; }
+    
+    
+    
+    
+    
 
-    @keyframes soundWave {
-      0%, 100% { transform: scaleY(0.35); opacity: 0.6; }
+    
       50% { transform: scaleY(1); opacity: 1; }
     }
 
-    .vibe-loading-label {
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: #fff;
-      letter-spacing: -0.01em;
-      text-align: center;
-    }
+    
 
-    .vibe-loading-engine {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(249, 87, 56, 0.12);
-      border: 1px solid rgba(249, 87, 56, 0.25);
-      color: var(--accent);
-      padding: 4px 12px;
-      border-radius: 9999px;
-      font-size: 0.7rem;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-    }
+    
 
     .skeleton-card {
       background: var(--card);
@@ -1967,6 +1929,40 @@
       text-shadow: 0 0 12px rgba(249, 87, 56, 0.4);
     }
 
+
+    /* MULTI-SCREEN MOBILE OPTIMIZATIONS (Compact, Standard, Foldable, Tablet) */
+    @media (max-width: 360px) {
+      .vibe-scroll-arena { padding: 10px 10px 130px !important; gap: 16px !important; }
+      .top-backdrop-grid { gap: 6px !important; }
+      .backdrop-song-card { height: 50px !important; }
+      .backdrop-art-img { width: 50px !important; height: 50px !important; }
+      .backdrop-title { font-size: 0.78rem !important; }
+      .backdrop-artist { font-size: 0.65rem !important; }
+      .backdrop-play-icon { width: 22px !important; height: 22px !important; margin-right: 6px !important; }
+      .discovery-grid { gap: 8px !important; }
+      .song-card { padding: 8px !important; gap: 6px !important; }
+      .song-title-text { font-size: 0.8rem !important; }
+      .song-artist-text { font-size: 0.68rem !important; }
+    }
+
+    @media (min-width: 361px) and (max-width: 540px) {
+      .vibe-scroll-arena { padding: 12px 14px 135px !important; }
+      .top-backdrop-grid { gap: 8px !important; }
+      .backdrop-song-card { height: 56px !important; }
+      .discovery-grid { gap: 10px !important; }
+      .song-card { padding: 10px !important; }
+    }
+
+    @media (min-width: 541px) and (max-width: 768px) {
+      .discovery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 12px !important; }
+      .top-backdrop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; }
+    }
+
+    @media (min-width: 769px) {
+      .discovery-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)) !important; gap: 16px !important; }
+      .top-backdrop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 12px !important; }
+    }
+    
 </style>
 </head>
 <body>
@@ -2100,7 +2096,7 @@
           <div class="search-page-input-wrap" id="searchPageInputWrap">
             <svg class="search-page-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
             <input type="text" id="dedicatedSearchInput" class="search-page-input" placeholder="Search songs, artists, genres, or albums..." oninput="handleDedicatedSearchInput(this.value)" onkeydown="if(event.key==='Enter') executeDedicatedSearch()" autocomplete="off">
-            <button type="button" class="search-page-clear-btn" id="searchPageClearBtn" onclick="clearDedicatedSearch()" style="display:none;" title="Clear search">✕</button>
+            <button type="button" class="search-page-clear-btn" id="searchPageClearBtn" onclick="clearDedicatedSearch()" style="display:none;" title="Clear search">&times;</button>
           </div>
 
           <!-- Real-time Suggestions Dropdown -->
@@ -2242,26 +2238,14 @@
 
   <script>
 
-    function getLoadingSkeletonHtml(count = 6, label = "Tuning Multi-Provider Audio Stream...") {
-      let html = `
-        <div class="vibe-loading-box">
-          <div class="sound-wave-bars">
-            <span class="bar bar1"></span>
-            <span class="bar bar2"></span>
-            <span class="bar bar3"></span>
-            <span class="bar bar4"></span>
-            <span class="bar bar5"></span>
-          </div>
-          <div class="vibe-loading-label">${escapeHtml(label)}</div>
-          <div class="vibe-loading-engine">⚡ High-Fidelity Stream</div>
-        </div>
-      `;
+    function getLoadingSkeletonHtml(count = 6) {
+      let html = '';
       for (let i = 0; i < count; i++) {
         html += `
           <div class="skeleton-card">
             <div class="skeleton-art"></div>
-            <div class="skeleton-line" style="width: 85%;"></div>
-            <div class="skeleton-line" style="width: 55%; height: 10px;"></div>
+            <div class="skeleton-line" style="width: 82%;"></div>
+            <div class="skeleton-line" style="width: 52%; height: 9px; opacity: 0.6;"></div>
           </div>
         `;
       }
@@ -2332,7 +2316,7 @@
               <div class="user-pill">
                 <div class="user-avatar-dot">${(currentUser.name || 'U')[0].toUpperCase()}</div>
                 <span>${currentUser.name || 'Listener'}</span>
-                <button onclick="handleSignOut()" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:0.75rem;margin-left:4px;" title="Sign Out">✕</button>
+                <button onclick="handleSignOut()" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:0.75rem;margin-left:4px;" title="Sign Out">&times;</button>
               </div>
             `;
             return;
@@ -2868,18 +2852,18 @@
     let searchResultFeed = [];
 
     const genrePresets = [
-      { name: 'Bollywood Hits', color: 'linear-gradient(135deg, #e11d48, #be123c)', icon: '💃' },
-      { name: 'Punjabi Pop', color: 'linear-gradient(135deg, #d97706, #b45309)', icon: '🔥' },
-      { name: 'Romantic Melodies', color: 'linear-gradient(135deg, #ec4899, #db2777)', icon: '❤️' },
-      { name: 'Chill & Lo-Fi', color: 'linear-gradient(135deg, #6366f1, #4f46e5)', icon: '☕' },
-      { name: 'Global Top 50', color: 'linear-gradient(135deg, #10b981, #059669)', icon: '🌍' },
-      { name: 'Hip-Hop Beats', color: 'linear-gradient(135deg, #8b5cf6, #7c3aed)', icon: '🎧' },
-      { name: 'Acoustic & Indie', color: 'linear-gradient(135deg, #0d9488, #0f766e)', icon: '🎸' },
-      { name: '90s Retro Classics', color: 'linear-gradient(135deg, #f97316, #ea580c)', icon: '📻' },
-      { name: 'Party & Dance', color: 'linear-gradient(135deg, #f43f5e, #e11d48)', icon: '🎉' },
-      { name: 'Devotional & Spiritual', color: 'linear-gradient(135deg, #eab308, #ca8a04)', icon: '✨' },
-      { name: 'Rock & Alternative', color: 'linear-gradient(135deg, #0284c7, #0369a1)', icon: '⚡' },
-      { name: 'Night Moods', color: 'linear-gradient(135deg, #3b82f6, #1d4ed8)', icon: '🌙' }
+      { name: 'Bollywood Hits', color: 'linear-gradient(135deg, #e11d48, #be123c)' },
+      { name: 'Punjabi Pop', color: 'linear-gradient(135deg, #d97706, #b45309)' },
+      { name: 'Romantic Melodies', color: 'linear-gradient(135deg, #ec4899, #db2777)' },
+      { name: 'Chill & Lo-Fi', color: 'linear-gradient(135deg, #6366f1, #4f46e5)' },
+      { name: 'Global Top 50', color: 'linear-gradient(135deg, #10b981, #059669)' },
+      { name: 'Hip-Hop Beats', color: 'linear-gradient(135deg, #8b5cf6, #7c3aed)' },
+      { name: 'Acoustic & Indie', color: 'linear-gradient(135deg, #0d9488, #0f766e)' },
+      { name: '90s Retro Classics', color: 'linear-gradient(135deg, #f97316, #ea580c)' },
+      { name: 'Party & Dance', color: 'linear-gradient(135deg, #f43f5e, #e11d48)' },
+      { name: 'Devotional', color: 'linear-gradient(135deg, #eab308, #ca8a04)' },
+      { name: 'Rock & Alternative', color: 'linear-gradient(135deg, #0284c7, #0369a1)' },
+      { name: 'Night Moods', color: 'linear-gradient(135deg, #3b82f6, #1d4ed8)' }
     ];
 
     function renderGenreBrowseTiles() {
@@ -2891,7 +2875,12 @@
         html += `
           <div class="genre-tile-card" style="background: ${g.color};" onclick="selectGenreTile('${escapeHtml(g.name)}')">
             <span class="genre-tile-title">${escapeHtml(g.name)}</span>
-            <span class="genre-tile-icon-deco">${g.icon}</span>
+            <span class="genre-tile-icon-deco">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </span>
           </div>
         `;
       });
@@ -3153,7 +3142,7 @@
         html += `
           <div class="recent-chip" onclick="applyRecentSearchChip('${escapeHtml(term)}')">
             <span>${escapeHtml(term)}</span>
-            <button type="button" class="recent-chip-del" onclick="deleteRecentSearchChip(event, '${escapeHtml(term)}')" title="Remove">✕</button>
+            <button type="button" class="recent-chip-del" onclick="deleteRecentSearchChip(event, '${escapeHtml(term)}')" title="Remove">&times;</button>
           </div>
         `;
       });
