@@ -1187,7 +1187,32 @@
     </div>
   </div>
 
+  
+  <!-- Firebase Auth Modal -->
+  <div class="legal-modal-backdrop" id="authModal" onclick="closeAuthModal(event)">
+    <div class="legal-card" onclick="event.stopPropagation()" style="max-width: 380px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+        <h3 id="apkAuthHeading">Sign In to VibeTunes</h3>
+        <button class="btn-header-pill" onclick="closeAuthModal()">&times;</button>
+      </div>
+      <div id="apkAuthAlert" style="display:none; background:rgba(239,68,68,0.15); border:1px solid #ef4444; color:#fca5a5; padding:8px 12px; border-radius:6px; font-size:0.8rem; margin-bottom:12px;"></div>
+      <form onsubmit="event.preventDefault(); submitApkEmailAuth();" style="display:flex; flex-direction:column; gap:10px;">
+        <input type="email" id="apkAuthEmail" placeholder="Email address" required style="background:#121212; border:1px solid #3f3f46; border-radius:8px; padding:11px 12px; color:#fff; font-size:0.9rem; outline:none;">
+        <input type="password" id="apkAuthPassword" placeholder="Password (min 6 chars)" minlength="6" required style="background:#121212; border:1px solid #3f3f46; border-radius:8px; padding:11px 12px; color:#fff; font-size:0.9rem; outline:none;">
+        <button type="submit" id="apkAuthSubmitBtn" class="btn-login" style="width:100%; padding:11px; margin-top:4px;">Sign In</button>
+      </form>
+      <div style="text-align:center; margin-top:14px; font-size:0.82rem; color:var(--text-muted);">
+        <span id="apkAuthToggleText">Don't have an account?</span>
+        <a href="javascript:void(0)" onclick="toggleApkAuthMode()" style="color:#fff; font-weight:700; text-decoration:underline; margin-left:4px;" id="apkAuthToggleLink">Sign Up</a>
+      </div>
+    </div>
+  </div>
+
   <audio id="vibeAudio" preload="auto"></audio>
+
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 
   <script>
 
@@ -1924,13 +1949,144 @@
       }
     }
 
-    // Auth handler
-    function handleAuthClick() {
-      if (window.AndroidBridge && window.AndroidBridge.showToast) {
-        window.AndroidBridge.showToast('Connecting to Firebase Auth...');
+    // Firebase Auth Integration
+    let apkFirebaseReady = false;
+    let apkIsSignUp = false;
+    let apkCurrentUser = JSON.parse(localStorage.getItem('vibetunes_apk_user') || 'null');
+
+    async function initApkFirebase() {
+      try {
+        let config = null;
+        try {
+          const res = await fetch('https://vibetunesmusic.vercel.app/api/auth/firebase-config');
+          if (res.ok) config = await res.json();
+        } catch (e) {}
+        if (!config || !config.apiKey) {
+          config = {
+            apiKey: "AIzaSyDpGukNnPm-6RbQ_fKpHb9vOYPj05cgex8",
+            authDomain: "vibetunes-fb6a7.firebaseapp.com",
+            projectId: "vibetunes-fb6a7",
+            storageBucket: "vibetunes-fb6a7.firebasestorage.app",
+            messagingSenderId: "1097349828620",
+            appId: "1:1097349828620:web:dcbfeb539fefa159e15e29",
+            measurementId: "G-6EWGELYER4"
+          };
+        }
+        if (window.firebase && !firebase.apps.length) {
+          firebase.initializeApp(config);
+          apkFirebaseReady = true;
+          firebase.auth().onAuthStateChanged((user) => {
+            if (user) {
+              apkCurrentUser = {
+                uid: user.uid,
+                email: user.email || '',
+                name: user.displayName || (user.email ? user.email.split('@')[0] : 'Listener')
+              };
+              localStorage.setItem('vibetunes_apk_user', JSON.stringify(apkCurrentUser));
+            } else {
+              apkCurrentUser = null;
+              localStorage.removeItem('vibetunes_apk_user');
+            }
+            updateApkAuthButton();
+          });
+        }
+      } catch (e) {
+        console.warn('Firebase init error:', e);
       }
-      alert('Firebase Authentication: To connect your Google or Email Sign-in, enter your Firebase credentials in firebase_config.json as described in the setup guide.');
     }
+
+    function updateApkAuthButton() {
+      const btn = document.getElementById('authBtn');
+      if (!btn) return;
+      if (apkCurrentUser && apkCurrentUser.name) {
+        btn.textContent = apkCurrentUser.name + ' (Sign Out)';
+        btn.style.background = '#27272a';
+        btn.style.color = '#fff';
+      } else {
+        btn.textContent = 'Sign In';
+        btn.style.background = '';
+        btn.style.color = '';
+      }
+    }
+
+    function handleAuthClick() {
+      if (apkCurrentUser) {
+        if (apkFirebaseReady && window.firebase) {
+          firebase.auth().signOut();
+        }
+        apkCurrentUser = null;
+        localStorage.removeItem('vibetunes_apk_user');
+        updateApkAuthButton();
+        if (window.AndroidBridge && window.AndroidBridge.showToast) {
+          window.AndroidBridge.showToast('Signed out');
+        }
+        return;
+      }
+      const alertEl = document.getElementById('apkAuthAlert');
+      if (alertEl) alertEl.style.display = 'none';
+      document.getElementById('authModal').classList.add('open');
+    }
+
+    function closeAuthModal(e) {
+      if (!e || e.target.id === 'authModal') {
+        document.getElementById('authModal').classList.remove('open');
+      }
+    }
+
+    function toggleApkAuthMode() {
+      apkIsSignUp = !apkIsSignUp;
+      document.getElementById('apkAuthHeading').textContent = apkIsSignUp ? 'Create Account' : 'Sign In to VibeTunes';
+      document.getElementById('apkAuthSubmitBtn').textContent = apkIsSignUp ? 'Create Account' : 'Sign In';
+      document.getElementById('apkAuthToggleText').textContent = apkIsSignUp ? 'Already have an account?' : "Don't have an account?";
+      document.getElementById('apkAuthToggleLink').textContent = apkIsSignUp ? 'Sign In' : 'Sign Up';
+      const alertEl = document.getElementById('apkAuthAlert');
+      if (alertEl) alertEl.style.display = 'none';
+    }
+
+    async function submitApkEmailAuth() {
+      const email = document.getElementById('apkAuthEmail').value.trim();
+      const password = document.getElementById('apkAuthPassword').value;
+      const alertEl = document.getElementById('apkAuthAlert');
+      const btn = document.getElementById('apkAuthSubmitBtn');
+      if (!email || !password) return;
+
+      if (!apkFirebaseReady) await initApkFirebase();
+      if (!apkFirebaseReady || !window.firebase) {
+        alertEl.textContent = 'Unable to connect to authentication service.';
+        alertEl.style.display = 'block';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = apkIsSignUp ? 'Creating...' : 'Signing In...';
+      alertEl.style.display = 'none';
+
+      try {
+        let cred;
+        if (apkIsSignUp) {
+          cred = await firebase.auth().createUserWithEmailAndPassword(email, password);
+        } else {
+          cred = await firebase.auth().signInWithEmailAndPassword(email, password);
+        }
+        if (cred && cred.user) {
+          closeAuthModal();
+          if (window.AndroidBridge && window.AndroidBridge.showToast) {
+            window.AndroidBridge.showToast('Signed in as ' + (cred.user.email || 'Listener'));
+          }
+        }
+      } catch (err) {
+        alertEl.textContent = err.message || 'Authentication failed.';
+        alertEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = apkIsSignUp ? 'Create Account' : 'Sign In';
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateApkAuthButton();
+      initApkFirebase();
+    });
 
     // Utility: HTML Escaping
     function escapeHtml(str) {

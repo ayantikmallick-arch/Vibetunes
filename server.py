@@ -422,6 +422,19 @@ def get_random_feed():
 # AUTH & USER STATE API
 # ==========================================
 
+@app.route("/api/auth/firebase-config")
+def get_firebase_config():
+    return jsonify({
+        "apiKey": os.environ.get("FIREBASE_API_KEY", "AIzaSyDpGukNnPm-6RbQ_fKpHb9vOYPj05cgex8"),
+        "authDomain": os.environ.get("FIREBASE_AUTH_DOMAIN", "vibetunes-fb6a7.firebaseapp.com"),
+        "projectId": os.environ.get("FIREBASE_PROJECT_ID", "vibetunes-fb6a7"),
+        "storageBucket": os.environ.get("FIREBASE_STORAGE_BUCKET", "vibetunes-fb6a7.firebasestorage.app"),
+        "messagingSenderId": os.environ.get("FIREBASE_MESSAGING_SENDER_ID", "1097349828620"),
+        "appId": os.environ.get("FIREBASE_APP_ID", "1:1097349828620:web:dcbfeb539fefa159e15e29"),
+        "measurementId": os.environ.get("FIREBASE_MEASUREMENT_ID", "G-6EWGELYER4")
+    })
+
+
 @app.route("/api/auth/send-otp", methods=["POST"])
 def send_otp():
     data = request.get_json() or {}

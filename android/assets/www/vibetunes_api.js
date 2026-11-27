@@ -1,9 +1,5 @@
 // VibeTunes Mobile & Web Universal API Client
-// Connects simultaneously to multi-provider streaming sources:
-// 1. JioSaavn Cloud Provider: https://jio-saavn-api-alpha.vercel.app/
-// 2. Gaana Cloud Provider: https://gaana-py-six.vercel.app/
-// 3. MusicBrainz Open Encyclopedia API: https://musicbrainz.org/ws/2/
-// 4. LRCLIB Dynamic Timestamped Lyrics: https://lrclib.net/api/
+// Connects simultaneously to high-speed streaming and metadata endpoints.
 
 const PROVIDER_JIOSAAVN = 'https://jio-saavn-api-alpha.vercel.app';
 const PROVIDER_GAANA = 'https://gaana-py-six.vercel.app';

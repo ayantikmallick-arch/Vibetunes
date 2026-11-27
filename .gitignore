@@ -17,6 +17,12 @@ user_sessions.json
 .env
 .env.*
 
+# Secrets & Firebase Configs
+google-services.json
+**/google-services.json
+serviceAccountKey.json
+*firebase-adminsdk*.json
+
 # OS generated files
 .DS_Store
 Thumbs.db
@@ -24,5 +30,6 @@ Thumbs.db
 # Android build temp (if any)
 build/
 *.keystore
+*.jks
 
 .vercel

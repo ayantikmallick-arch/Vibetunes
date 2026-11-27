@@ -231,15 +231,20 @@
       <div class="divider-line"></div>
     </div>
 
-    <!-- Email Form -->
-    <form class="auth-form" id="emailForm" onsubmit="event.preventDefault(); submitEmail();">
+    <!-- Email & Password Form -->
+    <form class="auth-form" id="emailForm" onsubmit="event.preventDefault(); submitEmailAuth();">
       <div class="input-group">
         <label class="input-label" for="emailInput">Email address</label>
         <input type="email" id="emailInput" class="text-input" placeholder="name@domain.com" required autofocus>
       </div>
 
+      <div class="input-group">
+        <label class="input-label" for="passwordInput">Password</label>
+        <input type="password" id="passwordInput" class="text-input" placeholder="Enter your password" minlength="6" required>
+      </div>
+
       <button type="submit" class="btn-submit" id="submitBtn">
-        Continue with Email
+        Sign In
       </button>
     </form>
 
@@ -248,8 +253,60 @@
     </div>
   </div>
 
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+
   <script>
     let isSignUp = false;
+    let firebaseReady = false;
+
+    async function initFirebase() {
+      try {
+        const res = await fetch('/api/auth/firebase-config');
+        const config = await res.json();
+        if (config && config.apiKey && !firebase.apps.length) {
+          firebase.initializeApp(config);
+          firebaseReady = true;
+
+          // Handle redirect result if returning from Google OAuth redirect
+          firebase.auth().getRedirectResult().then((result) => {
+            if (result && result.user) {
+              saveUserAndRedirect(result.user);
+            }
+          }).catch((err) => {
+            if (err && err.message) showAlert(err.message);
+          });
+
+          // Auto-sync if already signed in
+          firebase.auth().onAuthStateChanged((user) => {
+            if (user && localStorage.getItem('vibetimes_user')) {
+              saveUserSession(user);
+            }
+          });
+        }
+      } catch (e) {
+        console.warn('Auth init warning:', e);
+      }
+    }
+
+    initFirebase();
+
+    function saveUserSession(user) {
+      const userObj = {
+        uid: user.uid,
+        email: user.email || '',
+        name: user.displayName || (user.email ? user.email.split('@')[0] : 'Listener'),
+        photoURL: user.photoURL || '',
+        loggedIn: true
+      };
+      localStorage.setItem('vibetimes_user', JSON.stringify(userObj));
+    }
+
+    function saveUserAndRedirect(user) {
+      saveUserSession(user);
+      window.location.href = '/app';
+    }
 
     function showAlert(msg) {
       const el = document.getElementById('alertBanner');
@@ -257,55 +314,73 @@
       el.style.display = 'block';
     }
 
+    function hideAlert() {
+      const el = document.getElementById('alertBanner');
+      if (el) el.style.display = 'none';
+    }
+
     function toggleAuthMode() {
+      hideAlert();
       isSignUp = !isSignUp;
       document.getElementById('formHeading').textContent = isSignUp ? 'Sign up for VibeTunes' : 'Log in to VibeTunes';
-      document.getElementById('submitBtn').textContent = isSignUp ? 'Create Account & Verify' : 'Continue with Email';
+      document.getElementById('submitBtn').textContent = isSignUp ? 'Create Account' : 'Sign In';
       document.getElementById('authFooter').innerHTML = isSignUp 
         ? 'Already have an account? <a onclick="toggleAuthMode()">Log in</a>'
         : "Don't have an account? <a onclick=\"toggleAuthMode()\">Sign up for VibeTunes</a>";
     }
 
-    function handleGoogleSignIn() {
-      // Smooth Google OAuth simulation
-      const sampleEmail = 'ayantik@google.com';
-      const user = {
-        email: sampleEmail,
-        name: 'Ayantik',
-        loggedIn: true
-      };
-      localStorage.setItem('vibetimes_user', JSON.stringify(user));
-      window.location.href = '/app';
+    async function handleGoogleSignIn() {
+      hideAlert();
+      if (!firebaseReady) {
+        await initFirebase();
+      }
+      if (!firebaseReady) {
+        showAlert('Authentication service is still initializing. Please try again.');
+        return;
+      }
+      const provider = new firebase.auth.GoogleAuthProvider();
+      try {
+        const result = await firebase.auth().signInWithPopup(provider);
+        if (result && result.user) {
+          saveUserAndRedirect(result.user);
+        }
+      } catch (err) {
+        if (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment') {
+          firebase.auth().signInWithRedirect(provider);
+        } else {
+          showAlert(err.message || 'Google sign-in failed.');
+        }
+      }
     }
 
-    async function submitEmail() {
+    async function submitEmailAuth() {
+      hideAlert();
       const email = document.getElementById('emailInput').value.trim();
-      if (!email) return;
+      const password = document.getElementById('passwordInput').value;
+      if (!email || !password) return;
+
+      if (!firebaseReady) {
+        await initFirebase();
+      }
 
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
-      btn.textContent = 'Sending Verification...';
+      btn.textContent = isSignUp ? 'Creating Account...' : 'Signing In...';
 
       try {
-        const res = await fetch('/api/auth/send-otp', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email })
-        });
-        const data = await res.json();
-
-        if (data.status) {
-          // Redirect to OTP verification page
-          window.location.href = `/verify-otp?email=${encodeURIComponent(email)}`;
+        let cred;
+        if (isSignUp) {
+          cred = await firebase.auth().createUserWithEmailAndPassword(email, password);
         } else {
-          showAlert(data.error || 'Failed to send verification code.');
-          btn.disabled = false;
-          btn.textContent = isSignUp ? 'Create Account & Verify' : 'Continue with Email';
+          cred = await firebase.auth().signInWithEmailAndPassword(email, password);
+        }
+        if (cred && cred.user) {
+          saveUserAndRedirect(cred.user);
         }
       } catch (err) {
-        showAlert('Network error: ' + err.message);
+        showAlert(err.message || 'Authentication failed.');
         btn.disabled = false;
-        btn.textContent = isSignUp ? 'Create Account & Verify' : 'Continue with Email';
+        btn.textContent = isSignUp ? 'Create Account' : 'Sign In';
       }
     }
   </script>
