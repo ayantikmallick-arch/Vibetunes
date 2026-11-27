@@ -425,7 +425,7 @@ def get_random_feed():
 @app.route("/api/auth/firebase-config")
 def get_firebase_config():
     return jsonify({
-        "apiKey": os.environ.get("FIREBASE_API_KEY", "AIzaSyDpGukNnPm-6RbQ_fKpHb9vOYPj05cgex8"),
+        "apiKey": os.environ.get("FIREBASE_API_KEY", "AIzaSyDpGukNnPm-6RBq_fKpHb9vOYpJ05cgex8"),
         "authDomain": os.environ.get("FIREBASE_AUTH_DOMAIN", "vibetunes-fb6a7.firebaseapp.com"),
         "projectId": os.environ.get("FIREBASE_PROJECT_ID", "vibetunes-fb6a7"),
         "storageBucket": os.environ.get("FIREBASE_STORAGE_BUCKET", "vibetunes-fb6a7.firebasestorage.app"),
