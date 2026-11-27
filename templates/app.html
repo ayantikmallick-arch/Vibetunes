@@ -1862,6 +1862,111 @@
         text-overflow: ellipsis !important;
         min-width: 0 !important;
       }
+
+    /* Interactive Equalizer & Skeleton Loading Experience */
+    .vibe-loading-box {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px 16px;
+      gap: 10px;
+    }
+
+    .sound-wave-bars {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      height: 32px;
+    }
+
+    .sound-wave-bars .bar {
+      width: 4px;
+      background: linear-gradient(180deg, var(--accent) 0%, #a855f7 100%);
+      border-radius: 4px;
+      animation: soundWave 1.2s ease-in-out infinite;
+    }
+
+    .sound-wave-bars .bar1 { height: 16px; animation-delay: 0.0s; }
+    .sound-wave-bars .bar2 { height: 26px; animation-delay: 0.15s; }
+    .sound-wave-bars .bar3 { height: 32px; animation-delay: 0.3s; }
+    .sound-wave-bars .bar4 { height: 22px; animation-delay: 0.45s; }
+    .sound-wave-bars .bar5 { height: 14px; animation-delay: 0.6s; }
+
+    @keyframes soundWave {
+      0%, 100% { transform: scaleY(0.35); opacity: 0.6; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+
+    .vibe-loading-label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.01em;
+      text-align: center;
+    }
+
+    .vibe-loading-engine {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(249, 87, 56, 0.12);
+      border: 1px solid rgba(249, 87, 56, 0.25);
+      color: var(--accent);
+      padding: 4px 12px;
+      border-radius: 9999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .skeleton-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0 !important;
+      overflow: hidden;
+    }
+
+    .skeleton-art {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #181a22 0%, #252836 50%, #181a22 100%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+
+    .skeleton-line {
+      height: 12px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #181a22 0%, #252836 50%, #181a22 100%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    .karaoke-line.active {
+      color: #fff !important;
+      font-size: 1.32rem !important;
+      font-weight: 800 !important;
+      background: linear-gradient(90deg, rgba(249, 87, 56, 0.18) 0%, transparent 100%);
+      border-left: 3px solid var(--accent);
+      padding-left: 10px;
+      transform: translateX(4px);
+      text-shadow: 0 0 12px rgba(249, 87, 56, 0.4);
+    }
+
 </style>
 </head>
 <body>
@@ -2136,6 +2241,34 @@
   <audio id="vibeAudioPlayer" preload="metadata"></audio>
 
   <script>
+
+    function getLoadingSkeletonHtml(count = 6, label = "Tuning Multi-Provider Audio Stream...") {
+      let html = `
+        <div class="vibe-loading-box">
+          <div class="sound-wave-bars">
+            <span class="bar bar1"></span>
+            <span class="bar bar2"></span>
+            <span class="bar bar3"></span>
+            <span class="bar bar4"></span>
+            <span class="bar bar5"></span>
+          </div>
+          <div class="vibe-loading-label">${escapeHtml(label)}</div>
+          <div class="vibe-loading-engine">⚡ JioSaavn + GaanaPy + MusicBrainz + LRCLIB</div>
+        </div>
+      `;
+      for (let i = 0; i < count; i++) {
+        html += `
+          <div class="skeleton-card">
+            <div class="skeleton-art"></div>
+            <div class="skeleton-line" style="width: 85%;"></div>
+            <div class="skeleton-line" style="width: 55%; height: 10px;"></div>
+          </div>
+        `;
+      }
+      return html;
+    }
+
+
     const audio = document.getElementById('vibeAudioPlayer');
     let currentUser = null;
     let currentFeed = [];
@@ -2874,7 +3007,7 @@
       heading.innerHTML = `Search Results: <span style="color:var(--accent); font-weight:800;">"${escapeHtml(q)}"</span>`;
 
       if (!isLive) {
-        grid.innerHTML = '<div style="color:var(--text-muted); padding:30px 0; grid-column:1/-1; text-align:center;">Searching tracks...</div>';
+        grid.innerHTML = getLoadingSkeletonHtml(6, `Searching "${escapeHtml(q)}" simultaneously across JioSaavn, Gaana & MusicBrainz...`);
       }
 
       try {

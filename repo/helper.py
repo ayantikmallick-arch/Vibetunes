@@ -1,6 +1,15 @@
 import base64
 import jiosaavn
-from pyDes import *
+
+try:
+    from Crypto.Cipher import DES
+    HAS_PYCRYPTO = True
+except ImportError:
+    HAS_PYCRYPTO = False
+    try:
+        from pyDes import *
+    except ImportError:
+        pass
 
 
 def format_song(data, lyrics):
@@ -64,9 +73,16 @@ def format(string):
 
 
 def decrypt_url(url):
-    des_cipher = des(b"38346591", ECB, b"\0\0\0\0\0\0\0\0",
-                     pad=None, padmode=PAD_PKCS5)
-    enc_url = base64.b64decode(url.strip())
-    dec_url = des_cipher.decrypt(enc_url, padmode=PAD_PKCS5).decode('utf-8')
+    if HAS_PYCRYPTO:
+        cipher = DES.new(b"38346591", DES.MODE_ECB)
+        enc_url = base64.b64decode(url.strip())
+        dec = cipher.decrypt(enc_url)
+        pad = dec[-1]
+        dec_url = dec[:-pad].decode('utf-8')
+    else:
+        des_cipher = des(b"38346591", ECB, b"\0\0\0\0\0\0\0\0",
+                         pad=None, padmode=PAD_PKCS5)
+        enc_url = base64.b64decode(url.strip())
+        dec_url = des_cipher.decrypt(enc_url, padmode=PAD_PKCS5).decode('utf-8')
     dec_url = dec_url.replace("_96.mp4", "_320.mp4")
     return dec_url

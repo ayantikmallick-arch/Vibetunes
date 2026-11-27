@@ -18,10 +18,12 @@ if str(REPO_DIR) not in sys.path:
 
 import jiosaavn
 from gaanapy import gaana_client
+from musicbrainz import musicbrainz_client
 
 # In-memory high-speed cache
 SEARCH_CACHE = {}
 FEED_CACHE = {}
+LYRICS_CACHE = {}
 CACHE_TTL = 300  # 5 minutes in-memory cache
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -651,34 +653,74 @@ def search():
         if now - cached_time < CACHE_TTL:
             return jsonify(cached_results)
 
-    results = []
-    try:
-        results = jiosaavn.search_for_song(query, lyrics, songdata)
-    except Exception as e:
-        print("JioSaavn search exception:", e)
+    jio_results = []
+    gaana_results = []
+    mb_results = []
 
-    # If JioSaavn couldn't find songs or found fewer than 3, fallback to GaanaPy
-    if not results or len(results) < 3:
+    # Run JioSaavn, GaanaPy, and MusicBrainz simultaneously in parallel
+    with ThreadPoolExecutor(max_workers=3) as executor:
+        f_jio = executor.submit(lambda: jiosaavn.search_for_song(query, lyrics, songdata))
+        f_gaana = executor.submit(lambda: gaana_client.search_songs(query, limit=10))
+        f_mb = executor.submit(lambda: musicbrainz_client.search_recordings(query, limit=8))
+
         try:
-            gaana_results = gaana_client.search_songs(query, limit=12)
-            if gaana_results:
-                seen_titles = {s.get("song", "").lower().strip() for s in (results or [])}
-                if not results:
-                    results = []
-                for gr in gaana_results:
-                    clean_t = gr.get("song", "").lower().strip()
-                    if clean_t and clean_t not in seen_titles:
-                        results.append(gr)
-                        seen_titles.add(clean_t)
-        except Exception as ge:
-            print("GaanaPy search fallback error:", ge)
+            jio_results = f_jio.result(timeout=4) or []
+        except Exception as e:
+            print("JioSaavn concurrent search notice:", e)
 
-    if results:
-        results = [r for r in results if not is_podcast_or_spoken(r)]
-        SEARCH_CACHE[cache_key] = (now, results)
+        try:
+            gaana_results = f_gaana.result(timeout=4) or []
+        except Exception as e:
+            print("Gaana concurrent search notice:", e)
 
-    return jsonify(results)
+        try:
+            mb_results = f_mb.result(timeout=4) or []
+        except Exception as e:
+            print("MusicBrainz concurrent search notice:", e)
 
+    merged = []
+    seen_titles = {}
+
+    # 1. Primary: JioSaavn direct high-bitrate 320kbps streams
+    for track in jio_results:
+        if is_podcast_or_spoken(track):
+            continue
+        norm_t = clean_track_name(track.get("song") or track.get("title") or "").lower()
+        if norm_t and norm_t not in seen_titles:
+            seen_titles[norm_t] = len(merged)
+            track["source"] = "jiosaavn"
+            merged.append(track)
+
+    # 2. Secondary: GaanaPy streams
+    for track in gaana_results:
+        if is_podcast_or_spoken(track):
+            continue
+        norm_t = clean_track_name(track.get("song") or track.get("title") or "").lower()
+        if norm_t and norm_t not in seen_titles:
+            seen_titles[norm_t] = len(merged)
+            track["source"] = "gaana"
+            merged.append(track)
+
+    # 3. Tertiary: MusicBrainz metadata enrichment & open catalog
+    for mb_track in mb_results:
+        if is_podcast_or_spoken(mb_track):
+            continue
+        norm_t = clean_track_name(mb_track.get("song") or mb_track.get("title") or "").lower()
+        if norm_t in seen_titles:
+            idx = seen_titles[norm_t]
+            if not merged[idx].get("mbid") and mb_track.get("mbid"):
+                merged[idx]["mbid"] = mb_track["mbid"]
+                merged[idx]["mb_release"] = mb_track.get("album")
+                merged[idx]["mb_tags"] = mb_track.get("tags")
+        else:
+            if len(merged) < 18:
+                seen_titles[norm_t] = len(merged)
+                merged.append(mb_track)
+
+    if merged:
+        SEARCH_CACHE[cache_key] = (now, merged)
+
+    return jsonify(merged)
 
 @app.route("/song/get/")
 def get_song():
@@ -752,6 +794,10 @@ def get_synced_lyrics():
     artist = request.args.get("artist", "").strip()
     duration = request.args.get("duration", "0").strip()
     song_id = request.args.get("id", "").strip()
+
+    l_cache_key = f"{title.lower()}_{artist.lower()}"
+    if l_cache_key in LYRICS_CACHE:
+        return jsonify(LYRICS_CACHE[l_cache_key])
 
     cleaned_title = clean_track_name(title)
     first_artist = artist.split(",")[0].strip() if artist else ""

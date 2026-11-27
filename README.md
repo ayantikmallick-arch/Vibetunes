@@ -30,7 +30,9 @@ A modern, open-source music streaming web client and companion Android applicati
 
 ## ✨ Features
 
-- **Multi-Provider Search:** Query and stream audio from multiple public cloud providers simultaneously with automatic fallback.
+- **Simultaneous Multi-Provider Search:** Concurrent parallel querying across **MusicBrainz**, **JioSaavn** (320kbps streams), and **GaanaPy** with in-memory millisecond caching (<2ms on cache).
+- **LRCLIB Dynamic Synced Lyrics:** Real-time timestamped LRC lyric playback with active singing line highlighting, smooth auto-scroll, and interactive click-to-seek directly to that second.
+- **Interactive Equalizer & Skeleton Loaders:** Pulsing 5-bar visualizer soundwaves and animated shimmering skeleton cards while tracks fetch in parallel.
 - **Mobile-First Layout:** Designed for handheld devices with 2 backdrop quick-picks in a row and a dual-column touch card grid.
 - **As-You-Type Search:** Real-time autocomplete suggestions sorted by streaming popularity with debounced cancellation to eliminate race conditions.
 - **Synchronized Lyrics:** Live time-synced lyrics viewer integrated directly into the playback drawer.

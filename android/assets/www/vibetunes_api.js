@@ -1,13 +1,20 @@
 // VibeTunes Mobile & Web Universal API Client
-// Connects directly to multi-provider streaming sources:
+// Connects simultaneously to multi-provider streaming sources:
 // 1. JioSaavn Cloud Provider: https://jio-saavn-api-alpha.vercel.app/
 // 2. Gaana Cloud Provider: https://gaana-py-six.vercel.app/
-// 3. Direct JioSaavn Autocomplete & Metadata Service
+// 3. MusicBrainz Open Encyclopedia API: https://musicbrainz.org/ws/2/
+// 4. LRCLIB Dynamic Timestamped Lyrics: https://lrclib.net/api/
 
 const PROVIDER_JIOSAAVN = 'https://jio-saavn-api-alpha.vercel.app';
 const PROVIDER_GAANA = 'https://gaana-py-six.vercel.app';
+const PROVIDER_MUSICBRAINZ = 'https://musicbrainz.org/ws/2';
+const PROVIDER_LRCLIB = 'https://lrclib.net/api';
 
-// Comprehensive filter list to eliminate podcasts, talks, sermons, and non-music audio
+// In-memory client cache for millisecond instantaneous responses
+const CLIENT_SEARCH_CACHE = new Map();
+const CLIENT_LYRICS_CACHE = new Map();
+
+// Comprehensive blacklist to eliminate podcasts, talks, sermons, and non-music audio
 const NON_MUSIC_KEYWORDS = [
   'podcast', 'shadowing', 'lesson', 'episode', 'audiobook',
   'meditation', 'spoken', 'lecture', 'satsang', 'katha',
@@ -64,11 +71,17 @@ class VibeTunesAPI {
     this.currentAbort = null;
   }
 
-  // Unified search across JioSaavn & Gaana
+  // Unified simultaneous search across JioSaavn, Gaana, and MusicBrainz
   async searchSongs(query, limit = 20) {
     if (!query || !query.trim()) return [];
     const trimmed = query.trim();
     const mapped = CATEGORY_QUERY_MAP[trimmed.toLowerCase()] || trimmed;
+
+    // Millisecond cache return
+    const cacheKey = mapped.toLowerCase();
+    if (CLIENT_SEARCH_CACHE.has(cacheKey)) {
+      return CLIENT_SEARCH_CACHE.get(cacheKey).slice(0, limit);
+    }
 
     if (this.currentAbort) {
       this.currentAbort.abort();
@@ -76,59 +89,124 @@ class VibeTunesAPI {
     this.currentAbort = new AbortController();
     const signal = this.currentAbort.signal;
 
-    let songs = [];
-    let seenTitles = new Set();
+    // Simultaneous Multi-Provider Execution
+    const jioPromise = this._fetchJioSaavn(mapped, signal);
+    const gaanaPromise = this._fetchGaana(mapped, signal);
+    const mbPromise = this._fetchMusicBrainz(mapped, signal);
 
-    // 1. Query JioSaavn Cloud Provider
+    const [jioRes, gaanaRes, mbRes] = await Promise.allSettled([jioPromise, gaanaPromise, mbPromise]);
+
+    const jioTracks = jioRes.status === 'fulfilled' ? jioRes.value : [];
+    const gaanaTracks = gaanaRes.status === 'fulfilled' ? gaanaRes.value : [];
+    const mbTracks = mbRes.status === 'fulfilled' ? mbRes.value : [];
+
+    let merged = [];
+    let seenTitles = new Map(); // normalized title -> index
+
+    // 1. Primary: JioSaavn direct high-bitrate 320kbps streams
+    jioTracks.forEach(track => {
+      const norm = this._normalizeTitle(track.title);
+      if (norm && !seenTitles.has(norm)) {
+        seenTitles.set(norm, merged.length);
+        merged.push(track);
+      }
+    });
+
+    // 2. Secondary: GaanaPy streams
+    gaanaTracks.forEach(track => {
+      const norm = this._normalizeTitle(track.title);
+      if (norm && !seenTitles.has(norm)) {
+        seenTitles.set(norm, merged.length);
+        merged.push(track);
+      }
+    });
+
+    // 3. Tertiary: MusicBrainz metadata enrichment & discovery
+    mbTracks.forEach(track => {
+      const norm = this._normalizeTitle(track.title);
+      if (seenTitles.has(norm)) {
+        const idx = seenTitles.get(norm);
+        if (!merged[idx].mbid && track.mbid) {
+          merged[idx].mbid = track.mbid;
+          merged[idx].mb_release = track.album;
+        }
+      } else if (merged.length < limit) {
+        seenTitles.set(norm, merged.length);
+        merged.push(track);
+      }
+    });
+
+    CLIENT_SEARCH_CACHE.set(cacheKey, merged);
+    return merged.slice(0, limit);
+  }
+
+  _normalizeTitle(t) {
+    if (!t) return '';
+    return t.toLowerCase().replace(/\(from\s+[^)]+\)/gi, '').replace(/\[from\s+[^\]]+\]/gi, '').replace(/[^\w\s]/gi, '').trim();
+  }
+
+  async _fetchJioSaavn(query, signal) {
     try {
-      const resp = await fetch(`${PROVIDER_JIOSAAVN}/song/?query=${encodeURIComponent(mapped)}&songdata=true`, { signal });
-      if (resp.ok) {
-        const data = await resp.json();
-        if (Array.isArray(data)) {
-          data.forEach(item => {
-            if (isPodcastOrNonMusic(item)) return;
-            const cleanTitle = (item.song || item.title || '').trim();
-            if (cleanTitle && !seenTitles.has(cleanTitle.toLowerCase())) {
-              seenTitles.add(cleanTitle.toLowerCase());
-              const formatted = this._formatJioSaavnSong(item);
-              if (formatted) songs.push(formatted);
-            }
-          });
-        }
-      }
+      const resp = await fetch(`${PROVIDER_JIOSAAVN}/song/?query=${encodeURIComponent(query)}&songdata=true`, { signal });
+      if (!resp.ok) return [];
+      const data = await resp.json();
+      if (!Array.isArray(data)) return [];
+      return data.filter(item => !isPodcastOrNonMusic(item)).map(item => this._formatJioSaavnSong(item)).filter(Boolean);
     } catch (e) {
-      if (e.name === 'AbortError') throw e;
-      console.warn('JioSaavn provider query notice:', e);
+      return [];
     }
+  }
 
-    // 2. Query Gaana Cloud Provider if fewer than 6 songs found
-    if (songs.length < 6) {
-      try {
-        const resp2 = await fetch(`${PROVIDER_GAANA}/songs/search?query=${encodeURIComponent(mapped)}`, { signal });
-        if (resp2.ok) {
-          const gaanaData = await resp2.json();
-          if (Array.isArray(gaanaData)) {
-            gaanaData.forEach(item => {
-              if (isPodcastOrNonMusic(item)) return;
-              const cleanTitle = (item.title || '').trim();
-              if (cleanTitle && !seenTitles.has(cleanTitle.toLowerCase())) {
-                const formatted = this._formatGaanaSong(item);
-                // Only include Gaana track if it has a genuine artwork URL
-                if (formatted && formatted.image && !formatted.image.includes('fallback_cover')) {
-                  seenTitles.add(cleanTitle.toLowerCase());
-                  songs.push(formatted);
-                }
-              }
-            });
-          }
-        }
-      } catch (ge) {
-        if (ge.name === 'AbortError') throw ge;
-        console.warn('Gaana provider query notice:', ge);
-      }
+  async _fetchGaana(query, signal) {
+    try {
+      const resp = await fetch(`${PROVIDER_GAANA}/songs/search?query=${encodeURIComponent(query)}`, { signal });
+      if (!resp.ok) return [];
+      const data = await resp.json();
+      if (!Array.isArray(data)) return [];
+      return data.filter(item => !isPodcastOrNonMusic(item)).map(item => this._formatGaanaSong(item)).filter(s => s && s.image && !s.image.includes('fallback_cover'));
+    } catch (e) {
+      return [];
     }
+  }
 
-    return songs.slice(0, limit);
+  async _fetchMusicBrainz(query, signal) {
+    try {
+      const url = `${PROVIDER_MUSICBRAINZ}/recording/?query=${encodeURIComponent(query)}&fmt=json&limit=8`;
+      const resp = await fetch(url, {
+        headers: { 'User-Agent': 'VibeTunes/2.0 (ayantiks-vibetunes)' },
+        signal
+      });
+      if (!resp.ok) return [];
+      const data = await resp.json();
+      const recs = data.recordings || [];
+      return recs.map(r => this._formatMusicBrainzSong(r)).filter(Boolean);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  _formatMusicBrainzSong(rec) {
+    const title = (rec.title || '').trim();
+    if (!title) return null;
+    const artist = (rec['artist-credit'] || []).map(ac => (ac.name || (ac.artist && ac.artist.name) || '') + (ac.joinphrase || '')).join('').trim() || 'Artist';
+    const firstRel = (rec.releases && rec.releases[0]) || {};
+    const album = firstRel.title || 'Single';
+    const mbid = rec.id;
+    const relMbid = firstRel.id;
+    const cover = relMbid ? `https://coverartarchive.org/release/${relMbid}/front-500` : './static/fallback_cover.svg';
+
+    return {
+      id: `mb_${mbid}`,
+      mbid: mbid,
+      title: title,
+      artist: artist,
+      album: album,
+      image: cover,
+      media_url: '',
+      duration: parseInt((rec.length || 0) / 1000),
+      isHls: false,
+      source: 'musicbrainz'
+    };
   }
 
   // Instant Suggestions Autocomplete
@@ -163,7 +241,80 @@ class VibeTunesAPI {
     return [];
   }
 
-  // Format JioSaavn track into standard model
+  // LRCLIB Dynamic Synced Lyrics Service
+  async getSyncedLyrics(title, artist, duration = 0) {
+    const key = `${title.toLowerCase()}_${artist.toLowerCase()}`;
+    if (CLIENT_LYRICS_CACHE.has(key)) {
+      return CLIENT_LYRICS_CACHE.get(key);
+    }
+
+    const cleanTitle = title.replace(/\(From\s+[^)]+\)/gi, '').replace(/\[From\s+[^\]]+\]/gi, '').trim();
+    const firstArtist = artist.split(',')[0].trim();
+
+    try {
+      // 1. Exact LRCLIB query
+      let url = `${PROVIDER_LRCLIB}/get?track_name=${encodeURIComponent(cleanTitle)}&artist_name=${encodeURIComponent(firstArtist)}`;
+      if (duration && parseInt(duration) > 0) {
+        url += `&duration=${parseInt(duration)}`;
+      }
+
+      let resp = await fetch(url);
+      if (resp.ok) {
+        let data = await resp.json();
+        if (data && data.syncedLyrics) {
+          const parsed = this._parseLrc(data.syncedLyrics);
+          if (parsed.length > 0) {
+            const res = { synced: true, lines: parsed };
+            CLIENT_LYRICS_CACHE.set(key, res);
+            return res;
+          }
+        }
+      }
+
+      // 2. Search fallback on LRCLIB
+      let searchUrl = `${PROVIDER_LRCLIB}/search?q=${encodeURIComponent(`${cleanTitle} ${firstArtist}`)}`;
+      let sResp = await fetch(searchUrl);
+      if (sResp.ok) {
+        let sData = await sResp.json();
+        if (Array.isArray(sData)) {
+          for (let item of sData) {
+            if (item.syncedLyrics) {
+              const parsed = this._parseLrc(item.syncedLyrics);
+              if (parsed.length > 0) {
+                const res = { synced: true, lines: parsed };
+                CLIENT_LYRICS_CACHE.set(key, res);
+                return res;
+              }
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('LRCLIB fetch notice:', e);
+    }
+
+    return { synced: false, lines: [] };
+  }
+
+  _parseLrc(lrcText) {
+    const lines = [];
+    const re = /\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)/;
+    for (let rawLine of lrcText.split('\n')) {
+      const match = rawLine.match(re);
+      if (match) {
+        const m = parseInt(match[1]);
+        const s = parseInt(match[2]);
+        const ms = parseFloat('0.' + match[3]);
+        const timeSec = m * 60 + s + ms;
+        const text = match[4].trim();
+        if (text) {
+          lines.push({ time: timeSec, text: text });
+        }
+      }
+    }
+    return lines.sort((a, b) => a.time - b.time);
+  }
+
   _formatJioSaavnSong(item) {
     const rawImg = item.image || '';
     const img500 = rawImg ? rawImg.replace('150x150', '500x500').replace('50x50', '500x500') : './static/fallback_cover.svg';
@@ -187,7 +338,6 @@ class VibeTunesAPI {
     };
   }
 
-  // Format Gaana track into standard model
   _formatGaanaSong(item) {
     let cover = '';
     if (item.images && item.images.urls) {
