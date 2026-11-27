@@ -4,45 +4,44 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 [![Python: 3.10+](https://img.shields.io/badge/Python-3.10+-3776ab.svg?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![Android: 7.0+](https://img.shields.io/badge/Android-7.0+-3ddc84.svg?style=flat-square&logo=android&logoColor=white)](https://github.com/ayantikmallick-arch/Vibetunes/releases/latest)
-[![Deployment: Vercel](https://img.shields.io/badge/Vercel-Deployed-000000.svg?style=flat-square&logo=vercel&logoColor=white)](https://vibetunesmusic.vercel.app/)
+[![Deployment: Vercel](https://img.shields.io/badge/Vercel-Deployed-000000.svg?style=flat-square&logo=vercel&logoColor=white)](https://vibetunes-six.vercel.app/)
 
-A modern, high-performance music streaming web application and companion Android APK featuring an ultra-fast global music catalog, synchronized dynamic lyrics, blurred picture backdrops, and native background playback.
+A modern, high-performance music streaming web application and companion Android APK featuring a unified multi-source catalog, synchronized dynamic lyrics, curated daily playlists, Firebase authentication, and native background playback.
 
 ---
 
 ## Live Web Application and Direct Downloads
 
-* **Live Web App:** [https://vibetunesmusic.vercel.app/](https://vibetunesmusic.vercel.app/)
-* **Direct Android APK Download (Latest v1.0.2):** [Download `vibetunes.apk`](https://github.com/ayantikmallick-arch/Vibetunes/raw/main/static/vibetunes.apk)
-* **GitHub Releases:** [View Releases](https://github.com/ayantikmallick-arch/Vibetunes/releases)
+* **Live Web App:** [https://vibetunes-six.vercel.app/](https://vibetunes-six.vercel.app/)
+* **Web Music Player:** [https://vibetunes-six.vercel.app/app](https://vibetunes-six.vercel.app/app)
+* **Direct Android APK Download (Latest v1.0.3):** [Download `vibetunes-v1.0.3.apk`](https://github.com/ayantikmallick-arch/Vibetunes/releases/download/v1.0.3/vibetunes-v1.0.3.apk)
+* **GitHub Releases:** [View All Releases](https://github.com/ayantikmallick-arch/Vibetunes/releases)
 
 ---
 
-## Release v1.0.2 Bug Fixes and Improvements
+## Release v1.0.3 Changelog and Improvements
 
-- **Dedicated Playlist View on Banner Click:** Clicking any genre banner (e.g. Romantic Melodies, Bollywood Hits, Punjabi Pop, Chill & Lo-Fi, Global Top 50) now directly opens a dedicated playlist view with a hero header, custom gradient background, "Play All" button, and track list, rather than polluting the search bar.
-- **Daily Deterministic Track Rotation:** Every curated playlist rotates dynamically each day based on the calendar date, keeping playlists fresh every 24 hours.
-- **Eliminated Search Bar Pollution:** Selecting browse cards no longer fills the search input or alters search history.
-- **Vercel Serverless Routing Fix:** Aligned rewrite architecture and entry handlers in `vercel.json` and `api/index.py` to prevent 404 Not Found errors on production URLs.
-- **Mobile Grid Stretch and Aspect Ratio Normalization:** Enforced strict 1:1 square aspect ratio (`aspect-ratio: 1 / 1; object-fit: cover;`) across all cards, guaranteeing 2 equal-sized cards per row without vertical elongation on all mobile screen sizes.
-- **Removed All Emojis and Third-Party Badges:** Cleaned up all user-facing interfaces, loading screens, and cards to provide a polished, native streaming client experience.
-- **Filtered Non-Music Spoken Audio:** Comprehensive blacklist and duration filters to exclude podcasts, language lessons, and meditation audio across all streams.
-- **100% Active High-Resolution Artwork:** Replaced placeholder circles with verified 500x500 CDN artwork across quick picks, curated feeds, and suggested songs.
+- **Expanded Curated Playlists (327 Verified Hit Songs):** Populated all 12 browse genres (Bollywood Hits, Punjabi Pop, Romantic Melodies, Chill & Lo-Fi, Global Top 50, Hip-Hop Beats, Acoustic & Indie, 90s Retro Classics, Party & Dance, Devotional, Rock & Alternative, Night Moods) with 24–30 verified songs each, 500x500 artwork, and daily deterministic rotation.
+- **Simultaneous Multi-Source Search & Conflict Merging:** Parallel 4-worker search engine that merges conflicting/duplicate results by normalized title and artist overlap, enriches missing album/duration/artwork metadata, and ranks by relevance and consensus.
+- **Mobile Horizontal Search Cards:** Redesigned search results on mobile screens (`<= 640px`) and Android APK into sleek horizontal row cards with thumbnail, title, artist, album/language/duration metadata, heart toggle, and circular play button (while preserving the desktop grid on PC).
+- **Firebase Authentication (Web & APK):** Integrated Google OAuth and Email/Password authentication on both the web client (`/login`) and inside the Android APK.
+- **Vercel Serverless Routing Fix:** Configured clean Flask deployment routing so `/`, `/app`, `/login`, and `/api/*` resolve seamlessly in production.
+- **MIT License & Privacy Hardening:** Added official `LICENSE` file, excluded sensitive config/keystore files via `.gitignore`, and sanitized all UI and metadata.
 
 ---
 
 ## Core Features
 
-- **Concurrent Catalog Search:** Millisecond responses (<2ms) backed by in-memory caching.
-- **Dynamic Synced Lyrics:** Real-time timestamped lyric playback with singing line highlighting and seek-to-second support.
+- **Concurrent Catalog Search:** Millisecond responses backed by in-memory caching and parallel conflict resolution.
+- **Curated Daily Playlists:** Click any browse banner to open a dedicated playlist view with hero header, "Play All" button, and daily track rotation without polluting the search bar.
+- **Dynamic Synced Lyrics:** Real-time timestamped lyric playback with singing line highlighting and click-to-seek support.
 - **Interactive Skeleton Loaders:** Shimmering native skeleton cards during track queries.
-- **Mobile-First Responsive Layout:** Adaptive dual-column grid for handheld devices and expanded multi-column layout for tablets and desktops.
-- **Real-Time Autocomplete:** Streaming search suggestions with cancellation debouncing.
+- **Mobile-First Responsive Layout:** Adaptive horizontal search cards and dual-column browse grids for handheld devices, plus expanded multi-column layouts for desktop.
 - **Native Android APK:**
-  - Immersive dark interface.
+  - Immersive dark interface (`#090a0d`).
   - Native background audio playback with partial wake-lock support.
   - Hardware back-button handling with double-tap exit confirmation.
-- **Legal and DMCA Disclaimers:** Non-commercial educational architecture with clear takedown policies.
+- **Legal and DMCA Disclaimers:** Open-source non-commercial educational architecture with clear takedown policies in [LEGAL.md](LEGAL.md).
 
 ---
 
@@ -50,10 +49,10 @@ A modern, high-performance music streaming web application and companion Android
 
 | Attribute | Specification |
 |---|---|
-| **Package Name** | `com.vibetunes.app` |
+| **Package Name** | `Vibetunes.music` |
 | **Target SDK** | Android 14 (API 34) |
 | **Minimum SDK** | Android 7.0 (API 24) |
-| **APK Size** | ~640 KB |
+| **APK Size** | ~751 KB |
 | **Architecture** | Universal (ARM, ARM64, x86, x86_64) |
 | **Signing** | APK Signature Scheme v2 and v3 |
 
@@ -97,8 +96,14 @@ A modern, high-performance music streaming web application and companion Android
 
 ## Deployment (Vercel)
 
-The repository includes `vercel.json` configured for serverless Python deployment:
+The repository is configured for serverless Python Flask deployment on Vercel:
 
-1. Import the repository into your Vercel team dashboard.
-2. Ensure Framework Preset is set to "Other".
-3. Deploy directly — Vercel reads `requirements.txt` and routes all requests through `api/index.py`.
+1. Import `ayantikmallick-arch/Vibetunes` into your Vercel dashboard.
+2. Select **Flask** (`./`) as the Framework Preset.
+3. Click **Deploy** — Vercel installs `requirements.txt` and routes all traffic to `server.py`.
+
+---
+
+## License
+
+Distributed under the MIT License. See [LICENSE](LICENSE) for more information.
