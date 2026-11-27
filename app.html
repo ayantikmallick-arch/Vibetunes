@@ -2783,7 +2783,7 @@
       if (heading) heading.textContent = cat;
 
       const grid = document.getElementById('discoveryGrid');
-      grid.innerHTML = '<div style="color:var(--text-muted); padding:30px 0; grid-column:1/-1; text-align:center;">Finding songs...</div>';
+      grid.innerHTML = getLoadingSkeletonHtml(6, `Curating "${escapeHtml(cat)}" stream...`);
 
       try {
         let songs = [];
@@ -2796,7 +2796,7 @@
           songs = await res.json();
         }
 
-        if (latestSearchQuery !== q) return; // Discard superseded query results
+        if (currentActiveCategory !== cat) return; // Discard superseded category requests
         if (Array.isArray(songs) && songs.length > 0) {
           currentFeed = songs;
           renderFeedGrid(songs);
