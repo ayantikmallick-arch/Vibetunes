@@ -85,13 +85,15 @@ class VibeTunesAPI {
     this.currentAbort = new AbortController();
     const signal = this.currentAbort.signal;
 
-    // Simultaneous Multi-Provider Execution
+    // Simultaneous Multi-Source Execution
+    const unifiedPromise = this._fetchUnifiedBackend(mapped, signal);
     const jioPromise = this._fetchJioSaavn(mapped, signal);
     const gaanaPromise = this._fetchGaana(mapped, signal);
     const mbPromise = this._fetchMusicBrainz(mapped, signal);
 
-    const [jioRes, gaanaRes, mbRes] = await Promise.allSettled([jioPromise, gaanaPromise, mbPromise]);
+    const [uniRes, jioRes, gaanaRes, mbRes] = await Promise.allSettled([unifiedPromise, jioPromise, gaanaPromise, mbPromise]);
 
+    const uniTracks = uniRes.status === 'fulfilled' ? uniRes.value : [];
     const jioTracks = jioRes.status === 'fulfilled' ? jioRes.value : [];
     const gaanaTracks = gaanaRes.status === 'fulfilled' ? gaanaRes.value : [];
     const mbTracks = mbRes.status === 'fulfilled' ? mbRes.value : [];
@@ -99,38 +101,25 @@ class VibeTunesAPI {
     let merged = [];
     let seenTitles = new Map(); // normalized title -> index
 
-    // 1. Primary: JioSaavn direct high-bitrate 320kbps streams
-    jioTracks.forEach(track => {
+    const addTrack = (track) => {
       const norm = this._normalizeTitle(track.title);
-      if (norm && !seenTitles.has(norm)) {
-        seenTitles.set(norm, merged.length);
-        merged.push(track);
-      }
-    });
-
-    // 2. Secondary: GaanaPy streams
-    gaanaTracks.forEach(track => {
-      const norm = this._normalizeTitle(track.title);
-      if (norm && !seenTitles.has(norm)) {
-        seenTitles.set(norm, merged.length);
-        merged.push(track);
-      }
-    });
-
-    // 3. Tertiary: MusicBrainz metadata enrichment & discovery
-    mbTracks.forEach(track => {
-      const norm = this._normalizeTitle(track.title);
+      if (!norm) return;
       if (seenTitles.has(norm)) {
         const idx = seenTitles.get(norm);
-        if (!merged[idx].mbid && track.mbid) {
-          merged[idx].mbid = track.mbid;
-          merged[idx].mb_release = track.album;
-        }
-      } else if (merged.length < limit) {
-        seenTitles.set(norm, merged.length);
-        merged.push(track);
+        if (!merged[idx].media_url && track.media_url) merged[idx].media_url = track.media_url;
+        if (!merged[idx].album && track.album) merged[idx].album = track.album;
+        if (!merged[idx].duration && track.duration) merged[idx].duration = track.duration;
+        if (!merged[idx].language && track.language) merged[idx].language = track.language;
+        return;
       }
-    });
+      seenTitles.set(norm, merged.length);
+      merged.push(track);
+    };
+
+    uniTracks.forEach(addTrack);
+    jioTracks.forEach(addTrack);
+    gaanaTracks.forEach(addTrack);
+    mbTracks.forEach(t => { if (merged.length < limit) addTrack(t); });
 
     CLIENT_SEARCH_CACHE.set(cacheKey, merged);
     return merged.slice(0, limit);
@@ -139,6 +128,28 @@ class VibeTunesAPI {
   _normalizeTitle(t) {
     if (!t) return '';
     return t.toLowerCase().replace(/\(from\s+[^)]+\)/gi, '').replace(/\[from\s+[^\]]+\]/gi, '').replace(/[^\w\s]/gi, '').trim();
+  }
+
+  async _fetchUnifiedBackend(query, signal) {
+    try {
+      const resp = await fetch(`https://vibetunes-six.vercel.app/song/?query=${encodeURIComponent(query)}&songdata=true&lyrics=false`, { signal });
+      if (!resp.ok) return [];
+      const data = await resp.json();
+      if (!Array.isArray(data)) return [];
+      return data.filter(item => !isPodcastOrNonMusic(item)).map(item => ({
+        id: item.id,
+        title: item.song || item.title || 'Untitled',
+        artist: item.primary_artists || item.singers || item.artist || 'Artist',
+        album: item.album || '',
+        language: item.language || '',
+        duration: parseInt(item.duration || 0),
+        image: (item.image || '').replace('150x150', '500x500').replace('50x50', '500x500'),
+        media_url: item.media_url || '',
+        isHls: (item.media_url || '').includes('.m3u8')
+      })).filter(t => t.title);
+    } catch (e) {
+      return [];
+    }
   }
 
   async _fetchJioSaavn(query, signal) {

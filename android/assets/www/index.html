@@ -984,6 +984,107 @@
       font-weight: 600;
     }
 
+
+    /* Horizontal Mobile Search Result Card (Mobile Only <= 640px) */
+    .song-meta-details {
+      display: none;
+    }
+    .mobile-row-play-btn {
+      display: none;
+    }
+
+    @media (max-width: 640px) {
+      #searchResultsGrid {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+      }
+
+      #searchResultsGrid .song-card {
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 12px !important;
+        padding: 10px 12px !important;
+        border-radius: 12px !important;
+        background: #12131a !important;
+        border: 1px solid #242632 !important;
+      }
+
+      #searchResultsGrid .song-art-wrap {
+        width: 58px !important;
+        height: 58px !important;
+        flex-shrink: 0 !important;
+        border-radius: 8px !important;
+      }
+
+      #searchResultsGrid .song-card-play-btn {
+        display: none !important;
+      }
+
+      #searchResultsGrid .song-card-info-col {
+        flex: 1 !important;
+        min-width: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 2px !important;
+      }
+
+      #searchResultsGrid .song-title-text {
+        font-size: 0.96rem !important;
+        font-weight: 700 !important;
+        color: #ffffff !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+
+      #searchResultsGrid .song-artist-text {
+        font-size: 0.8rem !important;
+        color: #b4b6c4 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+
+      #searchResultsGrid .song-meta-details {
+        display: block !important;
+        font-size: 0.72rem !important;
+        color: #7c8094 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        margin-top: 1px !important;
+      }
+
+      #searchResultsGrid .song-card-footer {
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+        border-top: none !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 10px !important;
+        flex-shrink: 0 !important;
+      }
+
+      #searchResultsGrid .song-dur-text {
+        font-size: 0.78rem !important;
+        color: #9ca0b3 !important;
+      }
+
+      #searchResultsGrid .mobile-row-play-btn {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 34px !important;
+        height: 34px !important;
+        border-radius: 50% !important;
+        background: rgba(139, 92, 246, 0.16) !important;
+        border: 1.5px solid rgba(167, 139, 250, 0.7) !important;
+        color: #ffffff !important;
+        cursor: pointer !important;
+        flex-shrink: 0 !important;
+      }
+    }
+
 </style>
 </head>
 <body>
@@ -1492,28 +1593,51 @@
       }
     }
 
+    function formatApkDuration(sec) {
+      const s = parseInt(sec || 0);
+      if (!s || s <= 0) return '';
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${r < 10 ? '0' : ''}${r}`;
+    }
+
     // Reusable Song Grid Renderer
     function renderSongGrid(songs, container) {
       let html = '';
       songs.forEach((song, idx) => {
         const isLiked = userLikedList.some(s => s.id === song.id);
+        const title = song.title || song.song || 'Untitled';
+        const artist = song.artist || song.primary_artists || 'Artist';
         const cover = song.image || './static/fallback_cover.svg';
+        const durStr = formatApkDuration(song.duration);
+        const albumName = song.album || '';
+        const langName = song.language ? (song.language.charAt(0).toUpperCase() + song.language.slice(1)) : '';
+        const detailParts = [];
+        if (albumName) detailParts.push(`Album: ${albumName}`);
+        if (langName) detailParts.push(langName);
+        if (durStr) detailParts.push(durStr);
+        const detailStr = detailParts.join(' · ');
+
         html += `
           <div class="song-card" onclick="playSingleTrack(${JSON.stringify(song).replace(/"/g, '&quot;')})">
             <div class="song-art-wrap">
-              <img src="${cover}" class="song-art-img" alt="${escapeHtml(song.title)}" loading="lazy" onerror="this.src='./static/fallback_cover.svg';">
+              <img src="${cover}" class="song-art-img" alt="${escapeHtml(title)}" loading="lazy" onerror="this.src='./static/fallback_cover.svg';">
               <button class="song-card-play-btn" title="Play">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
               </button>
             </div>
-            <div>
-              <div class="song-title-text" title="${escapeHtml(song.title)}">${escapeHtml(song.title)}</div>
-              <div class="song-artist-text" title="${escapeHtml(song.artist)}">${escapeHtml(song.artist)}</div>
+            <div class="song-card-info-col">
+              <div class="song-title-text" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
+              <div class="song-artist-text" title="${escapeHtml(artist)}">${escapeHtml(artist)}</div>
+              ${detailStr ? `<div class="song-meta-details">${escapeHtml(detailStr)}</div>` : ''}
             </div>
             <div class="song-card-footer" onclick="event.stopPropagation()">
-              <span>VibeTunes</span>
+              ${durStr ? `<span class="song-dur-text">${durStr}</span>` : `<span>VibeTunes</span>`}
               <button class="btn-card-heart ${isLiked ? 'liked' : ''}" onclick="toggleLikeTrack(${JSON.stringify(song).replace(/"/g, '&quot;')}, this)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="${isLiked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+              </button>
+              <button type="button" class="mobile-row-play-btn" onclick="playSingleTrack(${JSON.stringify(song).replace(/"/g, '&quot;')})" title="Play">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
               </button>
             </div>
           </div>

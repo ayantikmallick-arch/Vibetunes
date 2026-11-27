@@ -2106,6 +2106,107 @@
       font-weight: 600;
     }
 
+
+    /* Horizontal Mobile Search Result Card (Mobile Only <= 640px) */
+    .song-meta-details {
+      display: none;
+    }
+    .mobile-row-play-btn {
+      display: none;
+    }
+
+    @media (max-width: 640px) {
+      #searchResultsGrid {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+      }
+
+      #searchResultsGrid .song-card {
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 12px !important;
+        padding: 10px 12px !important;
+        border-radius: 12px !important;
+        background: #12131a !important;
+        border: 1px solid #242632 !important;
+      }
+
+      #searchResultsGrid .song-art-wrap {
+        width: 58px !important;
+        height: 58px !important;
+        flex-shrink: 0 !important;
+        border-radius: 8px !important;
+      }
+
+      #searchResultsGrid .song-play-btn {
+        display: none !important;
+      }
+
+      #searchResultsGrid .song-card-info-col {
+        flex: 1 !important;
+        min-width: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 2px !important;
+      }
+
+      #searchResultsGrid .song-title-text {
+        font-size: 0.96rem !important;
+        font-weight: 700 !important;
+        color: #ffffff !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+
+      #searchResultsGrid .song-artist-text {
+        font-size: 0.8rem !important;
+        color: #b4b6c4 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+
+      #searchResultsGrid .song-meta-details {
+        display: block !important;
+        font-size: 0.72rem !important;
+        color: #7c8094 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        margin-top: 1px !important;
+      }
+
+      #searchResultsGrid .song-card-footer {
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+        border-top: none !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 10px !important;
+        flex-shrink: 0 !important;
+      }
+
+      #searchResultsGrid .song-dur-text {
+        font-size: 0.78rem !important;
+        color: #9ca0b3 !important;
+      }
+
+      #searchResultsGrid .mobile-row-play-btn {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 34px !important;
+        height: 34px !important;
+        border-radius: 50% !important;
+        background: rgba(139, 92, 246, 0.16) !important;
+        border: 1.5px solid rgba(167, 139, 250, 0.7) !important;
+        color: #ffffff !important;
+        cursor: pointer !important;
+        flex-shrink: 0 !important;
+      }
+    }
+
 </style>
 </head>
 <body>
@@ -3290,6 +3391,13 @@
             const durSec = parseInt(song.duration || 0);
             const duration = durSec > 0 ? formatTime(durSec) : '--:--';
             const isLiked = userLikedList.some(s => s.id === song.id);
+            const albumName = song.album || '';
+            const langName = song.language ? (song.language.charAt(0).toUpperCase() + song.language.slice(1)) : '';
+            const detailParts = [];
+            if (albumName) detailParts.push(`Album: ${albumName}`);
+            if (langName) detailParts.push(langName);
+            if (duration !== '--:--') detailParts.push(duration);
+            const detailStr = detailParts.join(' · ');
 
             html += `
               <div class="song-card" onclick="selectSearchResultTrack(${idx})">
@@ -3299,14 +3407,18 @@
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
                   </button>
                 </div>
-                <div>
+                <div class="song-card-info-col">
                   <div class="song-title-text" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
                   <div class="song-artist-text" title="${escapeHtml(artist)}">${escapeHtml(artist)}</div>
+                  ${detailStr ? `<div class="song-meta-details">${escapeHtml(detailStr)}</div>` : ''}
                 </div>
                 <div class="song-card-footer" onclick="event.stopPropagation()">
                   <span class="song-dur-text">${duration}</span>
                   <button class="song-heart-btn ${isLiked ? 'liked' : ''}" onclick="toggleSearchResultLike(${idx}, this)" title="Like">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                  </button>
+                  <button type="button" class="mobile-row-play-btn" onclick="selectSearchResultTrack(${idx})" title="Play">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
                   </button>
                 </div>
               </div>
@@ -3572,6 +3684,21 @@
           if (shouldPlay) {
             audio.play().catch(e => console.log('Autoplay deferred:', e));
           }
+        }
+      } else if (shouldPlay) {
+        const q = `${song.song || song.title || ''} ${song.primary_artists || song.singers || ''}`.trim();
+        if (q) {
+          fetch(`/song/?query=${encodeURIComponent(q)}&songdata=true&lyrics=false`)
+            .then(r => r.json())
+            .then(matches => {
+              const playable = Array.isArray(matches) && matches.find(m => m.media_url);
+              if (playable && activeTrack === song) {
+                song.media_url = playable.media_url;
+                mountAndPlayTrack(song, true);
+              } else if (activeTrack === song) {
+                showToast('Stream unavailable for this track');
+              }
+            }).catch(() => {});
         }
       }
 

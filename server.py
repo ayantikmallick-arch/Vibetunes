@@ -19,6 +19,7 @@ if str(REPO_DIR) not in sys.path:
 import jiosaavn
 from gaanapy import gaana_client
 from musicbrainz import musicbrainz_client
+import ytmusic_client
 
 # In-memory high-speed cache
 SEARCH_CACHE = {}
@@ -664,6 +665,39 @@ def is_podcast_or_spoken(item):
         pass
     return False
 
+def _norm_tokens(s):
+    return set(re.findall(r"[a-z0-9]+", (s or "").lower()))
+
+def _tracks_conflict_or_match(a, b):
+    t1 = clean_track_name(a.get("song") or a.get("title") or "").lower()
+    t2 = clean_track_name(b.get("song") or b.get("title") or "").lower()
+    if not t1 or not t2 or t1 != t2:
+        return False
+    a1 = _norm_tokens(a.get("primary_artists") or a.get("singers") or a.get("artist") or "")
+    a2 = _norm_tokens(b.get("primary_artists") or b.get("singers") or b.get("artist") or "")
+    if not a1 or not a2:
+        return True
+    # Match if any artist token overlaps
+    return len(a1 & a2) > 0
+
+def _score_track(track, query_tokens):
+    score = 0.0
+    title = (track.get("song") or track.get("title") or "").lower()
+    artist = (track.get("primary_artists") or track.get("singers") or "").lower()
+    t_tokens = _norm_tokens(title)
+    a_tokens = _norm_tokens(artist)
+    if query_tokens:
+        overlap = len(query_tokens & (t_tokens | a_tokens))
+        score += (overlap / max(len(query_tokens), 1)) * 10.0
+        if query_tokens.issubset(t_tokens):
+            score += 4.0
+    if track.get("media_url"):
+        score += 5.0
+    if track.get("image") and "fallback" not in track["image"]:
+        score += 1.5
+    score += track.get("_consensus", 0) * 2.5
+    return score
+
 @app.route("/song/")
 def search():
     lyrics = request.args.get("lyrics", "false").lower() == "true"
@@ -682,72 +716,83 @@ def search():
 
     jio_results = []
     gaana_results = []
+    yt_results = []
     mb_results = []
 
-    # Run JioSaavn, GaanaPy, and MusicBrainz simultaneously in parallel
-    with ThreadPoolExecutor(max_workers=3) as executor:
+    # Run all 4 catalog & streaming sources simultaneously in parallel
+    with ThreadPoolExecutor(max_workers=4) as executor:
         f_jio = executor.submit(lambda: jiosaavn.search_for_song(query, lyrics, songdata))
-        f_gaana = executor.submit(lambda: gaana_client.search_songs(query, limit=10))
+        f_gaana = executor.submit(lambda: gaana_client.search_songs(query, limit=12))
+        f_yt = executor.submit(lambda: ytmusic_client.search_songs(query, limit=15))
         f_mb = executor.submit(lambda: musicbrainz_client.search_recordings(query, limit=8))
 
-        try:
-            jio_results = f_jio.result(timeout=4) or []
-        except Exception as e:
-            print("JioSaavn concurrent search notice:", e)
-
-        try:
-            gaana_results = f_gaana.result(timeout=4) or []
-        except Exception as e:
-            print("Gaana concurrent search notice:", e)
-
-        try:
-            mb_results = f_mb.result(timeout=4) or []
-        except Exception as e:
-            print("MusicBrainz concurrent search notice:", e)
+        for fut, target_name in ((f_jio, "jio"), (f_gaana, "gaana"), (f_yt, "yt"), (f_mb, "mb")):
+            try:
+                res = fut.result(timeout=4.5) or []
+                if target_name == "jio":
+                    jio_results = res
+                elif target_name == "gaana":
+                    gaana_results = res
+                elif target_name == "yt":
+                    yt_results = res
+                elif target_name == "mb":
+                    mb_results = res
+            except Exception:
+                pass
 
     merged = []
-    seen_titles = {}
 
-    # 1. Primary: JioSaavn direct high-bitrate 320kbps streams
-    for track in jio_results:
+    def merge_candidate(track):
         if is_podcast_or_spoken(track):
-            continue
-        norm_t = clean_track_name(track.get("song") or track.get("title") or "").lower()
-        if norm_t and norm_t not in seen_titles:
-            seen_titles[norm_t] = len(merged)
-            track["source"] = "jiosaavn"
-            merged.append(track)
+            return
+        title = (track.get("song") or track.get("title") or "").strip()
+        if not title:
+            return
 
-    # 2. Secondary: GaanaPy streams
-    for track in gaana_results:
-        if is_podcast_or_spoken(track):
-            continue
-        norm_t = clean_track_name(track.get("song") or track.get("title") or "").lower()
-        if norm_t and norm_t not in seen_titles:
-            seen_titles[norm_t] = len(merged)
-            track["source"] = "gaana"
-            merged.append(track)
+        # Check for conflicting/matching existing entry
+        for existing in merged:
+            if _tracks_conflict_or_match(existing, track):
+                existing["_consensus"] = existing.get("_consensus", 1) + 1
+                # Prefer direct playable media_url
+                if not existing.get("media_url") and track.get("media_url"):
+                    existing["media_url"] = track["media_url"]
+                # Enrich missing album, duration, year, or higher-quality cover
+                if not existing.get("album") and track.get("album"):
+                    existing["album"] = track["album"]
+                if (not existing.get("duration") or str(existing.get("duration")) == "0") and track.get("duration"):
+                    existing["duration"] = track["duration"]
+                if not existing.get("year") and track.get("year"):
+                    existing["year"] = track["year"]
+                if (not existing.get("image") or "default" in existing["image"].lower()) and track.get("image"):
+                    existing["image"] = track["image"]
+                if not existing.get("language") and track.get("language"):
+                    existing["language"] = track["language"]
+                return
 
-    # 3. Tertiary: MusicBrainz metadata enrichment & open catalog
-    for mb_track in mb_results:
-        if is_podcast_or_spoken(mb_track):
-            continue
-        norm_t = clean_track_name(mb_track.get("song") or mb_track.get("title") or "").lower()
-        if norm_t in seen_titles:
-            idx = seen_titles[norm_t]
-            if not merged[idx].get("mbid") and mb_track.get("mbid"):
-                merged[idx]["mbid"] = mb_track["mbid"]
-                merged[idx]["mb_release"] = mb_track.get("album")
-                merged[idx]["mb_tags"] = mb_track.get("tags")
-        else:
-            if len(merged) < 18:
-                seen_titles[norm_t] = len(merged)
-                merged.append(mb_track)
+        entry = dict(track)
+        entry["_consensus"] = 1
+        entry.pop("source", None)
+        merged.append(entry)
 
-    if merged:
-        SEARCH_CACHE[cache_key] = (now, merged)
+    for src_list in (jio_results, gaana_results, yt_results, mb_results):
+        for item in src_list:
+            merge_candidate(item)
 
-    return jsonify(merged)
+    q_tokens = _norm_tokens(query)
+    merged.sort(key=lambda t: _score_track(t, q_tokens), reverse=True)
+
+    # Clean internal scoring field before returning
+    final_results = []
+    for t in merged[:24]:
+        t.pop("_consensus", None)
+        t.pop("source", None)
+        final_results.append(t)
+
+    if final_results:
+        SEARCH_CACHE[cache_key] = (now, final_results)
+
+    return jsonify(final_results)
+
 
 @app.route("/song/get/")
 def get_song():
