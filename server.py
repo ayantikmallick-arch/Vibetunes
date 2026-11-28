@@ -47,7 +47,15 @@ app = Flask(
 app.secret_key = os.environ.get("SECRET", "vibetunes_ultra_session_key_8821")
 app.config['TEMPLATES_AUTO_RELOAD'] = True
 app.jinja_env.auto_reload = True
-CORS(app)
+CORS(app, resources={r"/*": {"origins": "*"}})
+
+
+@app.after_request
+def ensure_universal_cors(response):
+    response.headers["Access-Control-Allow-Origin"] = "*"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+    response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    return response
 
 # Gemini API configuration (kept securely in backend)
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")

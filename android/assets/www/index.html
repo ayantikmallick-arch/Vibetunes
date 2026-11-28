@@ -2058,7 +2058,7 @@
       stopApkYtPlayer();
 
       if (track.isHls || url.includes('.m3u8')) {
-        if (Hls.isSupported()) {
+        if (typeof Hls !== 'undefined' && Hls.isSupported()) {
           if (hlsInstance) {
             hlsInstance.destroy();
           }
@@ -2068,7 +2068,15 @@
           hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
             audioEl.play().catch(e => console.warn(e));
           });
-        } else if (audioEl.canPlayType('application/vnd.apple.mpegurl')) {
+          hlsInstance.on(Hls.Events.ERROR, (ev, data) => {
+            if (data && data.fatal) {
+              try { hlsInstance.destroy(); } catch (e) {}
+              hlsInstance = null;
+              audioEl.src = url;
+              audioEl.play().catch(() => {});
+            }
+          });
+        } else {
           audioEl.src = url;
           audioEl.play().catch(e => console.warn(e));
         }
@@ -2078,7 +2086,21 @@
           hlsInstance = null;
         }
         audioEl.src = url;
-        audioEl.play().catch(e => console.warn(e));
+        audioEl.play().catch(e => {
+          console.warn(e);
+          if (currentTrack === track && !track._retriedStream && window.vibetunesApi && window.vibetunesApi.resolvePlayableStream) {
+            track._retriedStream = true;
+            window.vibetunesApi.resolvePlayableStream(track).then(newUrl => {
+              if (currentTrack === track && newUrl && newUrl !== url) {
+                track.media_url = newUrl;
+                track.isHls = newUrl.includes('.m3u8');
+                playTrack(track);
+              } else if (currentTrack === track && track.videoId) {
+                playApkYtVideo(track.videoId);
+              }
+            }).catch(() => {});
+          }
+        });
       }
 
       if (window.AndroidBridge && window.AndroidBridge.showToast) {
