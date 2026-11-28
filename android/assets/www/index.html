@@ -921,6 +921,7 @@
     }
 
     .lyrics-body {
+      position: relative;
       flex: 1;
       overflow-y: auto;
       display: flex;
@@ -2762,6 +2763,9 @@
             body.innerHTML = apkLyricsLines.map((ln, idx) =>
               `<p id="apk_lyric_${idx}" onclick="${ln.time >= 0 ? `seekToSeconds(${ln.time})` : ''}">${escapeHtml(ln.text)}</p>`
             ).join('');
+            apkActiveLyricIdx = -1;
+            const nowSec = apkUsingYtPlayer && apkYtPlayer && typeof apkYtPlayer.getCurrentTime === 'function' ? (apkYtPlayer.getCurrentTime() || 0) : (audioEl ? (audioEl.currentTime || 0) : 0);
+            updateApkLyricsTimeline(nowSec);
           }
         } else {
           if (badge) badge.textContent = 'UNAVAILABLE';
@@ -2774,10 +2778,21 @@
 
     function updateApkLyricsTimeline(currSec) {
       if (!apkLyricsLines || apkLyricsLines.length === 0) return;
+      const hasTimestamps = apkLyricsLines[0] && apkLyricsLines[0].time >= 0;
       let targetIdx = -1;
-      for (let i = 0; i < apkLyricsLines.length; i++) {
-        if (apkLyricsLines[i].time >= 0 && currSec >= apkLyricsLines[i].time) {
-          targetIdx = i;
+      if (hasTimestamps) {
+        for (let i = 0; i < apkLyricsLines.length; i++) {
+          if (apkLyricsLines[i].time >= 0 && currSec >= apkLyricsLines[i].time) {
+            targetIdx = i;
+          }
+        }
+      } else {
+        const dur = (apkUsingYtPlayer && apkYtPlayer && typeof apkYtPlayer.getDuration === 'function')
+          ? (apkYtPlayer.getDuration() || 0)
+          : (audioEl && audioEl.duration ? audioEl.duration : parseInt((currentTrack && currentTrack.duration) || 0));
+        if (dur > 0) {
+          const pct = Math.max(0, Math.min(0.99, currSec / dur));
+          targetIdx = Math.floor(pct * apkLyricsLines.length);
         }
       }
       if (targetIdx === apkActiveLyricIdx || targetIdx < 0) return;
@@ -3107,6 +3122,7 @@
           if (c) c.textContent = formatApkDuration(curr) || '0:00';
           if (t) t.textContent = formatApkDuration(dur) || '0:00';
           updateApkLyricsTimeline(curr);
+          if (dur > 0 && currentTrack && !currentTrack._notifDurSynced) { currentTrack._notifDurSynced = true; syncApkMediaNotification(); }
         }
       }, 300);
     }
@@ -3168,6 +3184,8 @@
     }
 
     if (audioEl) {
+      audioEl.addEventListener('loadedmetadata', () => { syncApkMediaNotification(); });
+      audioEl.addEventListener('seeked', () => { syncApkMediaNotification(); });
       audioEl.addEventListener('play', () => { syncApkPlayingIndicators(); syncApkMediaNotification(); });
       audioEl.addEventListener('pause', () => { syncApkPlayingIndicators(); syncApkMediaNotification(); });
       audioEl.addEventListener('timeupdate', () => {
@@ -3178,6 +3196,7 @@
         if (c) c.textContent = formatApkDuration(audioEl.currentTime || 0) || '0:00';
         if (t && audioEl.duration) t.textContent = formatApkDuration(audioEl.duration) || '0:00';
         updateApkLyricsTimeline(audioEl.currentTime || 0);
+        if (audioEl.duration && currentTrack && !currentTrack._notifDurSynced) { currentTrack._notifDurSynced = true; syncApkMediaNotification(); }
       });
     }
 
