@@ -29,13 +29,14 @@ public class MainActivity extends Activity {
     private static final int REQ_POST_NOTIFICATIONS = 9001;
     private static final String PREFS_NAME = "vibetunes_prefs";
     private static final String KEY_BG_ALLOWED = "bg_play_allowed";
-    private static final String KEY_BG_PROMPTED = "bg_play_prompted";
+    private static final String KEY_BG_PROMPTED = "bg_play_prompted_v2";
 
     private static MainActivity sInstance;
 
     private WebView mWebView;
     private AndroidBridge mBridge;
     private long mLastBackPressTime = 0;
+    private boolean mPromptedThisSession = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -100,21 +101,18 @@ public class MainActivity extends Activity {
     }
 
     public void promptBackgroundPlayPermission(boolean force) {
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        boolean prompted = prefs.getBoolean(KEY_BG_PROMPTED, false);
-        if (prompted && !force) {
-            // If user previously allowed, ensure notification permission is still requested if needed on Android 13+
-            if (prefs.getBoolean(KEY_BG_ALLOWED, false) && Build.VERSION.SDK_INT >= 33) {
-                if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_POST_NOTIFICATIONS);
-                }
-            }
+        if (isBackgroundPlayAllowed(this)) {
             return;
         }
+        if (mPromptedThisSession && !force) {
+            return;
+        }
+        mPromptedThisSession = true;
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
 
         new AlertDialog.Builder(this)
                 .setTitle("Allow Background Play & Controls?")
-                .setMessage("VibeTunes needs permission to play music in the background and show persistent media controls on your notification bar and lock screen. If denied, music will pause when you leave the app.")
+                .setMessage("Allow VibeTunes to play music in the background and show persistent media controls on your notification bar and lock screen. If denied, music will pause when you leave the app.")
                 .setCancelable(false)
                 .setPositiveButton("Allow", (dialog, which) -> {
                     prefs.edit()
@@ -124,6 +122,8 @@ public class MainActivity extends Activity {
                     if (Build.VERSION.SDK_INT >= 33 &&
                             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                         requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_POST_NOTIFICATIONS);
+                    } else if (mWebView != null) {
+                        mWebView.evaluateJavascript("if(typeof syncApkMediaNotification==='function') syncApkMediaNotification();", null);
                     }
                 })
                 .setNegativeButton("Deny", (dialog, which) -> {
@@ -145,7 +145,9 @@ public class MainActivity extends Activity {
                     .edit()
                     .putBoolean(KEY_BG_ALLOWED, granted)
                     .apply();
-            if (!granted) {
+            if (granted && mWebView != null) {
+                mWebView.evaluateJavascript("if(typeof syncApkMediaNotification==='function') syncApkMediaNotification();", null);
+            } else if (!granted) {
                 Toast.makeText(this, "Notification permission denied: background play disabled", Toast.LENGTH_SHORT).show();
             }
         }

@@ -1383,6 +1383,7 @@
     .song-card.is-playing-now {
       border-left: 3.5px solid #1ed760 !important;
     }
+    #searchResultsGrid .song-card.is-playing-now .mobile-row-play-btn,
     .song-card.is-playing-now .song-card-play-btn,
     .song-card.is-playing-now .mobile-row-play-btn,
     .backdrop-song-card.is-playing-now .backdrop-play-icon {
@@ -2223,8 +2224,10 @@
       const sameId = currentTrack.id && track.id && String(currentTrack.id) === String(track.id);
       const t1 = (currentTrack.title || currentTrack.song || '').toLowerCase().trim();
       const t2 = (track.title || track.song || '').toLowerCase().trim();
-      const sameTitle = t1 && t2 && t1 === t2;
-      if (!sameId && !sameTitle) return false;
+      const a1 = (currentTrack.artist || currentTrack.primary_artists || '').toLowerCase().trim();
+      const a2 = (track.artist || track.primary_artists || '').toLowerCase().trim();
+      const sameTitleAndArtist = t1 && t2 && t1 === t2 && a1 && a2 && (a1 === a2 || a1.includes(a2) || a2.includes(a1));
+      if (!sameId && !sameTitleAndArtist) return false;
       const playingNow = apkUsingYtPlayer ? apkYtIsPlaying : (audioEl && !audioEl.paused && !!audioEl.src);
       return playingNow;
     }
@@ -3111,12 +3114,17 @@
     function syncApkPlayingIndicators() {
       const activeId = currentTrack ? String(currentTrack.id || '') : '';
       const activeTitle = currentTrack ? (currentTrack.title || currentTrack.song || '').toLowerCase().trim() : '';
+      const activeArtist = currentTrack ? (currentTrack.artist || currentTrack.primary_artists || '').toLowerCase().trim() : '';
       const isPaused = apkUsingYtPlayer ? !apkYtIsPlaying : (audioEl ? audioEl.paused : true);
       document.querySelectorAll('.song-card, .backdrop-song-card').forEach(card => {
         const cid = card.getAttribute('data-track-id') || '';
         const cTitleEl = card.querySelector('.song-title-text, .backdrop-title');
+        const cArtistEl = card.querySelector('.song-artist-text, .backdrop-artist');
         const cTitle = cTitleEl ? cTitleEl.textContent.toLowerCase().trim() : '';
-        const isMatch = (activeId && cid && cid === activeId) || (activeTitle && cTitle && cTitle === activeTitle);
+        const cArtist = cArtistEl ? cArtistEl.textContent.toLowerCase().trim() : '';
+        const idMatch = Boolean(activeId && cid && cid === activeId);
+        const metaMatch = Boolean(!activeId && activeTitle && cTitle === activeTitle && activeArtist && cArtist === activeArtist);
+        const isMatch = idMatch || metaMatch;
         card.classList.toggle('is-playing-now', isMatch);
         const btn = card.querySelector('.song-card-play-btn');
         if (btn) {
