@@ -1363,10 +1363,17 @@
       animation-play-state: paused !important;
       height: 4px !important;
     }
+    @keyframes vibeCardPulse {
+      0%   { box-shadow: 0 0 10px rgba(30, 215, 96, 0.14); border-color: rgba(30, 215, 96, 0.55); }
+      50%  { box-shadow: 0 0 22px rgba(30, 215, 96, 0.32); border-color: rgba(30, 215, 96, 0.95); }
+      100% { box-shadow: 0 0 10px rgba(30, 215, 96, 0.14); border-color: rgba(30, 215, 96, 0.55); }
+    }
     .song-card.is-playing-now,
     .backdrop-song-card.is-playing-now {
-      border-color: rgba(30, 215, 96, 0.55) !important;
-      background: rgba(30, 215, 96, 0.08) !important;
+      border-color: #1ed760 !important;
+      background: linear-gradient(90deg, rgba(30, 215, 96, 0.16) 0%, rgba(30, 215, 96, 0.06) 55%, rgba(30, 215, 96, 0.14) 100%) !important;
+      animation: vibeCardPulse 1.8s ease-in-out infinite !important;
+      cursor: default !important;
     }
     .song-card.is-playing-now .song-title-text,
     .backdrop-song-card.is-playing-now .backdrop-title {
@@ -2192,17 +2199,27 @@
       playTrack(track);
     }
 
+    function isTrackCurrentlyPlaying(track) {
+      if (!currentTrack || !track) return false;
+      const sameId = currentTrack.id && track.id && String(currentTrack.id) === String(track.id);
+      const t1 = (currentTrack.title || currentTrack.song || '').toLowerCase().trim();
+      const t2 = (track.title || track.song || '').toLowerCase().trim();
+      const sameTitle = t1 && t2 && t1 === t2;
+      if (!sameId && !sameTitle) return false;
+      const playingNow = apkUsingYtPlayer ? apkYtIsPlaying : (audioEl && !audioEl.paused && !!audioEl.src);
+      return playingNow;
+    }
+
     function playSingleTrack(track) {
+      if (isTrackCurrentlyPlaying(track)) return false;
       playlistQueue = [track];
       currentQueueIndex = 0;
-      playTrack(track);
+      return playTrack(track);
     }
 
     function playTrack(track) {
-      // Skip only the same stream while it is already playing. Let paused tracks resume,
-      // and let a resolved suggestion replace the old audio source even when IDs match.
-      if (currentTrack && track && currentTrack.id && track.id && currentTrack.id === track.id && audioEl && !audioEl.paused && (!track.media_url || !audioEl.src || audioEl.src === track.media_url)) {
-        return;
+      if (isTrackCurrentlyPlaying(track)) {
+        return false;
       }
       currentTrack = track;
       setTimeout(syncApkPlayingIndicators, 20);
@@ -2598,6 +2615,7 @@
     function playCuratedTrack(idx) {
       if (activeCuratedPlaylist && activeCuratedPlaylist.tracks[idx]) {
         const track = activeCuratedPlaylist.tracks[idx];
+        if (isTrackCurrentlyPlaying(track)) return false;
         playlistQueue = activeCuratedPlaylist.tracks;
         currentQueueIndex = idx;
         playTrack(track);
@@ -3060,10 +3078,13 @@
 
     function syncApkPlayingIndicators() {
       const activeId = currentTrack ? String(currentTrack.id || '') : '';
+      const activeTitle = currentTrack ? (currentTrack.title || currentTrack.song || '').toLowerCase().trim() : '';
       const isPaused = apkUsingYtPlayer ? !apkYtIsPlaying : (audioEl ? audioEl.paused : true);
       document.querySelectorAll('.song-card, .backdrop-song-card').forEach(card => {
         const cid = card.getAttribute('data-track-id') || '';
-        const isMatch = activeId && cid && cid === activeId;
+        const cTitleEl = card.querySelector('.song-title-text, .backdrop-title');
+        const cTitle = cTitleEl ? cTitleEl.textContent.toLowerCase().trim() : '';
+        const isMatch = (activeId && cid && cid === activeId) || (activeTitle && cTitle && cTitle === activeTitle);
         card.classList.toggle('is-playing-now', isMatch);
         const btn = card.querySelector('.song-card-play-btn');
         if (btn) {
