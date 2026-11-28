@@ -821,7 +821,12 @@ def _score_track(track, query):
         score += 0.5
     try:
         popularity = max(0, int(track.get("play_count") or 0))
-        score += min(1.5, math.log10(popularity + 1) * 0.18)
+        if popularity > 0:
+            score += min(45.0, math.log10(popularity + 1) * 4.8)
+    except (TypeError, ValueError):
+        pass
+    try:
+        score += float(track.get("_itunes_boost", 0))
     except (TypeError, ValueError):
         pass
     try:
@@ -830,6 +835,32 @@ def _score_track(track, query):
         pass
     score += min(max(track.get("_consensus", 0) - 1, 0), 4) * 0.8
     return score
+
+def _fetch_itunes_popularity(query, limit=15):
+    """Fast public chart-popularity oracle (ordered by Apple/iTunes popularity)."""
+    try:
+        r = requests.get(
+            f"https://itunes.apple.com/search?term={requests.utils.quote(query)}&entity=song&limit={limit}",
+            timeout=3.0,
+        )
+        if r.status_code == 200:
+            items = r.json().get("results", [])
+            out = []
+            for idx, it in enumerate(items):
+                t = (it.get("trackName") or "").strip()
+                a = (it.get("artistName") or "").strip()
+                if t and a:
+                    out.append({
+                        "title": t,
+                        "artist": a,
+                        "boost": max(2.0, (limit - idx) * 1.4),
+                        "album": it.get("collectionName") or "",
+                        "image": (it.get("artworkUrl100") or "").replace("100x100bb", "500x500bb"),
+                    })
+            return out
+    except Exception:
+        pass
+    return []
 
 @app.route("/song/")
 def search():
@@ -888,6 +919,11 @@ def search():
             except Exception:
                 pass
 
+        try:
+            itunes_popular = f_itunes.result(timeout=3.2) or []
+        except Exception:
+            itunes_popular = []
+
         if f_jio_short:
             try:
                 jio_results = jio_results + (f_jio_short.result(timeout=4.0) or [])
@@ -942,6 +978,13 @@ def search():
                     existing["language"] = track["language"]
                 if not existing.get("videoId") and track.get("videoId"):
                     existing["videoId"] = track["videoId"]
+                try:
+                    ep = int(existing.get("play_count") or 0)
+                    np_ = int(track.get("play_count") or 0)
+                    if np_ > ep:
+                        existing["play_count"] = np_
+                except Exception:
+                    pass
                 return
 
         entry = dict(track)
@@ -962,10 +1005,11 @@ def search():
 
     # Clean internal scoring field before returning
     final_results = []
-    for t in merged[:24]:
+    for t in merged[:45]:
         t.pop("_consensus", None)
         t.pop("_provider_rank", None)
         t.pop("_provider_bonus", None)
+        t.pop("_itunes_boost", None)
         t.pop("source", None)
         final_results.append(t)
 

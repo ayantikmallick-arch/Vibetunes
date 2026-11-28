@@ -1067,7 +1067,7 @@
     }
 
     @media (min-width: 361px) and (max-width: 540px) {
-      .vibe-scroll-arena { padding: 12px 14px 135px !important; }
+      .vibe-scroll-arena { padding: 12px 14px 175px !important; }
       .top-backdrop-grid { gap: 8px !important; }
       .backdrop-song-card { height: 56px !important; }
       .discovery-grid { gap: 10px !important; }
@@ -2460,7 +2460,7 @@
       header.textContent = 'Songs';
 
       try {
-        const songs = await window.vibetunesApi.searchSongs(q, 16, { smart });
+        const songs = await window.vibetunesApi.searchSongs(q, 45, { smart });
         if (requestId !== searchRequestId) return;
         apkSearchHasFullResults = true;
         if (songs && songs.length > 0) {

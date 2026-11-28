@@ -133,6 +133,7 @@ class VibeTunesAPI {
         if (!merged[idx].album && track.album) merged[idx].album = track.album;
         if (!merged[idx].duration && track.duration) merged[idx].duration = track.duration;
         if (!merged[idx].language && track.language) merged[idx].language = track.language;
+        if ((track.play_count || 0) > (merged[idx].play_count || 0)) merged[idx].play_count = track.play_count;
         if ((!merged[idx].image || merged[idx].image.includes('fallback')) && track.image) merged[idx].image = track.image;
         return;
       }
@@ -146,8 +147,18 @@ class VibeTunesAPI {
     gaanaTracks.forEach(addTrack);
     mbTracks.forEach(t => { if (merged.length < limit) addTrack(t); });
 
-    // Sort playable tracks first while keeping relevance
-    merged.sort((a, b) => (b.media_url ? 1 : 0) - (a.media_url ? 1 : 0));
+    // Sort by popularity (play_count) + playable availability
+    const popScore = (t, idx) => {
+      const pc = Math.max(0, parseInt(t.play_count || 0));
+      const pop = pc > 0 ? Math.log10(pc + 1) * 5.0 : 0;
+      const playBonus = t.media_url ? 12.0 : 0;
+      const orderBonus = Math.max(0, 45 - idx) * 0.35;
+      return pop + playBonus + orderBonus;
+    };
+    merged = merged
+      .map((t, idx) => ({ t, s: popScore(t, idx) }))
+      .sort((a, b) => b.s - a.s)
+      .map(x => x.t);
 
     if (merged.length > 0) {
       CLIENT_SEARCH_CACHE.set(cacheKey, { createdAt: Date.now(), tracks: merged });
@@ -198,6 +209,7 @@ class VibeTunesAPI {
         album: item.album || '',
         language: item.language || '',
         duration: parseInt(item.duration || 0),
+        play_count: parseInt(item.play_count || 0),
         image: (item.image || '').replace('150x150', '500x500').replace('50x50', '500x500'),
         media_url: item.media_url || '',
         isHls: (item.media_url || '').includes('.m3u8')
@@ -469,6 +481,7 @@ class VibeTunesAPI {
       image: img500,
       media_url: item.media_url || item.encrypted_media_url || '',
       duration: dur,
+      play_count: parseInt(item.play_count || 0),
       isHls: false,
       source: 'jiosaavn'
     };

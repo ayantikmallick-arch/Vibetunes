@@ -25,6 +25,18 @@ def _upgrade_thumb(thumbnails):
     return url
 
 
+def _parse_views(v):
+    if not v:
+        return 0
+    s = str(v).strip().upper().replace(",", "")
+    m = re.match(r"([0-9.]+)\s*([KMB]?)", s)
+    if not m:
+        return 0
+    num = float(m.group(1))
+    suf = m.group(2)
+    mult = {"K": 1_000, "M": 1_000_000, "B": 1_000_000_000}.get(suf, 1)
+    return int(num * mult)
+
 def _parse_yt_items(raw):
     results = []
     seen_vids = set()
@@ -72,6 +84,7 @@ def _parse_yt_items(raw):
             "year": str(item.get("year") or ""),
             "language": "",
             "image": img,
+            "play_count": _parse_views(item.get("views")),
             "media_url": ""
         })
     return results
