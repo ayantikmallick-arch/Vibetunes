@@ -105,9 +105,10 @@ class VibeTunesAPI {
       new Promise(resolve => setTimeout(() => resolve([]), ms))
     ]);
 
-    const [uniRes, uniShortRes, jioRes, gaanaRes, mbRes] = await Promise.allSettled([
+    const [uniRes, uniShortRes, jioDirectRes, jioRes, gaanaRes, mbRes] = await Promise.allSettled([
       withTimeout(this._fetchUnifiedBackend(mapped, signal, smart), 4200),
       shortQ ? withTimeout(this._fetchUnifiedBackend(shortQ, signal, smart), 3800) : Promise.resolve([]),
+      withTimeout(this._fetchJioSaavnDirect(mapped, signal), 3500),
       withTimeout(this._fetchJioSaavn(mapped, signal), 3500),
       withTimeout(this._fetchGaana(mapped, signal), 3500),
       withTimeout(this._fetchMusicBrainz(mapped, signal), 3200)
@@ -117,7 +118,10 @@ class VibeTunesAPI {
       ...(uniRes.status === 'fulfilled' ? uniRes.value : []),
       ...(uniShortRes.status === 'fulfilled' ? uniShortRes.value : [])
     ];
-    const jioTracks = jioRes.status === 'fulfilled' ? jioRes.value : [];
+    const jioTracks = [
+      ...(jioDirectRes.status === 'fulfilled' ? jioDirectRes.value : []),
+      ...(jioRes.status === 'fulfilled' ? jioRes.value : [])
+    ];
     const gaanaTracks = gaanaRes.status === 'fulfilled' ? gaanaRes.value : [];
     const mbTracks = mbRes.status === 'fulfilled' ? mbRes.value : [];
 
@@ -182,11 +186,13 @@ class VibeTunesAPI {
       promise,
       new Promise(resolve => setTimeout(() => resolve([]), ms))
     ]);
-    const [jioRes, uniRes] = await Promise.allSettled([
+    const [jioDirectRes, jioRes, uniRes] = await Promise.allSettled([
+      withTimeout(this._fetchJioSaavnDirect(q, sig)),
       withTimeout(this._fetchJioSaavn(q, sig)),
       withTimeout(this._fetchUnifiedBackend(q, sig))
     ]);
     const pool = [
+      ...(jioDirectRes.status === 'fulfilled' ? jioDirectRes.value : []),
       ...(uniRes.status === 'fulfilled' ? uniRes.value : []),
       ...(jioRes.status === 'fulfilled' ? jioRes.value : [])
     ];
@@ -263,6 +269,55 @@ class VibeTunesAPI {
     const query = category === 'Trending Hits' ? 'Trending Songs' : category;
     const songs = await this._fetchUnifiedBackend(query, new AbortController().signal);
     return songs.length ? songs : this.searchSongs(query, 20);
+  }
+
+  _decryptJioUrl(encUrl) {
+    try {
+      if (!encUrl || typeof CryptoJS === 'undefined') return '';
+      const key = CryptoJS.enc.Utf8.parse('38346591');
+      const dec = CryptoJS.DES.decrypt(
+        { ciphertext: CryptoJS.enc.Base64.parse(encUrl) },
+        key,
+        { mode: CryptoJS.mode.ECB, padding: CryptoJS.pad.Pkcs7 }
+      );
+      let url = dec.toString(CryptoJS.enc.Utf8).trim();
+      if (!url) return '';
+      url = url.replace('_96.mp4', '_320.mp4').replace('_160.mp4', '_320.mp4');
+      if (url.startsWith('http://')) url = 'https://' + url.slice(7);
+      return url;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  async _fetchJioSaavnDirect(query, signal) {
+    try {
+      const sUrl = `https://www.jiosaavn.com/api.php?__call=search.getResults&_format=json&_marker=0&cc=in&includeMetaTags=1&q=${encodeURIComponent(query)}`;
+      const r = await fetch(sUrl, { signal });
+      if (!r.ok) return [];
+      const data = await r.json();
+      const raw = (data && Array.isArray(data.results)) ? data.results.slice(0, 8) : [];
+      if (raw.length === 0) return [];
+      const ids = raw.map(x => x.id).filter(Boolean).join(',');
+      if (!ids) return [];
+      const dUrl = `https://www.jiosaavn.com/api.php?__call=song.getDetails&cc=in&_marker=0%3F_marker%3D0&_format=json&pids=${ids}`;
+      const r2 = await fetch(dUrl, { signal });
+      if (!r2.ok) return [];
+      const d2 = await r2.json();
+      const out = [];
+      for (const item of raw) {
+        const det = (d2 && d2[item.id]) || item;
+        if (isPodcastOrNonMusic(det)) continue;
+        const enc = det.encrypted_media_url || '';
+        const mediaUrl = this._decryptJioUrl(enc);
+        if (!mediaUrl) continue;
+        const formatted = this._formatJioSaavnSong({ ...det, media_url: mediaUrl });
+        if (formatted) out.push(formatted);
+      }
+      return out;
+    } catch (e) {
+      return [];
+    }
   }
 
   async _fetchJioSaavn(query, signal) {

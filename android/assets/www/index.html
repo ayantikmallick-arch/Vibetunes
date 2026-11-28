@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
   <script src="./vibetunes_api.js"></script>
 
   <style>
@@ -1379,15 +1380,33 @@
     .backdrop-song-card.is-playing-now .backdrop-title {
       color: #1ed760 !important;
     }
+    .song-card.is-playing-now {
+      border-left: 3.5px solid #1ed760 !important;
+    }
     .song-card.is-playing-now .song-card-play-btn,
     .song-card.is-playing-now .mobile-row-play-btn,
     .backdrop-song-card.is-playing-now .backdrop-play-icon {
       pointer-events: none !important;
       cursor: default !important;
-      background: rgba(30, 215, 96, 0.14) !important;
-      border: 1.5px solid #1ed760 !important;
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      width: auto !important;
+      height: auto !important;
+      padding: 0 4px !important;
+      box-shadow: none !important;
       color: #1ed760 !important;
     }
+    .vibe-eq-bars {
+      height: 18px !important;
+      gap: 3px !important;
+    }
+    .vibe-eq-bars span {
+      width: 3px !important;
+      background: linear-gradient(180deg, #4ade80 0%, #1ed760 100%) !important;
+      box-shadow: 0 0 6px rgba(30, 215, 96, 0.55) !important;
+    }
+    .vibe-eq-bars span:nth-child(5) { animation-delay: 0.3s; animation-duration: 0.7s; }
     .apk-np-controls {
       padding: 14px 20px;
       border-bottom: 1px solid rgba(255,255,255,0.08);
@@ -2221,6 +2240,17 @@
       if (isTrackCurrentlyPlaying(track)) {
         return false;
       }
+      // Switch immediately: stop any currently playing audio/video first
+      try {
+        if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+      } catch (e) {}
+      try {
+        audioEl.pause();
+        audioEl.removeAttribute('src');
+        audioEl.load();
+      } catch (e) {}
+      stopApkYtPlayer();
+
       currentTrack = track;
       setTimeout(syncApkPlayingIndicators, 20);
       loadApkLyrics(track);
@@ -3091,14 +3121,14 @@
         const btn = card.querySelector('.song-card-play-btn');
         if (btn) {
           btn.innerHTML = isMatch
-            ? `<div class="vibe-eq-bars ${isPaused ? 'paused' : ''}"><span></span><span></span><span></span><span></span></div>`
+            ? `<div class="vibe-eq-bars ${isPaused ? 'paused' : ''}"><span></span><span></span><span></span><span></span><span></span></div>`
             : '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>';
           btn.disabled = isMatch;
         }
         const rowBtn = card.querySelector('.mobile-row-play-btn');
         if (rowBtn) {
           rowBtn.innerHTML = isMatch
-            ? `<div class="vibe-eq-bars ${isPaused ? 'paused' : ''}"><span></span><span></span><span></span><span></span></div>`
+            ? `<div class="vibe-eq-bars ${isPaused ? 'paused' : ''}"><span></span><span></span><span></span><span></span><span></span></div>`
             : '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>';
           rowBtn.disabled = isMatch;
         }
