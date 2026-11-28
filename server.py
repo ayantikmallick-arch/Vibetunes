@@ -31,6 +31,7 @@ import ytmusic_client
 # In-memory high-speed cache
 SEARCH_CACHE = {}
 SUGGESTION_CACHE = {}
+PROVIDER_SEARCH_PRIORITY = {"yt": 20.0, "jio": 4.0, "gaana": 3.0, "mb": 1.0}
 FEED_CACHE = {}
 LYRICS_CACHE = {}
 CACHE_TTL = 300  # 5 minutes in-memory cache
@@ -675,9 +676,8 @@ def search_suggestions():
             except Exception:
                 continue
 
-    priority = {"yt": 10.0, "jio": 4.0, "gaana": 3.0, "mb": 1.0}
     for candidate in candidates:
-        candidate["_provider_bonus"] = priority.get(candidate.get("_provider"), 0) + max(
+        candidate["_provider_bonus"] = PROVIDER_SEARCH_PRIORITY.get(candidate.get("_provider"), 0) + max(
             0, 2.0 - candidate.get("_provider_rank", 99) * 0.25
         )
     candidates.sort(key=lambda row: _score_track(row, query), reverse=True)
@@ -895,7 +895,7 @@ def search():
                     pass
 
     merged = []
-    provider_priority = {"yt": 10.0, "jio": 4.0, "gaana": 3.0, "mb": 1.0}
+    provider_priority = PROVIDER_SEARCH_PRIORITY
 
     def merge_candidate(track, provider_name, provider_rank):
         if is_podcast_or_spoken(track):
