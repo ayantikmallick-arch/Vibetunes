@@ -21,7 +21,11 @@ const NON_MUSIC_KEYWORDS = [
   'english shadowing', 'study with me', 'ambient noise',
   'affirmation', 'guided sleep', 'asmr', 'frequency 432',
   'b1', 'b2', 'c1', 'intermediate english', 'flute redone',
-  'summer session', 'yoga music', 'relaxation ambient'
+  'summer session', 'yoga music', 'relaxation ambient',
+  'karaoke', 'originally performed by', 'originally perfomed by',
+  'instrumental version', 'piano instrumental', 'marimba instrumental',
+  'zzang karaoke', 'cover songs collective', 'rock a bye',
+  'lullaby', 'music box', 'ringtone', 'backing track', 'minus one'
 ];
 
 // Query mapping to prevent searching literal UI category labels
@@ -178,17 +182,29 @@ class VibeTunesAPI {
       promise,
       new Promise(resolve => setTimeout(() => resolve([]), ms))
     ]);
-    const [jioRes, gaanaRes, uniRes] = await Promise.allSettled([
+    const [jioRes, uniRes] = await Promise.allSettled([
       withTimeout(this._fetchJioSaavn(q, sig)),
-      withTimeout(this._fetchGaana(q, sig)),
       withTimeout(this._fetchUnifiedBackend(q, sig))
     ]);
     const pool = [
-      ...(jioRes.status === 'fulfilled' ? jioRes.value : []),
-      ...(gaanaRes.status === 'fulfilled' ? gaanaRes.value : []),
-      ...(uniRes.status === 'fulfilled' ? uniRes.value : [])
+      ...(uniRes.status === 'fulfilled' ? uniRes.value : []),
+      ...(jioRes.status === 'fulfilled' ? jioRes.value : [])
     ];
-    const match = pool.find(t => t && t.media_url);
+
+    const targetTitle = this._normalizeTitle(title);
+    const artistTokens = (artist.toLowerCase().match(/[a-z0-9]{2,}/g) || []).filter(w => w !== 'artist' && w !== 'feat');
+
+    const match = pool.find(t => {
+      if (!t || !t.media_url || isPodcastOrNonMusic(t)) return false;
+      const candTitle = this._normalizeTitle(t.title || t.song || '');
+      if (!candTitle || (targetTitle && candTitle !== targetTitle && !candTitle.includes(targetTitle) && !targetTitle.includes(candTitle))) {
+        return false;
+      }
+      if (artistTokens.length === 0) return true;
+      const candArtist = (t.artist || t.primary_artists || '').toLowerCase();
+      return artistTokens.some(tok => candArtist.includes(tok));
+    });
+
     return match ? match.media_url : '';
   }
 

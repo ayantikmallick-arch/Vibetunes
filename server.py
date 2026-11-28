@@ -724,7 +724,11 @@ NON_MUSIC_KEYWORDS = [
     'meditation', 'spoken', 'lecture', 'satsang', 'katha',
     'motivation', 'church of nebula', 'spacewoman', 'hypnosis',
     'sound effect', 'white noise', 'sleep sound', 'binaural',
-    'english shadowing', 'study with me', 'ambient noise'
+    'english shadowing', 'study with me', 'ambient noise',
+    'karaoke', 'originally performed by', 'originally perfomed by',
+    'instrumental version', 'piano instrumental', 'marimba instrumental',
+    'zzang karaoke', 'cover songs collective', 'rock a bye',
+    'lullaby', 'music box', 'ringtone', 'backing track', 'minus one'
 ]
 
 def is_podcast_or_spoken(item):
