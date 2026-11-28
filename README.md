@@ -14,7 +14,7 @@ A modern, high-performance music streaming web application and companion Android
 
 * **Live Web App:** [https://vibetunes-six.vercel.app/](https://vibetunes-six.vercel.app/)
 * **Web Music Player:** [https://vibetunes-six.vercel.app/app](https://vibetunes-six.vercel.app/app)
-* **Direct Android APK Download (Latest v1.0.3):** [Download `vibetunes-v1.0.3.apk`](https://github.com/ayantikmallick-arch/Vibetunes/releases/download/v1.0.3/vibetunes-v1.0.3.apk)
+* **Direct Android APK Download (Latest v1.1.0):** [Download `vibetunes.apk`](https://github.com/ayantikmallick-arch/Vibetunes/releases/download/v1.1.0-android/vibetunes.apk)
 * **GitHub Releases:** [View All Releases](https://github.com/ayantikmallick-arch/Vibetunes/releases)
 
 ---
