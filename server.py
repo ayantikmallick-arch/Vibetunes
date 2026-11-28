@@ -5,6 +5,8 @@ import json
 import html
 import random
 import time
+import math
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from flask import Flask, request, jsonify, render_template
@@ -678,8 +680,15 @@ def is_podcast_or_spoken(item):
         pass
     return False
 
+def _normalize_search_text(value):
+    """Normalize titles and artists for language-aware relevance matching."""
+    text = unicodedata.normalize("NFKD", str(value or ""))
+    text = "".join(char for char in text if not unicodedata.combining(char))
+    return " ".join(re.findall(r"[^\W_]+", text.casefold(), flags=re.UNICODE))
+
+
 def _norm_tokens(s):
-    return set(re.findall(r"[a-z0-9]+", (s or "").lower()))
+    return set(_normalize_search_text(s).split())
 
 def _tracks_conflict_or_match(a, b):
     t1 = clean_track_name(a.get("song") or a.get("title") or "").lower()
@@ -693,22 +702,56 @@ def _tracks_conflict_or_match(a, b):
     # Match if any artist token overlaps
     return len(a1 & a2) > 0
 
-def _score_track(track, query_tokens):
+def _score_track(track, query):
+    """Rank by query relevance first; availability and metadata break ties."""
     score = 0.0
-    title = (track.get("song") or track.get("title") or "").lower()
-    artist = (track.get("primary_artists") or track.get("singers") or "").lower()
-    t_tokens = _norm_tokens(title)
-    a_tokens = _norm_tokens(artist)
+    query_text = _normalize_search_text(query)
+    query_tokens = set(query_text.split())
+    title_text = _normalize_search_text(track.get("song") or track.get("title") or "")
+    artist_text = _normalize_search_text(
+        track.get("primary_artists") or track.get("singers") or track.get("artist") or ""
+    )
+    title_tokens = set(title_text.split())
+    artist_tokens = set(artist_text.split())
+
+    if query_text and title_text:
+        if title_text == query_text:
+            score += 50.0
+        elif title_text.startswith(query_text + " "):
+            score += 36.0
+        elif f" {query_text} " in f" {title_text} ":
+            score += 26.0
+
+    if query_text and artist_text:
+        if artist_text == query_text:
+            score += 42.0
+        elif f" {query_text} " in f" {artist_text} ":
+            score += 34.0
+
     if query_tokens:
-        overlap = len(query_tokens & (t_tokens | a_tokens))
-        score += (overlap / max(len(query_tokens), 1)) * 10.0
-        if query_tokens.issubset(t_tokens):
-            score += 4.0
+        title_coverage = len(query_tokens & title_tokens) / len(query_tokens)
+        artist_coverage = len(query_tokens & artist_tokens) / len(query_tokens)
+        combined_coverage = len(query_tokens & (title_tokens | artist_tokens)) / len(query_tokens)
+        score += title_coverage * 18.0
+        score += artist_coverage * 14.0
+        if combined_coverage == 1.0 and len(query_tokens) > 1:
+            score += 12.0
+
     if track.get("media_url"):
-        score += 5.0
-    if track.get("image") and "fallback" not in track["image"]:
         score += 1.5
-    score += track.get("_consensus", 0) * 2.5
+    if track.get("image") and "fallback" not in track["image"]:
+        score += 0.5
+    try:
+        popularity = max(0, int(track.get("play_count") or 0))
+        score += min(3.0, math.log10(popularity + 1) * 0.35)
+    except (TypeError, ValueError):
+        pass
+    try:
+        provider_rank = max(0, int(track.get("_provider_rank", 99)))
+        score += max(0.0, 6.0 - provider_rank * 0.5)
+    except (TypeError, ValueError):
+        pass
+    score += min(max(track.get("_consensus", 0) - 1, 0), 4) * 0.8
     return score
 
 @app.route("/song/")
@@ -775,7 +818,7 @@ def search():
 
     merged = []
 
-    def merge_candidate(track):
+    def merge_candidate(track, provider_rank):
         if is_podcast_or_spoken(track):
             return
         title = (track.get("song") or track.get("title") or "").strip()
@@ -786,6 +829,7 @@ def search():
         for existing in merged:
             if _tracks_conflict_or_match(existing, track):
                 existing["_consensus"] = existing.get("_consensus", 1) + 1
+                existing["_provider_rank"] = min(existing.get("_provider_rank", provider_rank), provider_rank)
                 # Prefer direct playable media_url
                 if not existing.get("media_url") and track.get("media_url"):
                     existing["media_url"] = track["media_url"]
@@ -806,20 +850,21 @@ def search():
 
         entry = dict(track)
         entry["_consensus"] = 1
+        entry["_provider_rank"] = provider_rank
         entry.pop("source", None)
         merged.append(entry)
 
     for src_list in (jio_results, gaana_results, yt_results, mb_results):
-        for item in src_list:
-            merge_candidate(item)
+        for provider_rank, item in enumerate(src_list):
+            merge_candidate(item, provider_rank)
 
-    q_tokens = _norm_tokens(query)
-    merged.sort(key=lambda t: _score_track(t, q_tokens), reverse=True)
+    merged.sort(key=lambda t: _score_track(t, query), reverse=True)
 
     # Clean internal scoring field before returning
     final_results = []
     for t in merged[:24]:
         t.pop("_consensus", None)
+        t.pop("_provider_rank", None)
         t.pop("source", None)
         final_results.append(t)
 
