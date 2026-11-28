@@ -52,7 +52,7 @@ public class MainActivity extends Activity {
         FrameLayout rootLayout = new FrameLayout(this);
         rootLayout.setBackgroundColor(Color.parseColor("#090A0D"));
 
-        mWebView = new WebView(this);
+        mWebView = new BackgroundWebView(this);
         mWebView.setBackgroundColor(Color.parseColor("#090A0D"));
         mWebView.setOverScrollMode(View.OVER_SCROLL_NEVER);
 
@@ -266,6 +266,23 @@ class MainBackCallback implements ValueCallback<String> {
             webView.goBack();
         } else {
             activity.handleExitConfirmation();
+        }
+    }
+}
+
+class BackgroundWebView extends WebView {
+    public BackgroundWebView(Context context) {
+        super(context);
+    }
+
+    @Override
+    protected void onWindowVisibilityChanged(int visibility) {
+        if (visibility != View.GONE && visibility != View.INVISIBLE) {
+            super.onWindowVisibilityChanged(visibility);
+        } else if (MainActivity.isBackgroundPlayAllowed(getContext())) {
+            super.onWindowVisibilityChanged(View.VISIBLE);
+        } else {
+            super.onWindowVisibilityChanged(visibility);
         }
     }
 }
