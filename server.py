@@ -27,6 +27,7 @@ import jiosaavn
 from gaanapy import gaana_client
 from musicbrainz import musicbrainz_client
 import ytmusic_client
+import vibe_engine
 
 # In-memory high-speed cache
 SEARCH_CACHE = {}
@@ -257,51 +258,39 @@ def app_player():
 @app.route("/api/recommendations/vibe")
 def recommendations_vibe():
     """
-    Generates songs matching the exact vibe of the current track.
-    Combines AI analysis with audio feature algorithms and resolves on JioSaavn.
+    Spotify-grade song matching engine combining Gemini AI, Embeat-style radio
+    co-occurrence, SongSense weighted cosine similarity, and MoodTune vectors.
     """
     title = request.args.get("title", "").strip()
     artist = request.args.get("artist", "").strip()
     mood = request.args.get("mood", "").strip()[:80]
+    video_id = request.args.get("videoId", "").strip()
+    exclude_raw = request.args.get("exclude", "").strip()
+    exclude_titles = {x.strip() for x in exclude_raw.split(",") if x.strip()} if exclude_raw else set()
 
     if not title:
         return jsonify({"status": False, "error": "Song title is required"}), 400
 
-    gemini_data = get_gemini_vibe(title, artist, mood)
-    vibe_text = gemini_data.get("vibe", "Harmonic, melodious groove")
-    candidates = gemini_data.get("songs", [])
+    weights = dict(vibe_engine.DEFAULT_WEIGHTS)
+    for k, param in (("energy", "w_energy"), ("happiness", "w_happiness"), ("rhythm", "w_rhythm"), ("acousticness", "w_acousticness")):
+        val = request.args.get(param)
+        if val is not None:
+            try:
+                weights[k] = max(0.0, min(3.0, float(val)))
+            except ValueError:
+                pass
 
-    recco_candidates = get_reccobeats_recommendations(title)
-    if recco_candidates:
-        candidates.extend(recco_candidates)
-
-    if not candidates:
-        first_artist = artist.split(",")[0].strip() if artist else "Arijit Singh"
-        candidates = [
-            {"title": f"{first_artist} Hits", "artist": first_artist},
-            {"title": "Soulful Acoustic", "artist": "Various"}
-        ]
-
-    playable_recommendations = []
-    seen_ids = set()
-
-    for item in candidates[:6]:
-        query = f"{item.get('title', '')} {item.get('artist', '')}".strip()
-        try:
-            results = jiosaavn.search_for_song(query, False, True)
-            if results and len(results) > 0:
-                top = results[0]
-                if top.get("id") not in seen_ids and top.get("media_url"):
-                    seen_ids.add(top.get("id"))
-                    playable_recommendations.append(top)
-        except Exception:
-            continue
-
-    return jsonify({
-        "status": True,
-        "vibe": vibe_text,
-        "recommendations": playable_recommendations
-    })
+    result = vibe_engine.recommend_next_tracks(
+        title=title,
+        artist=artist,
+        mood=mood,
+        video_id=video_id,
+        exclude_titles=exclude_titles,
+        weights=weights,
+        gemini_api_key=GEMINI_API_KEY,
+        clean_fn=clean_track_name,
+    )
+    return jsonify(result)
 
 
 @app.route("/api/playlists/curated")

@@ -128,3 +128,62 @@ def get_suggestions(query, limit=6):
         return [s for s in suggs if isinstance(s, str)][:limit]
     except Exception:
         return []
+
+
+
+def get_up_next_recommendations(title, artist="", video_id="", limit=12):
+    """
+    Playlist/radio co-occurrence recommendations (Embeat-style Up-Next graph).
+    Resolves videoId if omitted, then fetches watch-playlist tracks.
+    """
+    try:
+        yt = get_ytmusic()
+        vid = (video_id or "").strip()
+        if not vid:
+            q = f"{title} {artist}".strip()
+            if not q:
+                return []
+            found = search_songs(q, limit=3)
+            if not found:
+                return []
+            vid = found[0].get("videoId", "")
+        if not vid:
+            return []
+
+        wp = yt.get_watch_playlist(videoId=vid, limit=limit + 3) or {}
+        tracks = wp.get("tracks") or []
+        results = []
+        for t in tracks:
+            t_vid = (t.get("videoId") or "").strip()
+            t_title = (t.get("title") or "").strip()
+            if not t_vid or not t_title or t_vid == vid:
+                continue
+            artists_list = t.get("artists") or []
+            t_artist = ", ".join(
+                a.get("name", "").strip() for a in artists_list if isinstance(a, dict) and a.get("name")
+            )
+            thumb = _upgrade_thumb(t.get("thumbnail") or t.get("thumbnails") or [])
+            dur_str = str(t.get("length") or "")
+            dur_sec = 0
+            if ":" in dur_str:
+                try:
+                    parts = [int(p) for p in dur_str.split(":")]
+                    if len(parts) == 2:
+                        dur_sec = parts[0] * 60 + parts[1]
+                    elif len(parts) == 3:
+                        dur_sec = parts[0] * 3600 + parts[1] * 60 + parts[2]
+                except Exception:
+                    dur_sec = 0
+            results.append({
+                "title": t_title,
+                "artist": t_artist,
+                "videoId": t_vid,
+                "image": thumb,
+                "duration": str(dur_sec) if dur_sec else "",
+                "source": "embeat_radio",
+            })
+            if len(results) >= limit:
+                break
+        return results
+    except Exception:
+        return []

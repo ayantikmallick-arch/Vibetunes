@@ -1848,8 +1848,10 @@
         </svg>
       </div>
       <div class="update-title">New Update Available</div>
-      <div class="update-version-label" id="updateVersionLabel">v1.1.1</div>
+
+      <div class="update-version-label" id="updateVersionLabel">v1.0.2</div>
       <div class="update-desc">A new version of VibeTunes is available. It is recommended to stay up to date for the best experience.</div>
+      <div id="updateReleaseNotes" style="display:none;text-align:left;font-size:12.5px;line-height:1.45;color:rgba(255,255,255,0.78);background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px 12px;margin-bottom:16px;max-height:140px;overflow-y:auto;white-space:pre-line;"></div>
       <div class="update-actions">
         <button type="button" class="btn-update-later" onclick="dismissApkUpdate()">Later</button>
         <button type="button" class="btn-update-now" onclick="installApkUpdate()">Update Now</button>
@@ -2107,7 +2109,53 @@
         updatePlayPauseIcons();
       });
 
+      let stallWatchdogTimer = null;
+      function scheduleStallRecovery() {
+        clearTimeout(stallWatchdogTimer);
+        if (!currentTrack || apkUsingYtPlayer || audioEl.paused) return;
+        const frozenAt = audioEl.currentTime || 0;
+        const stalledTrack = currentTrack;
+        stallWatchdogTimer = setTimeout(() => {
+          if (currentTrack !== stalledTrack || apkUsingYtPlayer || audioEl.paused) return;
+          if (Math.abs((audioEl.currentTime || 0) - frozenAt) < 0.15) {
+            if (hlsInstance) {
+              try { hlsInstance.startLoad(); } catch (e) {}
+            }
+            if (audioEl.readyState >= 2) {
+              audioEl.play().catch(() => {});
+            } else if (!stalledTrack._retriedStall && window.vibetunesApi && window.vibetunesApi.resolvePlayableStream) {
+              stalledTrack._retriedStall = true;
+              stalledTrack._resumeAt = frozenAt;
+              window.vibetunesApi.resolvePlayableStream(stalledTrack).then(newUrl => {
+                if (currentTrack === stalledTrack && newUrl) {
+                  stalledTrack.media_url = newUrl;
+                  stalledTrack.isHls = newUrl.includes('.m3u8');
+                  playTrack(stalledTrack);
+                }
+              }).catch(() => {});
+            }
+          }
+        }, 4500);
+      }
+
+      audioEl.addEventListener('stalled', scheduleStallRecovery);
+      audioEl.addEventListener('waiting', scheduleStallRecovery);
+      audioEl.addEventListener('playing', () => {
+        clearTimeout(stallWatchdogTimer);
+        syncApkMediaNotification();
+      });
+
+      audioEl.addEventListener('loadedmetadata', () => {
+        if (currentTrack && currentTrack._resumeAt && currentTrack._resumeAt > 2 && audioEl.duration > currentTrack._resumeAt + 1) {
+          try { audioEl.currentTime = currentTrack._resumeAt; } catch (e) {}
+          currentTrack._resumeAt = 0;
+        }
+      });
+
       audioEl.addEventListener('error', () => {
+        if (currentTrack) {
+          currentTrack._resumeAt = audioEl.currentTime || currentTrack._resumeAt || 0;
+        }
         if (currentTrack && !currentTrack._retriedStream && window.vibetunesApi && window.vibetunesApi.resolvePlayableStream) {
           currentTrack._retriedStream = true;
           const failedTrack = currentTrack;
@@ -2419,6 +2467,11 @@
           });
           hlsInstance.on(Hls.Events.ERROR, (ev, data) => {
             if (data && data.fatal) {
+              if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+                try { hlsInstance.startLoad(); return; } catch (e) {}
+              } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                try { hlsInstance.recoverMediaError(); return; } catch (e) {}
+              }
               try { hlsInstance.destroy(); } catch (e) {}
               hlsInstance = null;
               audioEl.src = url;
@@ -3337,7 +3390,7 @@
     // ========================================================
     // IN-APP GITHUB AUTO-UPDATE CHECKER
     // ========================================================
-    const APK_BUILD_TS = 1795892204;
+    const APK_BUILD_TS = 1795892971;
     let pendingApkDownloadUrl = 'https://github.com/ayantikmallick-arch/Vibetunes/releases/latest';
 
     async function checkGithubAppUpdate() {
@@ -3363,6 +3416,11 @@
           pendingApkDownloadUrl = apkAsset.browser_download_url || rel.html_url;
           const lbl = document.getElementById('updateVersionLabel');
           if (lbl) lbl.textContent = tag || 'Latest Release';
+          const notesEl = document.getElementById('updateReleaseNotes');
+          if (notesEl) {
+            const bodyText = (rel.body || '').trim();
+            if (bodyText) { notesEl.textContent = bodyText; notesEl.style.display = 'block'; } else { notesEl.style.display = 'none'; }
+          }
           document.getElementById('updateModal').classList.add('open');
         }
       } catch (e) {}

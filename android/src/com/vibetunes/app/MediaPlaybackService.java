@@ -10,11 +10,17 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
+import android.net.wifi.WifiManager;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.PowerManager;
 
 import java.io.InputStream;
@@ -36,6 +42,11 @@ public class MediaPlaybackService extends Service {
 
     private MediaSession mediaSession;
     private PowerManager.WakeLock wakeLock;
+    private WifiManager.WifiLock wifiLock;
+    private AudioManager audioManager;
+    private AudioFocusRequest audioFocusRequest;
+    private NotificationManager notificationManager;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService artExecutor = Executors.newSingleThreadExecutor();
 
     private String currentTitle = "VibeTunes";
@@ -47,9 +58,20 @@ public class MediaPlaybackService extends Service {
     private long currentDurationMs = 0;
     private long currentPositionMs = 0;
 
+    private final AudioManager.OnAudioFocusChangeListener audioFocusListener = focusChange -> {
+        if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
+            if (currentIsPlaying) {
+                MainActivity.dispatchMediaAction("togglePlayPause");
+            }
+        }
+        // Keep playing through brief transient ducking / notifications so songs don't cut out
+    };
+
     @Override
     public void onCreate() {
         super.onCreate();
+        notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         createNotificationChannel();
 
         mediaSession = new MediaSession(this, "VibeTunesMediaSession");
@@ -89,6 +111,13 @@ public class MediaPlaybackService extends Service {
         if (pm != null) {
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "VibeTunes::MediaServiceWakeLock");
         }
+        WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+        if (wm != null) {
+            int lockMode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                    ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                    : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
+            wifiLock = wm.createWifiLock(lockMode, "VibeTunes::MediaWifiLock");
+        }
     }
 
     @Override
@@ -98,7 +127,7 @@ public class MediaPlaybackService extends Service {
         }
         String action = intent.getAction();
         if (ACTION_STOP.equals(action)) {
-            releaseWakeLock();
+            releaseLocksAndFocus();
             stopForeground(true);
             stopSelf();
             return START_NOT_STICKY;
@@ -122,24 +151,42 @@ public class MediaPlaybackService extends Service {
         long dur = intent.getLongExtra("durationMs", 0);
         long pos = intent.getLongExtra("positionMs", 0);
 
-        if (t != null && !t.isEmpty()) currentTitle = t;
-        if (a != null && !a.isEmpty()) currentArtist = a;
+        boolean trackChanged = false;
+        if (t != null && !t.isEmpty() && !t.equals(currentTitle)) {
+            currentTitle = t;
+            trackChanged = true;
+        } else if (t != null && !t.isEmpty()) {
+            currentTitle = t;
+        }
+        if (a != null && !a.isEmpty() && !a.equals(currentArtist)) {
+            currentArtist = a;
+            trackChanged = true;
+        } else if (a != null && !a.isEmpty()) {
+            currentArtist = a;
+        }
         if (al != null) currentAlbum = al;
         currentIsPlaying = playing;
         if (dur > 0) currentDurationMs = dur;
         if (pos >= 0) currentPositionMs = pos;
 
+        String cleanImg = img != null ? img.trim() : "";
+        boolean imageChanged = !cleanImg.isEmpty() && !cleanImg.equals(currentImageUrl);
+        if (imageChanged || (trackChanged && cleanImg.isEmpty())) {
+            // Clear stale artwork immediately so the old song's image never sticks
+            currentArtBitmap = null;
+            currentImageUrl = cleanImg;
+        }
+
         if (currentIsPlaying) {
-            acquireWakeLock();
+            acquireLocksAndFocus();
         } else {
-            releaseWakeLock();
+            releaseLocksOnly();
         }
 
         updateSessionAndNotification();
 
-        if (img != null && !img.isEmpty() && !img.equals(currentImageUrl) && img.startsWith("http")) {
-            currentImageUrl = img;
-            fetchAlbumArtAsync(img);
+        if (imageChanged && cleanImg.startsWith("http")) {
+            fetchAlbumArtAsync(cleanImg);
         }
 
         return START_STICKY;
@@ -147,24 +194,60 @@ public class MediaPlaybackService extends Service {
 
     private void fetchAlbumArtAsync(final String urlStr) {
         artExecutor.execute(() -> {
+            HttpURLConnection conn = null;
             try {
-                URL url = new URL(urlStr);
-                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                conn.setConnectTimeout(6000);
-                conn.setReadTimeout(6000);
-                conn.setDoInput(true);
-                conn.connect();
-                try (InputStream is = conn.getInputStream()) {
-                    Bitmap bmp = BitmapFactory.decodeStream(is);
-                    if (bmp != null && urlStr.equals(currentImageUrl)) {
-                        currentArtBitmap = bmp;
-                        updateSessionAndNotification();
+                String targetUrl = urlStr;
+                for (int hop = 0; hop < 4; hop++) {
+                    URL url = new URL(targetUrl);
+                    conn = (HttpURLConnection) url.openConnection();
+                    conn.setInstanceFollowRedirects(true);
+                    conn.setConnectTimeout(7000);
+                    conn.setReadTimeout(7000);
+                    conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36");
+                    conn.setDoInput(true);
+                    conn.connect();
+                    int code = conn.getResponseCode();
+                    if (code >= 300 && code < 400) {
+                        String loc = conn.getHeaderField("Location");
+                        conn.disconnect();
+                        if (loc == null || loc.isEmpty()) break;
+                        targetUrl = new URL(url, loc).toString();
+                        continue;
+                    }
+                    break;
+                }
+                if (conn != null) {
+                    try (InputStream is = conn.getInputStream()) {
+                        Bitmap raw = BitmapFactory.decodeStream(is);
+                        if (raw != null && urlStr.equals(currentImageUrl)) {
+                            Bitmap scaled = scaleBitmapIfNeeded(raw, 512);
+                            if (scaled != raw) {
+                                raw.recycle();
+                            }
+                            mainHandler.post(() -> {
+                                if (urlStr.equals(currentImageUrl)) {
+                                    currentArtBitmap = scaled;
+                                    updateSessionAndNotification();
+                                }
+                            });
+                        }
                     }
                 }
-                conn.disconnect();
             } catch (Exception ignored) {
+            } finally {
+                if (conn != null) {
+                    try { conn.disconnect(); } catch (Exception ignored) {}
+                }
             }
         });
+    }
+
+    private Bitmap scaleBitmapIfNeeded(Bitmap src, int maxDim) {
+        int w = src.getWidth();
+        int h = src.getHeight();
+        if (w <= maxDim && h <= maxDim) return src;
+        float ratio = Math.min((float) maxDim / w, (float) maxDim / h);
+        return Bitmap.createScaledBitmap(src, Math.max(1, Math.round(w * ratio)), Math.max(1, Math.round(h * ratio)), true);
     }
 
     private void updateSessionAndNotification() {
@@ -173,8 +256,10 @@ public class MediaPlaybackService extends Service {
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, currentArtist)
                 .putString(MediaMetadata.METADATA_KEY_ALBUM, currentAlbum)
                 .putLong(MediaMetadata.METADATA_KEY_DURATION, currentDurationMs);
-        if (currentArtBitmap != null) {
+        if (currentArtBitmap != null && !currentArtBitmap.isRecycled()) {
             metaBuilder.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, currentArtBitmap);
+            metaBuilder.putBitmap(MediaMetadata.METADATA_KEY_ART, currentArtBitmap);
+            metaBuilder.putBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON, currentArtBitmap);
         }
         mediaSession.setMetadata(metaBuilder.build());
 
@@ -196,6 +281,9 @@ public class MediaPlaybackService extends Service {
             startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
         } else {
             startForeground(NOTIFICATION_ID, notification);
+        }
+        if (notificationManager != null) {
+            notificationManager.notify(NOTIFICATION_ID, notification);
         }
     }
 
@@ -236,7 +324,7 @@ public class MediaPlaybackService extends Service {
                         .setMediaSession(mediaSession.getSessionToken())
                         .setShowActionsInCompactView(0, 1, 2));
 
-        if (currentArtBitmap != null) {
+        if (currentArtBitmap != null && !currentArtBitmap.isRecycled()) {
             builder.setLargeIcon(currentArtBitmap);
         }
 
@@ -255,7 +343,7 @@ public class MediaPlaybackService extends Service {
     }
 
     private void createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && notificationManager != null) {
             NotificationChannel channel = new NotificationChannel(
                     CHANNEL_ID,
                     "VibeTunes Media Playback",
@@ -264,34 +352,64 @@ public class MediaPlaybackService extends Service {
             channel.setDescription("Persistent playback controls on notification bar and lock screen");
             channel.setShowBadge(false);
             channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-            NotificationManager nm = getSystemService(NotificationManager.class);
-            if (nm != null) {
-                nm.createNotificationChannel(channel);
-            }
+            notificationManager.createNotificationChannel(channel);
         }
     }
 
-    private void acquireWakeLock() {
+    private void acquireLocksAndFocus() {
         if (wakeLock != null && !wakeLock.isHeld()) {
+            try { wakeLock.acquire(4 * 60 * 60 * 1000L); } catch (Exception ignored) {}
+        }
+        if (wifiLock != null && !wifiLock.isHeld()) {
+            try { wifiLock.acquire(); } catch (Exception ignored) {}
+        }
+        if (audioManager != null) {
             try {
-                wakeLock.acquire(4 * 60 * 60 * 1000L);
-            } catch (Exception ignored) {
-            }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    if (audioFocusRequest == null) {
+                        AudioAttributes attrs = new AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_MEDIA)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                                .build();
+                        audioFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                                .setAudioAttributes(attrs)
+                                .setAcceptsDelayedFocusGain(true)
+                                .setOnAudioFocusChangeListener(audioFocusListener)
+                                .build();
+                    }
+                    audioManager.requestAudioFocus(audioFocusRequest);
+                } else {
+                    audioManager.requestAudioFocus(audioFocusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
+                }
+            } catch (Exception ignored) {}
         }
     }
 
-    private void releaseWakeLock() {
+    private void releaseLocksOnly() {
         if (wakeLock != null && wakeLock.isHeld()) {
+            try { wakeLock.release(); } catch (Exception ignored) {}
+        }
+        if (wifiLock != null && wifiLock.isHeld()) {
+            try { wifiLock.release(); } catch (Exception ignored) {}
+        }
+    }
+
+    private void releaseLocksAndFocus() {
+        releaseLocksOnly();
+        if (audioManager != null) {
             try {
-                wakeLock.release();
-            } catch (Exception ignored) {
-            }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && audioFocusRequest != null) {
+                    audioManager.abandonAudioFocusRequest(audioFocusRequest);
+                } else {
+                    audioManager.abandonAudioFocus(audioFocusListener);
+                }
+            } catch (Exception ignored) {}
         }
     }
 
     @Override
     public void onDestroy() {
-        releaseWakeLock();
+        releaseLocksAndFocus();
         if (mediaSession != null) {
             mediaSession.setActive(false);
             mediaSession.release();
