@@ -1519,6 +1519,89 @@
       #playerArtist { max-width: 42vw; font-size: .62rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     }
 
+
+    /* IN-APP GITHUB AUTO-UPDATE MODAL */
+    .update-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(8px);
+      z-index: 400;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .update-modal-backdrop.open {
+      display: flex;
+    }
+    .update-modal-card {
+      background: #202127;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 26px;
+      padding: 26px 24px 22px;
+      width: 100%;
+      max-width: 340px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .update-icon-wrap {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      margin-bottom: 4px;
+      color: #d4d4d8;
+    }
+    .update-title {
+      width: 100%;
+      text-align: center;
+      font-size: 1.32rem;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+    }
+    .update-version-label {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #e4e4e7;
+      margin-top: 2px;
+    }
+    .update-desc {
+      font-size: 0.88rem;
+      color: #b4b6c4;
+      line-height: 1.45;
+    }
+    .update-actions {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .btn-update-later {
+      background: transparent;
+      border: none;
+      color: #e4e4e7;
+      font-size: 0.92rem;
+      font-weight: 700;
+      padding: 10px 16px;
+      cursor: pointer;
+    }
+    .btn-update-now {
+      background: #e4e4e7;
+      color: #090a0d;
+      border: none;
+      border-radius: 9999px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      padding: 11px 22px;
+      cursor: pointer;
+    }
+
 </style>
 </head>
 <body>
@@ -1749,6 +1832,27 @@
         <div class="lyrics-body" id="lyricsBody">
           <p class="active-line">Loading lyrics...</p>
         </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- In-App GitHub Auto-Update Modal -->
+  <div class="update-modal-backdrop" id="updateModal">
+    <div class="update-modal-card">
+      <div class="update-icon-wrap">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+          <path d="M12 7v7"></path>
+          <polyline points="9 11 12 14 15 11"></polyline>
+        </svg>
+      </div>
+      <div class="update-title">New Update Available</div>
+      <div class="update-version-label" id="updateVersionLabel">v1.1.1</div>
+      <div class="update-desc">A new version of VibeTunes is available. It is recommended to stay up to date for the best experience.</div>
+      <div class="update-actions">
+        <button type="button" class="btn-update-later" onclick="dismissApkUpdate()">Later</button>
+        <button type="button" class="btn-update-now" onclick="installApkUpdate()">Update Now</button>
       </div>
     </div>
   </div>
@@ -2255,7 +2359,13 @@
       } catch (e) {}
       stopApkYtPlayer();
 
+      if (!isNavigatingHistory && currentTrack && currentTrack.id !== track.id) {
+        playHistoryStack.push(currentTrack);
+        if (playHistoryStack.length > 50) playHistoryStack.shift();
+      }
+      isNavigatingHistory = false;
       currentTrack = track;
+      setTimeout(() => prefetchUpcomingQueue(track), 80);
       setTimeout(syncApkPlayingIndicators, 20);
       loadApkLyrics(track);
       syncApkMediaNotification();
@@ -2374,20 +2484,34 @@
       if (playlistQueue.length > 0 && currentQueueIndex < playlistQueue.length - 1) {
         currentQueueIndex++;
         playTrack(playlistQueue[currentQueueIndex]);
-      } else {
-        // Request a mood-aware next-song match from the backend Gemini service.
-        if (currentTrack) {
-          const backend = 'https://vibetunes-six.vercel.app';
-          fetch(`${backend}/api/recommendations/vibe?title=${encodeURIComponent(currentTrack.title || currentTrack.song || '')}&artist=${encodeURIComponent(currentTrack.artist || currentTrack.primary_artists || '')}`)
-            .then(res => res.json()).then(data => {
-              const next = (data.recommendations || []).find(song => song.id !== currentTrack.id && (song.media_url || song.videoId));
-              if (next) { playSingleTrack(next); return; }
-              return window.vibetunesApi.searchSongs(currentTrack.title || '', 5).then(songs => {
-                const fallback = songs.find(song => song.id !== currentTrack.id);
-                if (fallback) playSingleTrack(fallback);
-              });
-            }).catch(() => {});
+        return;
+      }
+      if (upcomingQueue.length > 0) {
+        const nextSong = upcomingQueue.shift();
+        playTrack(nextSong);
+        if (upcomingQueue.length < 2) {
+          prefetchUpcomingQueue(nextSong);
         }
+        return;
+      }
+      if (currentTrack) {
+        const backend = 'https://vibetunes-six.vercel.app';
+        fetch(`${backend}/api/recommendations/vibe?title=${encodeURIComponent(currentTrack.title || currentTrack.song || '')}&artist=${encodeURIComponent(currentTrack.artist || currentTrack.primary_artists || '')}`)
+          .then(res => res.json()).then(data => {
+            const recs = (data.recommendations || []).filter(song => song.id !== currentTrack.id && (song.media_url || song.videoId));
+            if (recs.length > 0) {
+              upcomingQueue = recs.slice(1, 4);
+              playTrack(recs[0]);
+              return;
+            }
+            return window.vibetunesApi.searchSongs(currentTrack.title || '', 6).then(songs => {
+              const others = songs.filter(song => song.id !== currentTrack.id);
+              if (others.length > 0) {
+                upcomingQueue = others.slice(1, 4);
+                playTrack(others[0]);
+              }
+            });
+          }).catch(() => {});
       }
     }
 
@@ -3177,8 +3301,16 @@
     }
 
     function playPrevTrack() {
+      if (playHistoryStack.length > 0) {
+        const prevSong = playHistoryStack.pop();
+        if (currentTrack) upcomingQueue.unshift(currentTrack);
+        isNavigatingHistory = true;
+        playTrack(prevSong);
+        return;
+      }
       if (playlistQueue.length > 0) {
         currentQueueIndex = (currentQueueIndex - 1 + playlistQueue.length) % playlistQueue.length;
+        isNavigatingHistory = true;
         playTrack(playlistQueue[currentQueueIndex]);
       }
     }
@@ -3198,6 +3330,123 @@
         updateApkLyricsTimeline(audioEl.currentTime || 0);
         if (audioEl.duration && currentTrack && !currentTrack._notifDurSynced) { currentTrack._notifDurSynced = true; syncApkMediaNotification(); }
       });
+    }
+
+
+
+    // ========================================================
+    // IN-APP GITHUB AUTO-UPDATE CHECKER
+    // ========================================================
+    const APK_BUILD_TS = 1795892204;
+    let pendingApkDownloadUrl = 'https://github.com/ayantikmallick-arch/Vibetunes/releases/latest';
+
+    async function checkGithubAppUpdate() {
+      try {
+        const resp = await fetch('https://api.github.com/repos/ayantikmallick-arch/Vibetunes/releases/latest', {
+          headers: { 'Accept': 'application/vnd.github.v3+json' }
+        });
+        if (!resp.ok) return;
+        const rel = await resp.json();
+        const tag = (rel.tag_name || '').trim();
+        const currentVer = (window.AndroidBridge && window.AndroidBridge.getAppVersion) ? window.AndroidBridge.getAppVersion() : '1.0.3';
+        const apkAsset = Array.isArray(rel.assets) ? rel.assets.find(a => (a.name || '').endsWith('.apk')) : null;
+        if (!apkAsset) return;
+
+        const assetUpdatedMs = Date.parse(apkAsset.updated_at || rel.published_at || '') || 0;
+        const cleanTag = tag.replace(/^v/i, '').replace(/-android$/i, '');
+        const cleanCur = String(currentVer || '').replace(/^v/i, '').replace(/-android$/i, '');
+
+        const isNewerTag = cleanTag && cleanCur && cleanTag !== cleanCur && cleanTag.localeCompare(cleanCur, undefined, { numeric: true }) > 0;
+        const isNewerBuild = assetUpdatedMs > (APK_BUILD_TS * 1000 + 120000);
+
+        if (isNewerTag || isNewerBuild) {
+          pendingApkDownloadUrl = apkAsset.browser_download_url || rel.html_url;
+          const lbl = document.getElementById('updateVersionLabel');
+          if (lbl) lbl.textContent = tag || 'Latest Release';
+          document.getElementById('updateModal').classList.add('open');
+        }
+      } catch (e) {}
+    }
+
+    function dismissApkUpdate() {
+      const el = document.getElementById('updateModal');
+      if (el) el.classList.remove('open');
+    }
+
+    function installApkUpdate() {
+      dismissApkUpdate();
+      if (window.AndroidBridge && window.AndroidBridge.openExternalUrl) {
+        window.AndroidBridge.openExternalUrl(pendingApkDownloadUrl);
+      } else {
+        window.open(pendingApkDownloadUrl, '_blank');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(checkGithubAppUpdate, 1500);
+    });
+
+    // ========================================================
+    // SPOTIFY-FAST UPCOMING QUEUE (3 PRE-FETCHED NEXT SONGS) + HISTORY STACK
+    // ========================================================
+    let playHistoryStack = [];
+    let upcomingQueue = [];
+    let prefetchInFlightFor = '';
+    let isNavigatingHistory = false;
+
+    async function prefetchUpcomingQueue(seedTrack) {
+      if (!seedTrack) return;
+      const key = `${seedTrack.id || ''}_${seedTrack.title || ''}`;
+      if (prefetchInFlightFor === key) return;
+      prefetchInFlightFor = key;
+
+      const title = seedTrack.title || seedTrack.song || '';
+      const artist = seedTrack.artist || seedTrack.primary_artists || '';
+      const usedIds = new Set([
+        seedTrack.id,
+        ...playHistoryStack.slice(-8).map(t => t.id),
+        ...upcomingQueue.map(t => t.id)
+      ].filter(Boolean));
+
+      try {
+        const backend = 'https://vibetunes-six.vercel.app';
+        const [vibeRes, searchRes] = await Promise.allSettled([
+          fetch(`${backend}/api/recommendations/vibe?title=${encodeURIComponent(title)}&artist=${encodeURIComponent(artist)}`).then(r => r.json()).catch(() => ({})),
+          window.vibetunesApi ? window.vibetunesApi.searchSongs(`${artist || title}`, 10) : Promise.resolve([])
+        ]);
+
+        const candidates = [
+          ...((vibeRes.status === 'fulfilled' && Array.isArray(vibeRes.value.recommendations)) ? vibeRes.value.recommendations : []),
+          ...((searchRes.status === 'fulfilled' && Array.isArray(searchRes.value)) ? searchRes.value : [])
+        ];
+
+        const picks = [];
+        for (const c of candidates) {
+          if (!c || (!c.media_url && !c.videoId)) continue;
+          if (c.id && usedIds.has(c.id)) continue;
+          const ct = (c.title || c.song || '').toLowerCase().trim();
+          if (!ct || ct === title.toLowerCase().trim()) continue;
+          usedIds.add(c.id);
+          picks.push(c);
+          if (picks.length >= 3) break;
+        }
+
+        // Pre-resolve direct MP4 URLs in background so switching is 0ms instant
+        for (const pk of picks) {
+          if (!pk.media_url && window.vibetunesApi && window.vibetunesApi.resolvePlayableStream) {
+            window.vibetunesApi.resolvePlayableStream(pk).then(u => {
+              if (u) {
+                pk.media_url = u;
+                pk.isHls = u.includes('.m3u8');
+              }
+            }).catch(() => {});
+          }
+        }
+
+        if (picks.length > 0) {
+          upcomingQueue = [...upcomingQueue, ...picks].slice(0, 4);
+        }
+      } catch (e) {}
     }
 
 </script>

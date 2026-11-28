@@ -702,6 +702,10 @@
     /* BOTTOM PLAYBACK BAR                                      */
     /* ======================================================== */
     footer.bottom-deck {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
       height: 80px;
       background: #0a0b0e;
       border-top: 1px solid var(--border);
@@ -2221,7 +2225,7 @@
       display: inline-flex;
       align-items: flex-end;
       gap: 2.5px;
-      height: 16px;
+      height: 18px;
       flex-shrink: 0;
     }
 
@@ -2233,10 +2237,11 @@
       animation: vibeEqBounce 0.75s ease-in-out infinite alternate;
     }
 
-    .vibe-eq-bars span:nth-child(1) { animation-delay: 0.0s; animation-duration: 0.65s; }
-    .vibe-eq-bars span:nth-child(2) { animation-delay: 0.2s; animation-duration: 0.85s; }
-    .vibe-eq-bars span:nth-child(3) { animation-delay: 0.4s; animation-duration: 0.55s; }
-    .vibe-eq-bars span:nth-child(4) { animation-delay: 0.15s; animation-duration: 0.75s; }
+    .vibe-eq-bars span:nth-child(1) { animation-delay: 0.0s; animation-duration: 0.62s; }
+    .vibe-eq-bars span:nth-child(2) { animation-delay: 0.18s; animation-duration: 0.82s; }
+    .vibe-eq-bars span:nth-child(3) { animation-delay: 0.36s; animation-duration: 0.52s; }
+    .vibe-eq-bars span:nth-child(4) { animation-delay: 0.12s; animation-duration: 0.72s; }
+    .vibe-eq-bars span:nth-child(5) { animation-delay: 0.28s; animation-duration: 0.68s; }
 
     .vibe-eq-bars.paused span {
       animation-play-state: paused !important;
@@ -2245,8 +2250,9 @@
 
     .song-card.is-playing-now,
     .backdrop-song-card.is-playing-now {
-      border-color: rgba(30, 215, 96, 0.55) !important;
-      background: rgba(30, 215, 96, 0.08) !important;
+      border-color: rgba(30, 215, 96, 0.35) !important;
+      border-left: 3.5px solid #1ed760 !important;
+      background: linear-gradient(90deg, rgba(30, 215, 96, 0.12), rgba(30, 215, 96, 0.03)) !important;
     }
 
     .song-card.is-playing-now .song-title-text,
@@ -2260,8 +2266,10 @@
       pointer-events: none !important;
       cursor: default !important;
       opacity: 1 !important;
-      background: rgba(30, 215, 96, 0.14) !important;
-      border: 1.5px solid #1ed760 !important;
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
       color: #1ed760 !important;
     }
 
@@ -3022,6 +3030,56 @@
     // AUTO-CHANGE / CONTINUOUS AUTOPLAY (RUNS IN BACKGROUND)
     // ========================================================
     let autoVibeEnabled = true;
+    const playHistoryStack = [];
+    let upcomingQueue = [];
+    let upcomingPrefetchToken = 0;
+
+    async function prefetchUpcomingQueue(seedTrack) {
+      if (!seedTrack) return;
+      const token = ++upcomingPrefetchToken;
+      const seedId = String(seedTrack.id || '');
+      const candidates = [];
+      const seen = new Set();
+      if (seedId) seen.add(seedId);
+
+      const addCandidate = (t) => {
+        if (!t) return;
+        const tid = String(t.id || `${t.song || t.title || ''}::${t.primary_artists || t.singers || ''}`);
+        if (seen.has(tid)) return;
+        seen.add(tid);
+        candidates.push({ ...t });
+      };
+
+      if (Array.isArray(activeVibeMatches)) {
+        activeVibeMatches.slice(0, 3).forEach(addCandidate);
+      }
+      if (Array.isArray(currentFeed) && currentFeed.length > 1) {
+        for (let offset = 1; offset <= 3 && candidates.length < 3; offset++) {
+          const idx = (currentFeedIdx + offset) % currentFeed.length;
+          addCandidate(currentFeed[idx]);
+        }
+      }
+
+      upcomingQueue = candidates.slice(0, 3);
+
+      await Promise.all(upcomingQueue.map(async (item) => {
+        if (token !== upcomingPrefetchToken) return;
+        if (item.media_url || item.media_preview_url) return;
+        const q = `${item.song || item.title || ''} ${item.primary_artists || item.singers || ''}`.trim();
+        if (!q) return;
+        try {
+          const r = await fetch(`/song/?query=${encodeURIComponent(q)}&songdata=true&lyrics=false`);
+          const matches = await r.json();
+          if (token !== upcomingPrefetchToken) return;
+          const playable = Array.isArray(matches) && matches.find(m => m.media_url);
+          if (playable) {
+            item.media_url = playable.media_url;
+            if (playable.id && !item.id) item.id = playable.id;
+            if (playable.image && !item.image) item.image = playable.image;
+          }
+        } catch (e) {}
+      }));
+    }
 
     audio.addEventListener('ended', () => {
       if (autoVibeEnabled) {
@@ -3030,6 +3088,15 @@
     });
 
     function playNextAuto() {
+      if (upcomingQueue && upcomingQueue.length > 0) {
+        const nextSong = upcomingQueue.shift();
+        if (activeVibeMatches && activeVibeMatches.length > 0) {
+          activeVibeMatches = activeVibeMatches.filter(m => String(m.id || '') !== String(nextSong.id || ''));
+        }
+        mountAndPlayTrack(nextSong, true);
+        return;
+      }
+
       if (activeVibeMatches && activeVibeMatches.length > 0) {
         const nextSong = activeVibeMatches.shift();
         showToast(`Playing vibe track: "${nextSong.song || nextSong.title}"`);
@@ -3044,9 +3111,14 @@
     }
 
     function playPrevious() {
+      if (playHistoryStack.length > 0) {
+        const prevSong = playHistoryStack.pop();
+        mountAndPlayTrack(prevSong, true, true);
+        return;
+      }
       if (currentFeed && currentFeed.length > 0) {
         currentFeedIdx = (currentFeedIdx - 1 + currentFeed.length) % currentFeed.length;
-        mountAndPlayTrack(currentFeed[currentFeedIdx], true);
+        mountAndPlayTrack(currentFeed[currentFeedIdx], true, true);
       }
     }
 
@@ -3361,7 +3433,7 @@
         const isLiked = userLikedList.some(s => s.id === song.id);
 
         html += `
-          <div class="song-card" data-track-id="${escapeHtml(song.id || \'\')}" onclick="selectFeedTrack(${idx})">
+          <div class="song-card" data-track-id="${escapeHtml(song.id || '')}" onclick="selectFeedTrack(${idx})">
             <div class="song-art-wrap">
               <img src="${cover}" class="song-art-img" alt="${escapeHtml(title)}" loading="lazy" onerror="this.src='/static/fallback_cover.svg';">
               <button class="song-play-btn" title="Play">
@@ -3481,7 +3553,7 @@
         const cover = song.image || '/static/fallback_cover.svg';
 
         html += `
-          <div class="song-card" data-track-id="${escapeHtml(song.id || \'\')}" onclick="playCuratedTrack(${idx})">
+          <div class="song-card" data-track-id="${escapeHtml(song.id || '')}" onclick="playCuratedTrack(${idx})">
             <div class="song-art-wrap">
               <img src="${cover}" class="song-art-img" alt="${escapeHtml(title)}" loading="lazy" onerror="this.src='/static/fallback_cover.svg';">
               <button class="song-play-btn" title="Play">
@@ -3673,7 +3745,7 @@
             const detailStr = detailParts.join(' · ');
 
             html += `
-              <div class="song-card" data-track-id="${escapeHtml(song.id || \'\')}" onclick="selectSearchResultTrack(${idx})">
+              <div class="song-card" data-track-id="${escapeHtml(song.id || '')}" onclick="selectSearchResultTrack(${idx})">
                 <div class="song-art-wrap">
                   <img src="${cover}" class="song-art-img" alt="${escapeHtml(title)}" loading="lazy" onerror="this.src='/static/fallback_cover.svg';">
                   <button class="song-play-btn" title="Play">
@@ -3875,7 +3947,7 @@
         const duration = durSec > 0 ? formatTime(durSec) : '--:--';
 
         html += `
-          <div class="song-card" data-track-id="${escapeHtml(song.id || \'\')}" onclick="selectLikedTrack(${idx})">
+          <div class="song-card" data-track-id="${escapeHtml(song.id || '')}" onclick="selectLikedTrack(${idx})">
             <div class="song-art-wrap">
               <img src="${cover}" class="song-art-img" alt="${escapeHtml(title)}" onerror="this.src='/static/fallback_cover.svg';">
               <button class="song-play-btn" title="Play">
@@ -3917,10 +3989,19 @@
       if (song) mountAndPlayTrack(song, true);
     }
 
-    function mountAndPlayTrack(song, shouldPlay = true) {
+    function mountAndPlayTrack(song, shouldPlay = true, skipHistory = false) {
       // Do not allow re-clicking / restarting the currently playing song
-      if (shouldPlay && activeTrack && song && activeTrack.id && song.id && activeTrack.id === song.id && audio && audio.src) {
+      if (shouldPlay && activeTrack && song && activeTrack.id && song.id && activeTrack.id === song.id && audio && !audio.paused && (!song.media_url || !audio.src || audio.src === song.media_url)) {
         return;
+      }
+      if (!skipHistory && activeTrack && song && String(activeTrack.id || '') !== String(song.id || '')) {
+        playHistoryStack.push(activeTrack);
+        if (playHistoryStack.length > 50) playHistoryStack.shift();
+      }
+      if (activeTrack !== song) {
+        try { audio.pause(); } catch (e) {}
+        try { audio.currentTime = 0; } catch (e) {}
+        stopYtPlayer();
       }
       activeTrack = song;
 
@@ -3992,8 +4073,9 @@
         }
       }
 
-      // Fetch Vibe Matches & Live Lyrics
-      fetchVibeMatches(song);
+      // Fetch Vibe Matches, Pre-buffer 2-3 Next Songs & Live Lyrics
+      fetchVibeMatches(song).then(() => prefetchUpcomingQueue(song));
+      prefetchUpcomingQueue(song);
       fetchLiveLyrics(song);
       persistPlaybackState(true);
 
@@ -4444,19 +4526,30 @@
     const ROW_PLAY_SVG_HTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>';
 
     function syncPlayingCardIndicators() {
-      const activeId = activeTrack ? String(activeTrack.id || '') : '';
+      const activeId = activeTrack ? String(activeTrack.id || '').trim() : '';
+      const activeTitle = activeTrack ? String(activeTrack.song || activeTrack.title || '').trim().toLowerCase() : '';
+      const activeArtist = activeTrack ? String(activeTrack.primary_artists || activeTrack.singers || '').trim().toLowerCase() : '';
       const isPaused = usingYtPlayer ? !ytIsPlaying : audio.paused;
 
-      // 1. Update song cards & backdrop cards
+      // 1. Update song cards & backdrop cards (strict ID match, or exact title+artist only when ID is missing)
       document.querySelectorAll('.song-card, .backdrop-song-card').forEach(card => {
-        const cid = card.getAttribute('data-track-id') || '';
-        const isMatch = activeId && cid && cid === activeId;
+        const cid = String(card.getAttribute('data-track-id') || '').trim();
+        let isMatch = false;
+        if (activeId && cid) {
+          isMatch = cid === activeId;
+        } else if (!cid && activeTitle) {
+          const cTitleEl = card.querySelector('.song-title-text, .backdrop-title');
+          const cArtEl = card.querySelector('.song-artist-text, .backdrop-artist');
+          const cTitle = cTitleEl ? cTitleEl.textContent.trim().toLowerCase() : '';
+          const cArt = cArtEl ? cArtEl.textContent.trim().toLowerCase() : '';
+          isMatch = Boolean(cTitle && cTitle === activeTitle && (!activeArtist || cArt === activeArtist));
+        }
         card.classList.toggle('is-playing-now', isMatch);
 
         const playBtn = card.querySelector('.song-play-btn');
         if (playBtn) {
           if (isMatch) {
-            playBtn.innerHTML = `<div class="vibe-eq-bars ${isPaused ? 'paused' : ''}"><span></span><span></span><span></span><span></span></div>`;
+            playBtn.innerHTML = `<div class="vibe-eq-bars ${isPaused ? 'paused' : ''}"><span></span><span></span><span></span><span></span><span></span></div>`;
             playBtn.disabled = true;
           } else {
             playBtn.innerHTML = PLAY_SVG_HTML;
@@ -4467,7 +4560,7 @@
         const rowPlayBtn = card.querySelector('.mobile-row-play-btn');
         if (rowPlayBtn) {
           if (isMatch) {
-            rowPlayBtn.innerHTML = `<div class="vibe-eq-bars ${isPaused ? 'paused' : ''}"><span></span><span></span><span></span><span></span></div>`;
+            rowPlayBtn.innerHTML = `<div class="vibe-eq-bars ${isPaused ? 'paused' : ''}"><span></span><span></span><span></span><span></span><span></span></div>`;
             rowPlayBtn.disabled = true;
           } else {
             rowPlayBtn.innerHTML = ROW_PLAY_SVG_HTML;

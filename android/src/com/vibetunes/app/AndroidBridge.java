@@ -80,6 +80,15 @@ public class AndroidBridge {
     }
 
     @JavascriptInterface
+    public String getAppVersion() {
+        try {
+            return mActivity.getPackageManager().getPackageInfo(mActivity.getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "1.1.0";
+        }
+    }
+
+    @JavascriptInterface
     public boolean isBackgroundPlayAllowed() {
         return MainActivity.isBackgroundPlayAllowed(mActivity);
     }
