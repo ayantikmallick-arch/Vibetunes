@@ -91,47 +91,31 @@ class VibeTunesAPI {
     this.currentAbort = new AbortController();
     const signal = this.currentAbort.signal;
 
-    // Simultaneous Multi-Source Execution (including simplified fallback for long full-name queries)
+    // Simultaneous Multi-Source Execution across ALL APIs in parallel for maximum speed & playability
     const cleanQ = mapped.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/\b(full song|official video|official audio|lyrics|lyrical|4k|hd|video|audio|feat\.?|ft\.?)\b/gi, ' ').replace(/\s+/g, ' ').trim();
     const qWords = cleanQ.split(' ').filter(Boolean);
     const shortQ = qWords.length > 4 ? qWords.slice(0, 4).join(' ') : (cleanQ.toLowerCase() !== mapped.toLowerCase() ? cleanQ : '');
 
-    const unifiedPromise = this._fetchUnifiedBackend(mapped, signal, smart);
-    const unifiedShortPromise = shortQ ? this._fetchUnifiedBackend(shortQ, signal, smart) : Promise.resolve([]);
-    const [uniRes, uniShortRes] = await Promise.allSettled([unifiedPromise, unifiedShortPromise]);
+    const withTimeout = (promise, ms = 3800) => Promise.race([
+      promise,
+      new Promise(resolve => setTimeout(() => resolve([]), ms))
+    ]);
+
+    const [uniRes, uniShortRes, jioRes, gaanaRes, mbRes] = await Promise.allSettled([
+      withTimeout(this._fetchUnifiedBackend(mapped, signal, smart), 4200),
+      shortQ ? withTimeout(this._fetchUnifiedBackend(shortQ, signal, smart), 3800) : Promise.resolve([]),
+      withTimeout(this._fetchJioSaavn(mapped, signal), 3500),
+      withTimeout(this._fetchGaana(mapped, signal), 3500),
+      withTimeout(this._fetchMusicBrainz(mapped, signal), 3200)
+    ]);
 
     const uniTracks = [
       ...(uniRes.status === 'fulfilled' ? uniRes.value : []),
       ...(uniShortRes.status === 'fulfilled' ? uniShortRes.value : [])
     ];
-    let jioTracks = [];
-    let gaanaTracks = [];
-    let mbTracks = [];
-
-    // The unified backend already merges all server-side catalogs. Only try
-    // browser-direct providers if it is unavailable, so CORS or a slow catalog
-    // cannot hold up a successful search.
-    const hasPlaybackOption = uniTracks.some(track => track.media_url || track.videoId);
-    if (!hasPlaybackOption && !signal.aborted) {
-      let fallbackTimer;
-      const fallbackPromise = Promise.allSettled([
-        this._fetchJioSaavn(mapped, signal),
-        this._fetchGaana(mapped, signal),
-        this._fetchMusicBrainz(mapped, signal)
-      ]);
-      const timedOut = new Promise(resolve => {
-        fallbackTimer = setTimeout(() => resolve(null), 5500);
-      });
-      const fallbackResults = await Promise.race([fallbackPromise, timedOut]);
-      clearTimeout(fallbackTimer);
-      if (fallbackResults) {
-        jioTracks = fallbackResults[0].status === 'fulfilled' ? fallbackResults[0].value : [];
-        gaanaTracks = fallbackResults[1].status === 'fulfilled' ? fallbackResults[1].value : [];
-        mbTracks = fallbackResults[2].status === 'fulfilled' ? fallbackResults[2].value : [];
-      } else if (this.currentAbort && this.currentAbort.signal === signal) {
-        this.currentAbort.abort();
-      }
-    }
+    const jioTracks = jioRes.status === 'fulfilled' ? jioRes.value : [];
+    const gaanaTracks = gaanaRes.status === 'fulfilled' ? gaanaRes.value : [];
+    const mbTracks = mbRes.status === 'fulfilled' ? mbRes.value : [];
 
     let merged = [];
     let seenTitles = new Map(); // normalized title -> index
@@ -141,24 +125,58 @@ class VibeTunesAPI {
       if (!norm) return;
       if (seenTitles.has(norm)) {
         const idx = seenTitles.get(norm);
-        if (!merged[idx].media_url && track.media_url) merged[idx].media_url = track.media_url;
+        if (!merged[idx].media_url && track.media_url) {
+          merged[idx].media_url = track.media_url;
+          merged[idx].isHls = track.isHls;
+        }
         if (!merged[idx].videoId && track.videoId) merged[idx].videoId = track.videoId;
         if (!merged[idx].album && track.album) merged[idx].album = track.album;
         if (!merged[idx].duration && track.duration) merged[idx].duration = track.duration;
         if (!merged[idx].language && track.language) merged[idx].language = track.language;
+        if ((!merged[idx].image || merged[idx].image.includes('fallback')) && track.image) merged[idx].image = track.image;
         return;
       }
       seenTitles.set(norm, merged.length);
       merged.push(track);
     };
 
-    uniTracks.forEach(addTrack);
+    // Prioritize playable direct streams first, then enrich/expand with YT & MusicBrainz
     jioTracks.forEach(addTrack);
+    uniTracks.forEach(addTrack);
     gaanaTracks.forEach(addTrack);
     mbTracks.forEach(t => { if (merged.length < limit) addTrack(t); });
 
-    CLIENT_SEARCH_CACHE.set(cacheKey, { createdAt: Date.now(), tracks: merged });
+    // Sort playable tracks first while keeping relevance
+    merged.sort((a, b) => (b.media_url ? 1 : 0) - (a.media_url ? 1 : 0));
+
+    if (merged.length > 0) {
+      CLIENT_SEARCH_CACHE.set(cacheKey, { createdAt: Date.now(), tracks: merged });
+    }
     return merged.slice(0, limit);
+  }
+
+  async resolvePlayableStream(track) {
+    const title = (track && (track.title || track.song) || '').trim();
+    const artist = (track && (track.artist || track.primary_artists || track.singers) || '').trim();
+    const q = `${title} ${artist}`.trim();
+    if (!q) return '';
+    const sig = new AbortController().signal;
+    const withTimeout = (promise, ms = 3500) => Promise.race([
+      promise,
+      new Promise(resolve => setTimeout(() => resolve([]), ms))
+    ]);
+    const [jioRes, gaanaRes, uniRes] = await Promise.allSettled([
+      withTimeout(this._fetchJioSaavn(q, sig)),
+      withTimeout(this._fetchGaana(q, sig)),
+      withTimeout(this._fetchUnifiedBackend(q, sig))
+    ]);
+    const pool = [
+      ...(jioRes.status === 'fulfilled' ? jioRes.value : []),
+      ...(gaanaRes.status === 'fulfilled' ? gaanaRes.value : []),
+      ...(uniRes.status === 'fulfilled' ? uniRes.value : [])
+    ];
+    const match = pool.find(t => t && t.media_url);
+    return match ? match.media_url : '';
   }
 
   _normalizeTitle(t) {

@@ -1789,6 +1789,22 @@
         updatePlayPauseIcons();
       });
 
+      audioEl.addEventListener('error', () => {
+        if (currentTrack && !currentTrack._retriedStream && window.vibetunesApi && window.vibetunesApi.resolvePlayableStream) {
+          currentTrack._retriedStream = true;
+          const failedTrack = currentTrack;
+          window.vibetunesApi.resolvePlayableStream(failedTrack).then(newUrl => {
+            if (currentTrack === failedTrack && newUrl && newUrl !== failedTrack.media_url) {
+              failedTrack.media_url = newUrl;
+              failedTrack.isHls = newUrl.includes('.m3u8');
+              playTrack(failedTrack);
+            } else if (currentTrack === failedTrack && failedTrack.videoId) {
+              playApkYtVideo(failedTrack.videoId);
+            }
+          }).catch(() => {});
+        }
+      });
+
       audioEl.addEventListener('ended', () => {
         // Vibe engine: automatically play next or find matching vibe in background
         playNextTrack();
@@ -2016,20 +2032,18 @@
       // Check if HLS stream or standard media URL
       const url = track.media_url;
       if (!url) {
-        const q = `${track.title || track.song || ''} ${track.artist || track.primary_artists || track.singers || ''}`.trim();
-        if (q) {
-          window.vibetunesApi.searchSongs(q, 12)
-            .then(matches => {
-              const playable = Array.isArray(matches) && matches.find(m => m.media_url);
-              if (playable && currentTrack === track) {
-                track.media_url = playable.media_url;
-                stopApkYtPlayer();
-                audioEl.src = playable.media_url;
-                audioEl.play().catch(() => {});
-              } else if (currentTrack === track && track.videoId) {
+        if (window.vibetunesApi && typeof window.vibetunesApi.resolvePlayableStream === 'function') {
+          window.vibetunesApi.resolvePlayableStream(track)
+            .then(resolvedUrl => {
+              if (currentTrack !== track) return;
+              if (resolvedUrl) {
+                track.media_url = resolvedUrl;
+                track.isHls = resolvedUrl.includes('.m3u8');
+                playTrack(track);
+              } else if (track.videoId) {
                 playApkYtVideo(track.videoId);
-              } else if (currentTrack === track && window.AndroidBridge && window.AndroidBridge.showToast) {
-                window.AndroidBridge.showToast('No playable stream was available from the connected providers');
+              } else if (window.AndroidBridge && window.AndroidBridge.showToast) {
+                window.AndroidBridge.showToast('Audio stream unavailable for this track');
               }
             }).catch(() => {
               if (currentTrack === track && track.videoId) {
@@ -2074,6 +2088,11 @@
 
     function togglePlayPause() {
       if (!currentTrack) return;
+      if (apkUsingYtPlayer && apkYtPlayer) {
+        if (apkYtIsPlaying) apkYtPlayer.pauseVideo();
+        else apkYtPlayer.playVideo();
+        return;
+      }
       if (audioEl.paused) {
         audioEl.play().catch(e => console.warn(e));
       } else {
