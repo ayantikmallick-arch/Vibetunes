@@ -1260,6 +1260,83 @@
       cursor: pointer;
     }
 
+
+    /* Compact APK phone layout: full-width music rows, no backdrop widgets. */
+    @media (max-width: 480px) {
+      :root { --nav-height: 48px; --bottom-bar-height: 58px; }
+      header.vibe-nav { height: 48px; min-height: 48px; padding: 0 10px; gap: 8px; }
+      .brand-wrap { gap: 6px; min-width: 0; }
+      .brand-logo-img { width: 26px; height: 26px; border-radius: 6px; }
+      .brand-title { font-size: .96rem; white-space: nowrap; }
+      .header-ctrls { gap: 6px; }
+      .header-ctrls .btn-header-pill { display: none; }
+      .btn-login { padding: 5px 10px; font-size: .68rem; line-height: 1; white-space: nowrap; }
+
+      .vibe-scroll-arena { padding: 8px 8px 112px !important; gap: 12px !important; }
+      .tab-view { gap: 12px; width: 100%; min-width: 0; }
+      #viewHome > section:first-child { display: none !important; }
+      .top-backdrop-grid { display: none !important; }
+      .section-header-title { min-width: 0; margin-bottom: 2px; font-size: .9rem; line-height: 1.15; }
+      .section-header-title > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .badge-vibe-tag { flex: 0 0 auto; padding: 2px 6px; font-size: .56rem; white-space: nowrap; }
+      .sub-nav-bar { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: 6px; padding: 4px 0; }
+      .cat-pill { flex: 0 0 auto; padding: 6px 9px; font-size: .68rem; line-height: 1; white-space: nowrap; }
+
+      .search-input-wrap { width: 100%; margin: 0; }
+      .search-input-field { height: 42px; padding: 0 94px 0 38px; border-radius: 10px; font-size: .88rem; line-height: 1; }
+      .search-icon-left { left: 11px; width: 16px; height: 16px; }
+      .search-submit-btn { top: 50%; right: 8px; transform: translateY(-50%); height: 28px; padding: 0 9px; border-radius: 8px; font-size: .68rem; line-height: 1; white-space: nowrap; }
+      .search-input-wrap.has-query .search-submit-btn { right: 36px; }
+      .search-clear-btn { top: 50%; right: 8px; transform: translateY(-50%); width: 22px; height: 22px; font-size: .72rem; }
+      .search-suggestions-container { left: 0; right: 0; width: 100%; max-height: min(38dvh, 280px); border-radius: 10px; }
+      .suggestions-header { padding: 7px 9px; font-size: .58rem; line-height: 1.1; white-space: nowrap; }
+      .search-suggestion-item { width: 100%; min-width: 0; min-height: 46px; padding: 5px 8px; gap: 8px; }
+      .sugg-art-img { width: 32px; height: 32px; flex: 0 0 32px; }
+      .sugg-info { min-width: 0; }
+      .sugg-title { font-size: .76rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .sugg-artist { font-size: .64rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .sugg-play-btn { width: 26px; height: 26px; flex: 0 0 26px; }
+
+      .discovery-grid, .vibe-cards-grid, #suggestedSongsGrid, #discoveryGrid, #searchResultsGrid, #likedSongsGrid {
+        width: 100% !important; min-width: 0; grid-template-columns: minmax(0, 1fr) !important; gap: 6px !important;
+      }
+      #searchResultsSection { width: 100%; gap: 8px !important; }
+      #searchResultsGrid .song-card, #suggestedSongsGrid .song-card, #discoveryGrid .song-card, #likedSongsGrid .song-card {
+        width: 100% !important; min-width: 0; min-height: 48px !important; height: 48px !important;
+        flex-direction: row !important; align-items: center !important; gap: 8px !important;
+        padding: 5px 8px !important; border-radius: 9px !important;
+      }
+      #searchResultsGrid .song-art-wrap, #suggestedSongsGrid .song-art-wrap, #discoveryGrid .song-art-wrap, #likedSongsGrid .song-art-wrap,
+      #searchResultsGrid .song-art-img, #suggestedSongsGrid .song-art-img, #discoveryGrid .song-art-img, #likedSongsGrid .song-art-img {
+        width: 34px !important; height: 34px !important; flex: 0 0 34px !important; border-radius: 6px !important;
+      }
+      #searchResultsGrid .song-card-info-col, #suggestedSongsGrid .song-card-info-col, #discoveryGrid .song-card-info-col, #likedSongsGrid .song-card-info-col {
+        flex: 1 1 auto !important; min-width: 0 !important; gap: 1px !important; overflow: hidden;
+      }
+      #searchResultsGrid .song-title-text, #suggestedSongsGrid .song-title-text, #discoveryGrid .song-title-text, #likedSongsGrid .song-title-text {
+        font-size: .76rem !important; line-height: 1.1 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+      }
+      #searchResultsGrid .song-artist-text, #suggestedSongsGrid .song-artist-text, #discoveryGrid .song-artist-text, #likedSongsGrid .song-artist-text {
+        font-size: .63rem !important; line-height: 1.1 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+      }
+      #searchResultsGrid .song-meta-details, #suggestedSongsGrid .song-meta-details, #discoveryGrid .song-meta-details, #likedSongsGrid .song-meta-details,
+      #searchResultsGrid .song-card-footer .song-dur-text, #suggestedSongsGrid .song-card-footer .song-dur-text, #discoveryGrid .song-card-footer .song-dur-text, #likedSongsGrid .song-card-footer .song-dur-text,
+      #searchResultsGrid .song-card-footer .btn-card-heart, #suggestedSongsGrid .song-card-footer .btn-card-heart, #discoveryGrid .song-card-footer .btn-card-heart, #likedSongsGrid .song-card-footer .btn-card-heart,
+      #searchResultsGrid .song-card-footer .btn-card-heart, #searchResultsGrid .song-card-play-btn { display: none !important; }
+      #searchResultsGrid .song-card-footer, #suggestedSongsGrid .song-card-footer, #discoveryGrid .song-card-footer, #likedSongsGrid .song-card-footer {
+        display: flex !important; flex: 0 0 auto; width: auto; margin: 0 0 0 auto !important; padding: 0 !important; border: 0 !important; align-items: center;
+      }
+      #searchResultsGrid .mobile-row-play-btn, #suggestedSongsGrid .mobile-row-play-btn, #discoveryGrid .mobile-row-play-btn, #likedSongsGrid .mobile-row-play-btn {
+        display: flex !important; width: 26px !important; height: 26px !important; flex: 0 0 26px; align-items: center; justify-content: center;
+      }
+      .apk-recent-searches { gap: 5px; }
+      .apk-recent-search-chip { max-width: 100%; padding: 5px 9px; font-size: .66rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .dock-tab-btn { gap: 3px; font-size: .65rem; white-space: nowrap; }
+      .dock-tab-btn svg { width: 18px; height: 18px; }
+      .player-title, #playerTitle { max-width: 42vw; font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #playerArtist { max-width: 42vw; font-size: .62rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    }
+
 </style>
 </head>
 <body>
