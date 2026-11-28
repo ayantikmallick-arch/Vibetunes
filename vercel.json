@@ -1,14 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
-  "rewrites": [
-    {
-      "source": "/:path*",
-      "destination": "/api/index?__path=/:path*"
-    }
-  ],
   "functions": {
-    "api/index.py": {
+    "server.py": {
       "includeFiles": "{templates/**,repo/**,curated_playlists.json}"
     }
   }
