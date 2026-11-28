@@ -407,6 +407,28 @@ class VibeTunesAPI {
       console.warn('LRCLIB fetch notice:', e);
     }
 
+    // Fallback to unified backend synced lyrics endpoint
+    try {
+      const bUrl = `${VIBETUNES_BACKEND}/api/lyrics/synced?title=${encodeURIComponent(cleanTitle)}&artist=${encodeURIComponent(cleanArtist)}&duration=${encodeURIComponent(duration || 0)}`;
+      const bResp = await fetch(bUrl);
+      if (bResp.ok) {
+        const bData = await bResp.json();
+        if (bData && bData.synced && Array.isArray(bData.lines) && bData.lines.length > 0) {
+          const res = { synced: true, lines: bData.lines };
+          CLIENT_LYRICS_CACHE.set(key, res);
+          return res;
+        }
+        if (bData && bData.plain) {
+          const plainLines = String(bData.plain).split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(t => ({ time: -1, text: t }));
+          if (plainLines.length > 0) {
+            const res = { synced: false, lines: plainLines };
+            CLIENT_LYRICS_CACHE.set(key, res);
+            return res;
+          }
+        }
+      }
+    } catch (e) {}
+
     return { synced: false, lines: [] };
   }
 

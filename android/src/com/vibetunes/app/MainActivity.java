@@ -1,9 +1,15 @@
 package com.vibetunes.app;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
@@ -20,6 +26,13 @@ import android.widget.Toast;
 
 public class MainActivity extends Activity {
 
+    private static final int REQ_POST_NOTIFICATIONS = 9001;
+    private static final String PREFS_NAME = "vibetunes_prefs";
+    private static final String KEY_BG_ALLOWED = "bg_play_allowed";
+    private static final String KEY_BG_PROMPTED = "bg_play_prompted";
+
+    private static MainActivity sInstance;
+
     private WebView mWebView;
     private AndroidBridge mBridge;
     private long mLastBackPressTime = 0;
@@ -27,6 +40,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        sInstance = this;
 
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         Window window = getWindow();
@@ -71,6 +85,106 @@ public class MainActivity extends Activity {
         setContentView(rootLayout);
 
         mWebView.loadUrl("file:///android_asset/www/index.html");
+
+        promptBackgroundPlayPermission(false);
+    }
+
+    public static boolean isBackgroundPlayAllowed(Context ctx) {
+        SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        boolean userAllowed = prefs.getBoolean(KEY_BG_ALLOWED, false);
+        if (!userAllowed) return false;
+        if (Build.VERSION.SDK_INT >= 33) {
+            return ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        }
+        return true;
+    }
+
+    public void promptBackgroundPlayPermission(boolean force) {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        boolean prompted = prefs.getBoolean(KEY_BG_PROMPTED, false);
+        if (prompted && !force) {
+            // If user previously allowed, ensure notification permission is still requested if needed on Android 13+
+            if (prefs.getBoolean(KEY_BG_ALLOWED, false) && Build.VERSION.SDK_INT >= 33) {
+                if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_POST_NOTIFICATIONS);
+                }
+            }
+            return;
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("Allow Background Play & Controls?")
+                .setMessage("VibeTunes needs permission to play music in the background and show persistent media controls on your notification bar and lock screen. If denied, music will pause when you leave the app.")
+                .setCancelable(false)
+                .setPositiveButton("Allow", (dialog, which) -> {
+                    prefs.edit()
+                            .putBoolean(KEY_BG_PROMPTED, true)
+                            .putBoolean(KEY_BG_ALLOWED, true)
+                            .apply();
+                    if (Build.VERSION.SDK_INT >= 33 &&
+                            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_POST_NOTIFICATIONS);
+                    }
+                })
+                .setNegativeButton("Deny", (dialog, which) -> {
+                    prefs.edit()
+                            .putBoolean(KEY_BG_PROMPTED, true)
+                            .putBoolean(KEY_BG_ALLOWED, false)
+                            .apply();
+                    Toast.makeText(this, "Background playback disabled", Toast.LENGTH_SHORT).show();
+                })
+                .show();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_POST_NOTIFICATIONS) {
+            boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                    .edit()
+                    .putBoolean(KEY_BG_ALLOWED, granted)
+                    .apply();
+            if (!granted) {
+                Toast.makeText(this, "Notification permission denied: background play disabled", Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    public static void dispatchMediaAction(final String action) {
+        final MainActivity act = sInstance;
+        if (act == null || act.mWebView == null) return;
+        act.runOnUiThread(() -> {
+            if ("togglePlayPause".equals(action)) {
+                act.mWebView.evaluateJavascript("if(typeof togglePlayPause==='function') togglePlayPause();", null);
+            } else if ("next".equals(action)) {
+                act.mWebView.evaluateJavascript("if(typeof playNextTrack==='function') playNextTrack();", null);
+            } else if ("prev".equals(action)) {
+                act.mWebView.evaluateJavascript("if(typeof playPrevTrack==='function') playPrevTrack();", null);
+            }
+        });
+    }
+
+    public static void dispatchMediaSeek(final long posMs) {
+        final MainActivity act = sInstance;
+        if (act == null || act.mWebView == null) return;
+        final double sec = posMs / 1000.0;
+        act.runOnUiThread(() -> {
+            act.mWebView.evaluateJavascript("if(typeof seekToSeconds==='function') seekToSeconds(" + sec + ");", null);
+        });
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (!isBackgroundPlayAllowed(this) && mWebView != null) {
+            mWebView.evaluateJavascript("if(typeof window.__pauseForBackgroundRestriction==='function') window.__pauseForBackgroundRestriction();", null);
+            try {
+                Intent stopIntent = new Intent(this, MediaPlaybackService.class);
+                stopIntent.setAction(MediaPlaybackService.ACTION_STOP);
+                startService(stopIntent);
+            } catch (Exception ignored) {}
+        }
     }
 
     @Override
@@ -94,13 +208,16 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        super.onDestroy();
+        if (sInstance == this) {
+            sInstance = null;
+        }
         if (mBridge != null) {
             mBridge.cleanup();
         }
         if (mWebView != null) {
             mWebView.destroy();
         }
+        super.onDestroy();
     }
 }
 

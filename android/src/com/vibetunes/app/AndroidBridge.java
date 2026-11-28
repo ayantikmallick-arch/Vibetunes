@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -76,6 +77,43 @@ public class AndroidBridge {
     @JavascriptInterface
     public String getPlatform() {
         return "android";
+    }
+
+    @JavascriptInterface
+    public boolean isBackgroundPlayAllowed() {
+        return MainActivity.isBackgroundPlayAllowed(mActivity);
+    }
+
+    @JavascriptInterface
+    public void requestBackgroundPlayPermission() {
+        mHandler.post(() -> {
+            if (mActivity instanceof MainActivity) {
+                ((MainActivity) mActivity).promptBackgroundPlayPermission(true);
+            }
+        });
+    }
+
+    @JavascriptInterface
+    public void updateMediaNotification(String title, String artist, String album, String imageUrl, boolean isPlaying, long durationMs, long positionMs) {
+        if (!MainActivity.isBackgroundPlayAllowed(mActivity)) {
+            return;
+        }
+        try {
+            Intent intent = new Intent(mActivity, MediaPlaybackService.class);
+            intent.setAction(MediaPlaybackService.ACTION_UPDATE);
+            intent.putExtra("title", title != null ? title : "VibeTunes");
+            intent.putExtra("artist", artist != null ? artist : "Artist");
+            intent.putExtra("album", album != null ? album : "");
+            intent.putExtra("imageUrl", imageUrl != null ? imageUrl : "");
+            intent.putExtra("isPlaying", isPlaying);
+            intent.putExtra("durationMs", durationMs);
+            intent.putExtra("positionMs", positionMs);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                mActivity.startForegroundService(intent);
+            } else {
+                mActivity.startService(intent);
+            }
+        } catch (Exception ignored) {}
     }
 
     public void cleanup() {
