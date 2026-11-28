@@ -2675,6 +2675,96 @@
     }
   
 
+    // Universal YT Fallback Audio Engine for APK
+    let apkYtPlayer = null;
+    let apkYtApiReady = false;
+    let apkUsingYtPlayer = false;
+    let apkYtIsPlaying = false;
+    let apkYtPollTimer = null;
+    let apkPendingYtVid = null;
+
+    window.onYouTubeIframeAPIReady = function() {
+      apkYtApiReady = true;
+      if (apkPendingYtVid) {
+        const vid = apkPendingYtVid;
+        apkPendingYtVid = null;
+        playApkYtVideo(vid);
+      }
+    };
+
+    function stopApkYtPlayer() {
+      apkUsingYtPlayer = false;
+      apkYtIsPlaying = false;
+      if (apkYtPollTimer) { clearInterval(apkYtPollTimer); apkYtPollTimer = null; }
+      if (apkYtPlayer && typeof apkYtPlayer.pauseVideo === 'function') {
+        try { apkYtPlayer.pauseVideo(); } catch (e) {}
+      }
+    }
+
+    function playApkYtVideo(videoId) {
+      if (!videoId) return;
+      try { audioEl.pause(); } catch (e) {}
+      apkUsingYtPlayer = true;
+      if (!apkYtApiReady || typeof YT === 'undefined' || !YT.Player) {
+        apkPendingYtVid = videoId;
+        return;
+      }
+      if (!apkYtPlayer) {
+        apkYtPlayer = new YT.Player('ytFallbackHost', {
+          height: '1',
+          width: '1',
+          videoId: videoId,
+          playerVars: { autoplay: 1, controls: 0, playsinline: 1 },
+          events: {
+            onReady: (ev) => {
+              ev.target.playVideo();
+            },
+            onStateChange: (ev) => {
+              if (ev.data === YT.PlayerState.PLAYING) {
+                apkYtIsPlaying = true;
+                isPlaying = true;
+                updatePlayPauseIcons();
+                syncApkPlayingIndicators();
+              } else if (ev.data === YT.PlayerState.PAUSED) {
+                apkYtIsPlaying = false;
+                isPlaying = false;
+                updatePlayPauseIcons();
+                syncApkPlayingIndicators();
+              } else if (ev.data === YT.PlayerState.ENDED) {
+                apkYtIsPlaying = false;
+                playNextTrack();
+              }
+            },
+            onError: () => {
+              apkYtIsPlaying = false;
+              isPlaying = false;
+              updatePlayPauseIcons();
+              if (window.AndroidBridge && window.AndroidBridge.showToast) {
+                window.AndroidBridge.showToast('Audio stream unavailable for this track');
+              }
+            }
+          }
+        });
+      } else {
+        apkYtPlayer.loadVideoById(videoId);
+        apkYtPlayer.playVideo();
+      }
+      if (apkYtPollTimer) clearInterval(apkYtPollTimer);
+      apkYtPollTimer = setInterval(() => {
+        if (!apkUsingYtPlayer || !apkYtPlayer || typeof apkYtPlayer.getCurrentTime !== 'function') return;
+        const curr = apkYtPlayer.getCurrentTime() || 0;
+        const dur = apkYtPlayer.getDuration() || 0;
+        if (dur > 0) {
+          const s = document.getElementById('apkNpSlider');
+          const c = document.getElementById('apkNpCur');
+          const t = document.getElementById('apkNpTot');
+          if (s) s.value = (curr / dur) * 100;
+          if (c) c.textContent = formatApkDuration(curr) || '0:00';
+          if (t) t.textContent = formatApkDuration(dur) || '0:00';
+        }
+      }, 300);
+    }
+
     function syncApkPlayingIndicators() {
       const activeId = currentTrack ? String(currentTrack.id || '') : '';
       const isPaused = apkUsingYtPlayer ? !apkYtIsPlaying : (audioEl ? audioEl.paused : true);
