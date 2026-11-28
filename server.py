@@ -7,11 +7,16 @@ import random
 import time
 import math
 import unicodedata
+from difflib import SequenceMatcher
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from flask import Flask, request, jsonify, render_template
 from flask_cors import CORS
 import requests
+try:
+    from rapidfuzz import fuzz
+except ImportError:
+    fuzz = None
 
 # Add repo to sys.path
 REPO_DIR = Path(__file__).resolve().parent / "repo"
@@ -753,6 +758,22 @@ def _score_track(track, query):
     )
     title_tokens = set(title_text.split())
     artist_tokens = set(artist_text.split())
+
+    if query_text and (title_text or artist_text):
+        # Fuzzy scoring catches spelling slips even when a provider returns the
+        # candidate for the raw query. Gemini correction remains a separate,
+        # optional expansion rather than a requirement for a usable result.
+        if fuzz:
+            similarity = max(
+                fuzz.WRatio(query_text, title_text) if title_text else 0,
+                fuzz.WRatio(query_text, artist_text) if artist_text else 0,
+            )
+        else:
+            similarity = max(
+                SequenceMatcher(None, query_text, title_text).ratio() * 100 if title_text else 0,
+                SequenceMatcher(None, query_text, artist_text).ratio() * 100 if artist_text else 0,
+            )
+        score += max(0.0, similarity - 55.0) * 0.45
 
     if query_text and title_text:
         if title_text == query_text:
