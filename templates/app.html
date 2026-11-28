@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>VibeTunes — Stream & Vibe Radio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,6 +39,7 @@
       color: var(--text);
       font-family: 'Plus Jakarta Sans', sans-serif;
       height: 100vh;
+      height: 100dvh;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -1337,12 +1338,26 @@
       pointer-events: none;
     }
 
+    .search-page-submit-btn {
+      position: absolute;
+      right: 48px;
+      border: 0;
+      border-radius: 9999px;
+      padding: 8px 13px;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     .search-page-input {
       width: 100%;
       background: #161922;
       border: 1px solid var(--border);
       border-radius: 9999px;
-      padding: 13px 48px 13px 48px;
+      padding: 13px 112px 13px 48px;
       color: #fff;
       font-family: inherit;
       font-size: 1rem;
@@ -2576,7 +2591,8 @@
         <div class="search-page-header">
           <div class="search-page-input-wrap" id="searchPageInputWrap">
             <svg class="search-page-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input type="text" id="dedicatedSearchInput" class="search-page-input" placeholder="Search songs, artists, genres, or albums..." oninput="handleDedicatedSearchInput(this.value)" onkeydown="if(event.key==='Enter') executeDedicatedSearch()" autocomplete="off">
+            <input type="text" id="dedicatedSearchInput" class="search-page-input" placeholder="Search songs, artists, genres, or albums..." oninput="handleDedicatedSearchInput(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault(); executeDedicatedSearch();}" autocomplete="off">
+            <button type="button" class="search-page-submit-btn" onclick="executeDedicatedSearch()" aria-label="Search songs">Search</button>
             <button type="button" class="search-page-clear-btn" id="searchPageClearBtn" onclick="clearDedicatedSearch()" style="display:none;" title="Clear search">&times;</button>
           </div>
 
@@ -3361,7 +3377,7 @@
         const isLiked = userLikedList.some(s => s.id === song.id);
 
         html += `
-          <div class="song-card" data-track-id="${escapeHtml(song.id || \'\')}" onclick="selectFeedTrack(${idx})">
+          <div class="song-card" data-track-id="${escapeHtml(song.id || '')}" onclick="selectFeedTrack(${idx})">
             <div class="song-art-wrap">
               <img src="${cover}" class="song-art-img" alt="${escapeHtml(title)}" loading="lazy" onerror="this.src='/static/fallback_cover.svg';">
               <button class="song-play-btn" title="Play">
@@ -3481,7 +3497,7 @@
         const cover = song.image || '/static/fallback_cover.svg';
 
         html += `
-          <div class="song-card" data-track-id="${escapeHtml(song.id || \'\')}" onclick="playCuratedTrack(${idx})">
+          <div class="song-card" data-track-id="${escapeHtml(song.id || '')}" onclick="playCuratedTrack(${idx})">
             <div class="song-art-wrap">
               <img src="${cover}" class="song-art-img" alt="${escapeHtml(title)}" loading="lazy" onerror="this.src='/static/fallback_cover.svg';">
               <button class="song-play-btn" title="Play">
@@ -3548,25 +3564,29 @@
       clearTimeout(dedicatedSearchDebounce);
 
       if (!q) {
+        dedicatedSuggestionRequestId++;
+        latestSearchQuery = '';
+        if (currentSearchAbort) currentSearchAbort.abort();
         hideDedicatedSuggestions();
         document.getElementById('searchResultsSection').style.display = 'none';
         document.getElementById('genreBrowseSection').style.display = 'flex';
         return;
       }
 
-      dedicatedSearchDebounce = setTimeout(async () => {
-        try {
-          const res = await fetch(`/api/search/suggestions?q=${encodeURIComponent(q)}`);
-          const data = await res.json();
-          if (data.status && Array.isArray(data.suggestions) && data.suggestions.length > 0) {
-            renderDedicatedSuggestions(data.suggestions, q);
-          } else {
-            hideDedicatedSuggestions();
-          }
-
-          // Live execute search results into grid
-          executeDedicatedSearch(true);
-        } catch(e) {}
+      dedicatedSearchDebounce = setTimeout(() => {
+        const suggestionId = ++dedicatedSuggestionRequestId;
+        executeDedicatedSearch(true);
+        fetch(`/api/search/suggestions?q=${encodeURIComponent(q)}`)
+          .then(res => res.ok ? res.json() : null)
+          .then(data => {
+            const input = document.getElementById('dedicatedSearchInput');
+            if (suggestionId !== dedicatedSuggestionRequestId || !input || input.value.trim() !== q) return;
+            if (data && data.status && Array.isArray(data.suggestions) && data.suggestions.length > 0) {
+              renderDedicatedSuggestions(data.suggestions, q);
+            } else {
+              hideDedicatedSuggestions();
+            }
+          }).catch(() => {});
       }, 160);
     }
 
@@ -3578,7 +3598,7 @@
       let html = '';
       suggestions.forEach(s => {
         html += `
-          <div class="search-suggestion-item" onclick="selectDedicatedSuggestion('${escapeHtml(s.title)}')">
+          <div class="search-suggestion-item" onclick="selectDedicatedSuggestion(${JSON.stringify(s.title).replace(/"/g, '&quot;')})">
             <img src="${s.image}" class="search-sugg-img" alt="${escapeHtml(s.title)}" onerror="this.src='/static/fallback_cover.svg';">
             <div class="search-sugg-info">
               <div class="search-sugg-title">${highlightPrefix(s.title, query)}</div>
@@ -3603,6 +3623,7 @@
     function selectDedicatedSuggestion(title) {
       const input = document.getElementById('dedicatedSearchInput');
       if (input) input.value = title;
+      dedicatedSuggestionRequestId++;
       hideDedicatedSuggestions();
       executeDedicatedSearch();
     }
@@ -3613,6 +3634,9 @@
         input.value = '';
         input.focus();
       }
+      latestSearchQuery = '';
+      dedicatedSuggestionRequestId++;
+      if (currentSearchAbort) currentSearchAbort.abort();
       const clearBtn = document.getElementById('searchPageClearBtn');
       if (clearBtn) clearBtn.style.display = 'none';
       hideDedicatedSuggestions();
@@ -3622,8 +3646,13 @@
 
     let currentSearchAbort = null;
     let latestSearchQuery = '';
+    let dedicatedSuggestionRequestId = 0;
 
     async function executeDedicatedSearch(isLive = false) {
+      if (!isLive) {
+        clearTimeout(dedicatedSearchDebounce);
+        dedicatedSuggestionRequestId++;
+      }
       const input = document.getElementById('dedicatedSearchInput');
       const q = (input ? input.value : '').trim();
       if (!q) return;
@@ -3652,7 +3681,9 @@
         currentSearchAbort = new AbortController();
 
         const res = await fetch(`/song/?query=${encodeURIComponent(q)}&songdata=true&lyrics=false`, { signal: currentSearchAbort.signal });
+        if (!res.ok) throw new Error(`Search service returned ${res.status}`);
         const songs = await res.json();
+        if (q !== latestSearchQuery) return;
 
         if (Array.isArray(songs) && songs.length > 0) {
           searchResultFeed = songs;
@@ -3673,7 +3704,7 @@
             const detailStr = detailParts.join(' · ');
 
             html += `
-              <div class="song-card" data-track-id="${escapeHtml(song.id || \'\')}" onclick="selectSearchResultTrack(${idx})">
+              <div class="song-card" data-track-id="${escapeHtml(song.id || '')}" onclick="selectSearchResultTrack(${idx})">
                 <div class="song-art-wrap">
                   <img src="${cover}" class="song-art-img" alt="${escapeHtml(title)}" loading="lazy" onerror="this.src='/static/fallback_cover.svg';">
                   <button class="song-play-btn" title="Play">
@@ -3702,6 +3733,7 @@
           grid.innerHTML = `<div style="color:var(--text-dim); padding:40px 0; grid-column:1/-1; text-align:center;">No results found for "${escapeHtml(q)}". Try searching another artist or song!</div>`;
         }
       } catch (err) {
+        if (err.name === 'AbortError' || q !== latestSearchQuery) return;
         grid.innerHTML = `<div style="color:#ef4444; padding:30px 0; grid-column:1/-1; text-align:center;">Error: ${escapeHtml(err.message)}</div>`;
       }
     }
@@ -3875,7 +3907,7 @@
         const duration = durSec > 0 ? formatTime(durSec) : '--:--';
 
         html += `
-          <div class="song-card" data-track-id="${escapeHtml(song.id || \'\')}" onclick="selectLikedTrack(${idx})">
+          <div class="song-card" data-track-id="${escapeHtml(song.id || '')}" onclick="selectLikedTrack(${idx})">
             <div class="song-art-wrap">
               <img src="${cover}" class="song-art-img" alt="${escapeHtml(title)}" onerror="this.src='/static/fallback_cover.svg';">
               <button class="song-play-btn" title="Play">

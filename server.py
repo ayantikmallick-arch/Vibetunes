@@ -31,7 +31,9 @@ BASE_DIR = Path(__file__).resolve().parent
 app = Flask(
     __name__,
     template_folder=str(BASE_DIR / "templates"),
-    static_folder=str(BASE_DIR / "static"),
+    # Vercel serves public/ files from its CDN. Keep Flask's local static
+    # handler for python server.py, but don't register it in production.
+    static_folder=None if os.environ.get("VERCEL") else str(BASE_DIR / "static"),
 )
 app.secret_key = os.environ.get("SECRET", "vibetunes_ultra_session_key_8821")
 app.config['TEMPLATES_AUTO_RELOAD'] = True
@@ -619,7 +621,18 @@ def search_suggestions():
     except Exception as e:
         print("Search suggestions error:", e)
 
-    # Fallback to Gaana search suggestions if needed
+    # YouTube Music suggestions avoid resolving full stream details while typing.
+    try:
+        yt_suggestions = ytmusic_client.get_suggestions(query, limit=6)
+        if yt_suggestions:
+            return jsonify({"status": True, "suggestions": [
+                {"title": title, "artist": "", "image": "/static/fallback_cover.svg"}
+                for title in yt_suggestions if title
+            ]})
+    except Exception:
+        pass
+
+    # Last-resort catalog fallback if the fast autocomplete sources are unavailable.
     try:
         g_results = gaana_client.search_songs(query, limit=5)
         if g_results:

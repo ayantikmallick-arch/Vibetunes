@@ -96,11 +96,27 @@ A modern, high-performance music streaming web application and companion Android
 
 ## Deployment (Vercel)
 
-The repository is configured for serverless Python Flask deployment on Vercel:
+Deploy the **VibeTunes repository** as one Flask application. Its backend calls
+JioSaavn, Gaana, YouTube Music, MusicBrainz, and LRCLIB; those provider APIs do
+not need separate Vercel projects. The ytmusicapi dependency is installed from
+the root requirements.txt and runs inside the Flask function.
 
-1. Import `ayantikmallick-arch/Vibetunes` into your Vercel dashboard.
-2. Select **Flask** (`./`) as the Framework Preset.
-3. Click **Deploy** — Vercel installs `requirements.txt` and routes all traffic to `server.py`.
+1. Import ayantikmallick-arch/Vibetunes into Vercel and keep the project root
+   at the repository root.
+2. Select the **Flask** framework preset, or let Vercel detect server.py and
+   the root requirements.txt.
+3. Add SECRET as a Vercel environment variable. Add GEMINI_API_KEY only if
+   you want Gemini-powered recommendations and playlist generation.
+4. Deploy, then check /api/health, /app, /login, /song/?query=Arijit%20Singh,
+   and /static/fallback_cover.svg.
+
+Static files used by Vercel live in public/static/; the same files are copied
+there from static/ so python server.py continues to work locally.
+
+**Persistence:** Vercel Functions do not provide durable local file storage.
+The current user_sessions.json implementation is local-development storage;
+search history and saved playback state need a persistent database to survive
+production requests. Search and playback catalogs do not depend on that file.
 
 ---
 

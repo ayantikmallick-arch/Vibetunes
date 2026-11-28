@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="50%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#18181b"/>
+    </linearGradient>
+    <linearGradient id="iconGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#a855f7"/>
+    </linearGradient>
+  </defs>
+  <rect width="500" height="500" fill="url(#bgGrad)"/>
+  <circle cx="250" cy="250" r="160" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="2"/>
+  <circle cx="250" cy="250" r="110" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="2"/>
+  <circle cx="250" cy="250" r="60" fill="url(#iconGrad)" opacity="0.85"/>
+  <polygon points="242,230 266,250 242,270" fill="#ffffff"/>
+  <text x="250" y="380" font-family="sans-serif" font-size="22" font-weight="700" fill="rgba(255,255,255,0.4)" text-anchor="middle" letter-spacing="3">VIBETUNES</text>
+</svg>

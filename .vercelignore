@@ -1,0 +1,4 @@
+static/
+venv/
+android/.gradle/
+android/app/.gradle/
