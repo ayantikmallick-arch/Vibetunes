@@ -1499,6 +1499,7 @@
     let suggestionRequestId = 0;
     let featuredTracks = [];
     let currentLibraryTracks = [];
+    let apkSearchResultCache = [];
     let categoryLoadId = 0;
     let apkSearchHistory = [];
 
@@ -1994,41 +1995,31 @@
       const q = (val || '').trim();
       const clearBtn = document.getElementById('searchClearBtn');
       clearBtn.style.display = q ? 'flex' : 'none';
-
-      clearTimeout(searchDebounceTimer);
-      clearTimeout(suggestionDebounceTimer);
+      clearTimeout(searchDebounceTimer); clearTimeout(suggestionDebounceTimer);
       searchRequestId++;
       const suggestionId = ++suggestionRequestId;
-      if (window.vibetunesApi && window.vibetunesApi.currentAbort) window.vibetunesApi.currentAbort.abort();
-      if (window.vibetunesApi && window.vibetunesApi.cancelSuggestions) window.vibetunesApi.cancelSuggestions();
+      if (window.vibetunesApi?.currentAbort) window.vibetunesApi.currentAbort.abort();
+      if (window.vibetunesApi?.cancelSuggestions) window.vibetunesApi.cancelSuggestions();
       document.getElementById('searchSuggestionsBox').style.display = 'none';
       document.getElementById('suggestionsList').innerHTML = '';
-
-      if (!q) {
-        document.getElementById('searchResultsSection').style.display = 'none';
-        document.getElementById('genreBrowseSection').style.display = 'flex';
-        return;
-      }
-      if (q.length < 3) {
-        document.getElementById('searchResultsSection').style.display = 'none';
-        document.getElementById('genreBrowseSection').style.display = 'flex';
-        return;
-      }
-
-      document.getElementById('searchResultsSection').style.display = 'flex';
-      document.getElementById('genreBrowseSection').style.display = 'none';
+      const results = document.getElementById('searchResultsSection');
+      const browse = document.getElementById('genreBrowseSection');
+      if (!q) { results.style.display = 'none'; browse.style.display = 'flex'; apkSearchResultCache = []; return; }
+      results.style.display = 'flex'; browse.style.display = 'none';
       document.getElementById('searchResultsHeader').innerHTML = `Search Results: <span style="color:var(--accent);">"${escapeHtml(q)}"</span>`;
-      document.getElementById('searchResultsGrid').innerHTML = getLoadingSkeletonHtml(4, `Searching "${escapeHtml(q)}"...`);
-
-      suggestionDebounceTimer = setTimeout(() => {
-        window.vibetunesApi.getSuggestions(q).then(suggestions => {
-          const input = document.getElementById('searchInput');
-          if (suggestionId === suggestionRequestId && input && input.value.trim() === q) {
-            renderSuggestions(suggestions, q);
-          }
-        }).catch(() => {});
-      }, 120);
-      searchDebounceTimer = setTimeout(() => executeSearch(q, false), 260);
+      const needle = q.toLocaleLowerCase();
+      const pool = [...apkSearchResultCache, ...currentLibraryTracks, ...featuredTracks, ...SEED_TRACKS];
+      const seen = new Set();
+      const preview = pool.filter(t => {
+        const title = String(t?.title || t?.song || '').toLocaleLowerCase();
+        const artist = String(t?.artist || t?.primary_artists || '').toLocaleLowerCase();
+        const key = String(t?.id || `${title}|${artist}`);
+        if (!t || seen.has(key) || (!title.includes(needle) && !artist.includes(needle))) return false;
+        seen.add(key); return true;
+      }).sort((a,b) => Number(!String(a.title || a.song || '').toLocaleLowerCase().startsWith(needle))-Number(!String(b.title || b.song || '').toLocaleLowerCase().startsWith(needle))).slice(0,16);
+      if (preview.length) { apkSearchResultCache = preview; renderSongGrid(preview, document.getElementById('searchResultsGrid')); }
+      else document.getElementById('searchResultsGrid').innerHTML = `<div style="color:var(--text-dim);padding:20px;grid-column:1/-1">Searching music catalogs…</div>`;
+      searchDebounceTimer = setTimeout(() => executeSearch(q, false), 0);
     }
 
     function submitSearch() {
@@ -2098,6 +2089,7 @@
         const songs = await window.vibetunesApi.searchSongs(q, 16, { smart });
         if (requestId !== searchRequestId) return;
         if (songs && songs.length > 0) {
+          apkSearchResultCache = songs;
           renderSongGrid(songs, grid);
         } else {
           grid.innerHTML = '<div style="color:var(--text-dim); padding:30px; grid-column:1/-1; text-align:center;">No songs found. Try another search.</div>';

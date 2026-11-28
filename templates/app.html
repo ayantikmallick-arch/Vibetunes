@@ -3558,53 +3558,55 @@
     }
 
 
+    function renderInstantSearchMatches(query) {
+      const q = query.toLocaleLowerCase();
+      const pool = [...(searchResultFeed || []), ...(currentFeed || []), ...(userLikedList || [])];
+      if (typeof activeCuratedPlaylist !== 'undefined' && activeCuratedPlaylist?.tracks) pool.push(...activeCuratedPlaylist.tracks);
+      const seen = new Set();
+      const matches = pool.filter(track => {
+        if (!track) return false;
+        const title = String(track.song || track.title || '').toLocaleLowerCase();
+        const artist = String(track.primary_artists || track.artist || track.singers || '').toLocaleLowerCase();
+        const key = String(track.id || `${title}|${artist}`);
+        if (seen.has(key) || (!title.includes(q) && !artist.includes(q))) return false;
+        seen.add(key); return true;
+      }).sort((a, b) => {
+        const norm = t => String(t.song || t.title || '').toLocaleLowerCase();
+        return Number(!norm(a).startsWith(q)) - Number(!norm(b).startsWith(q));
+      }).slice(0, 12);
+      if (!matches.length) return false;
+      searchResultFeed = matches;
+      const grid = document.getElementById('searchResultsGrid');
+      grid.innerHTML = matches.map((song, idx) => {
+        const title = song.song || song.title || 'Untitled';
+        const artist = song.primary_artists || song.artist || song.singers || 'Artist';
+        return `<div class="song-card" style="display:flex;align-items:center;gap:12px;padding:10px;cursor:pointer" onclick="selectSearchResultTrack(${idx})"><img src="${escapeHtml(song.image || '/static/fallback_cover.svg')}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:8px" onerror="this.src='/static/fallback_cover.svg'"><div style="min-width:0"><div class="song-title-text">${escapeHtml(title)}</div><div class="song-artist-text">${escapeHtml(artist)}</div></div><span style="margin-left:auto">▶</span></div>`;
+      }).join('');
+      return true;
+    }
+
     function handleDedicatedSearchInput(val) {
       const q = (val || '').trim();
       const clearBtn = document.getElementById('searchPageClearBtn');
       if (clearBtn) clearBtn.style.display = q ? 'flex' : 'none';
-
       clearTimeout(dedicatedSearchDebounce);
       clearTimeout(dedicatedSuggestionDebounce);
-      const suggestionId = ++dedicatedSuggestionRequestId;
+      ++dedicatedSuggestionRequestId;
       latestSearchQuery = q;
       if (currentSearchAbort) currentSearchAbort.abort();
       if (dedicatedSuggestionAbort) dedicatedSuggestionAbort.abort();
       hideDedicatedSuggestions();
       const suggestionList = document.getElementById('suggestionsList');
       if (suggestionList) suggestionList.innerHTML = '';
-
-      if (!q) {
-        document.getElementById('searchResultsSection').style.display = 'none';
-        document.getElementById('genreBrowseSection').style.display = 'flex';
-        return;
-      }
-      if (q.length < 3) {
-        document.getElementById('searchResultsSection').style.display = 'none';
-        document.getElementById('genreBrowseSection').style.display = 'flex';
-        return;
-      }
-
-      document.getElementById('searchResultsSection').style.display = 'block';
-      document.getElementById('genreBrowseSection').style.display = 'none';
-      document.getElementById('searchResultsHeading').innerHTML = `Search Results: <span style="color:var(--accent); font-weight:800;">"${escapeHtml(q)}"</span>`;
-      document.getElementById('searchResultsGrid').innerHTML = getLoadingSkeletonHtml(4, `Searching "${escapeHtml(q)}"...`);
-
-      dedicatedSuggestionDebounce = setTimeout(() => {
-        dedicatedSuggestionAbort = new AbortController();
-        fetch(`/api/search/suggestions?q=${encodeURIComponent(q)}`, { signal: dedicatedSuggestionAbort.signal })
-          .then(res => res.ok ? res.json() : null)
-          .then(data => {
-            const input = document.getElementById('dedicatedSearchInput');
-            if (suggestionId !== dedicatedSuggestionRequestId || !input || input.value.trim() !== q) return;
-            if (data && data.status && Array.isArray(data.suggestions) && data.suggestions.length > 0) {
-              renderDedicatedSuggestions(data.suggestions, q);
-            } else {
-              hideDedicatedSuggestions();
-            }
-          }).catch(() => {});
-      }, 120);
-
-      dedicatedSearchDebounce = setTimeout(() => executeDedicatedSearch(true), 260);
+      const results = document.getElementById('searchResultsSection');
+      const browse = document.getElementById('genreBrowseSection');
+      if (!q) { results.style.display = 'none'; browse.style.display = 'flex'; searchResultFeed = []; return; }
+      results.style.display = 'block'; browse.style.display = 'none';
+      document.getElementById('searchResultsHeading').innerHTML = `Search Results: <span style="color:var(--accent);font-weight:800;">"${escapeHtml(q)}"</span>`;
+      const hasPreview = renderInstantSearchMatches(q);
+      if (!hasPreview) document.getElementById('searchResultsGrid').innerHTML = `<div style="color:var(--text-dim);padding:24px 0;grid-column:1/-1">Searching music catalogs…</div>`;
+      // Query on every keystroke; abort + query identity prevent stale responses from replacing newer text.
+      dedicatedSearchDebounce = setTimeout(() => executeDedicatedSearch(true), 0);
     }
 
     function renderDedicatedSuggestions(suggestions, query) {
@@ -3696,7 +3698,7 @@
       browseSection.style.display = 'none';
       heading.innerHTML = `Search Results: <span style="color:var(--accent); font-weight:800;">"${escapeHtml(q)}"</span>`;
 
-      grid.innerHTML = getLoadingSkeletonHtml(6, `Searching "${escapeHtml(q)}" across music catalogs...`);
+      if (!isLive) grid.innerHTML = getLoadingSkeletonHtml(6, `Searching "${escapeHtml(q)}" across music catalogs...`);
 
       try {
         latestSearchQuery = q;
@@ -3758,7 +3760,7 @@
         }
       } catch (err) {
         if (err.name === 'AbortError' || q !== latestSearchQuery) return;
-        grid.innerHTML = `<div style="color:#ef4444; padding:30px 0; grid-column:1/-1; text-align:center;">Error: ${escapeHtml(err.message)}</div>`;
+        if (!searchResultFeed.length) grid.innerHTML = `<div style="color:#ef4444; padding:30px 0; grid-column:1/-1; text-align:center;">Error: ${escapeHtml(err.message)}</div>`;
       }
     }
 
