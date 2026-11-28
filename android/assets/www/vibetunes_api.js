@@ -67,16 +67,18 @@ function isPodcastOrNonMusic(item) {
 class VibeTunesAPI {
   constructor() {
     this.currentAbort = null;
+    this.suggestionAbort = null;
   }
 
   // Unified simultaneous search across JioSaavn, Gaana, and MusicBrainz
-  async searchSongs(query, limit = 20) {
+  async searchSongs(query, limit = 20, options = {}) {
     if (!query || !query.trim()) return [];
     const trimmed = query.trim();
     const mapped = CATEGORY_QUERY_MAP[trimmed.toLowerCase()] || trimmed;
+    const smart = options && options.smart ? 'true' : 'false';
 
     // Millisecond cache return
-    const cacheKey = mapped.toLowerCase();
+    const cacheKey = `${mapped.toLowerCase()}_smart_${smart}`;
     const cached = CLIENT_SEARCH_CACHE.get(cacheKey);
     if (cached && Date.now() - cached.createdAt < CLIENT_SEARCH_CACHE_TTL) {
       return cached.tracks.slice(0, limit);
@@ -94,8 +96,8 @@ class VibeTunesAPI {
     const qWords = cleanQ.split(' ').filter(Boolean);
     const shortQ = qWords.length > 4 ? qWords.slice(0, 4).join(' ') : (cleanQ.toLowerCase() !== mapped.toLowerCase() ? cleanQ : '');
 
-    const unifiedPromise = this._fetchUnifiedBackend(mapped, signal);
-    const unifiedShortPromise = shortQ ? this._fetchUnifiedBackend(shortQ, signal) : Promise.resolve([]);
+    const unifiedPromise = this._fetchUnifiedBackend(mapped, signal, smart);
+    const unifiedShortPromise = shortQ ? this._fetchUnifiedBackend(shortQ, signal, smart) : Promise.resolve([]);
     const [uniRes, uniShortRes] = await Promise.allSettled([unifiedPromise, unifiedShortPromise]);
 
     const uniTracks = [
@@ -164,9 +166,9 @@ class VibeTunesAPI {
     return t.toLowerCase().replace(/\(from\s+[^)]+\)/gi, '').replace(/\[from\s+[^\]]+\]/gi, '').replace(/[^\w\s]/gi, '').trim();
   }
 
-  async _fetchUnifiedBackend(query, signal) {
+  async _fetchUnifiedBackend(query, signal, smart = 'false') {
     try {
-      const resp = await fetch(`${VIBETUNES_BACKEND}/song/?query=${encodeURIComponent(query)}&songdata=true&lyrics=false`, { signal });
+      const resp = await fetch(`${VIBETUNES_BACKEND}/song/?query=${encodeURIComponent(query)}&songdata=true&lyrics=false&smart=${smart}`, { signal });
       if (!resp.ok) return [];
       const data = await resp.json();
       if (!Array.isArray(data)) return [];
@@ -280,13 +282,21 @@ class VibeTunesAPI {
   }
 
   // Instant Suggestions Autocomplete
+  cancelSuggestions() {
+    if (this.suggestionAbort) this.suggestionAbort.abort();
+    this.suggestionAbort = null;
+  }
+
   async getSuggestions(query) {
     if (!query || !query.trim()) return [];
     const q = query.trim();
+    this.cancelSuggestions();
+    this.suggestionAbort = new AbortController();
+    const signal = this.suggestionAbort.signal;
 
     try {
       const backendUrl = `${VIBETUNES_BACKEND}/api/search/suggestions?q=${encodeURIComponent(q)}`;
-      const backendResp = await fetch(backendUrl);
+      const backendResp = await fetch(backendUrl, { signal });
       if (backendResp.ok) {
         const backendData = await backendResp.json();
         const suggestions = backendData && Array.isArray(backendData.suggestions) ? backendData.suggestions : [];
@@ -302,7 +312,7 @@ class VibeTunesAPI {
 
     try {
       const url = `https://www.jiosaavn.com/api.php?__call=autocomplete.get&_format=json&_marker=0&cc=in&includeMetaTags=1&query=${encodeURIComponent(q)}`;
-      const resp = await fetch(url);
+      const resp = await fetch(url, { signal });
       if (resp.ok) {
         const data = await resp.json();
         const rawSongs = (data && data.songs && Array.isArray(data.songs.data)) ? data.songs.data : [];

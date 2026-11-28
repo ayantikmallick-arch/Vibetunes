@@ -656,18 +656,20 @@ def search_suggestions():
             })
         return rows
 
+    # Keep typeahead light: the submitted full search still fans out to every
+    # catalog, while autocomplete only waits on the two fastest music sources.
     providers = [
         ("jio", saavn_autocomplete),
-        ("gaana", lambda: gaana_client.search_songs(query, limit=8)),
-        ("yt", lambda: ytmusic_client.search_songs(query, limit=12)),
-        ("mb", lambda: musicbrainz_client.search_recordings(query, limit=8)),
+        ("yt", lambda: ytmusic_client.search_songs(query, limit=8)),
     ]
     candidates = []
-    with ThreadPoolExecutor(max_workers=len(providers)) as executor:
-        futures = [(name, executor.submit(fetch)) for name, fetch in providers]
-        for provider, future in futures:
+    executor = ThreadPoolExecutor(max_workers=len(providers))
+    futures = {executor.submit(fetch): name for name, fetch in providers}
+    try:
+        for future in as_completed(futures, timeout=1.5):
+            provider = futures[future]
             try:
-                for rank, row in enumerate(future.result(timeout=6) or []):
+                for rank, row in enumerate(future.result() or []):
                     if row:
                         candidate = dict(row)
                         candidate["_provider"] = provider
@@ -675,6 +677,10 @@ def search_suggestions():
                         candidates.append(candidate)
             except Exception:
                 continue
+    except TimeoutError:
+        pass
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
 
     for candidate in candidates:
         candidate["_provider_bonus"] = PROVIDER_SEARCH_PRIORITY.get(candidate.get("_provider"), 0) + max(
@@ -826,10 +832,11 @@ def search():
     if not query:
         return jsonify({"status": False, "error": "Query is required to search songs!"}), 400
 
+    smart_search = request.args.get("smart", "true").lower() != "false"
     original_query = query
-    corrected_query = correct_search_query(query)
+    corrected_query = correct_search_query(query) if smart_search else query
     query = corrected_query
-    cache_key = f"{original_query.lower()}_{lyrics}_{songdata}"
+    cache_key = f"{original_query.lower()}_{smart_search}_{lyrics}_{songdata}"
     now = time.time()
     if cache_key in SEARCH_CACHE:
         cached_time, cached_results = SEARCH_CACHE[cache_key]

@@ -3412,6 +3412,7 @@
     // DEDICATED SEARCH TAB SYSTEM
     // ========================================================
     let dedicatedSearchDebounce = null;
+    let dedicatedSuggestionDebounce = null;
     let searchResultFeed = [];
 
     const genrePresets = [
@@ -3563,21 +3564,34 @@
       if (clearBtn) clearBtn.style.display = q ? 'flex' : 'none';
 
       clearTimeout(dedicatedSearchDebounce);
+      clearTimeout(dedicatedSuggestionDebounce);
+      const suggestionId = ++dedicatedSuggestionRequestId;
+      latestSearchQuery = q;
+      if (currentSearchAbort) currentSearchAbort.abort();
+      if (dedicatedSuggestionAbort) dedicatedSuggestionAbort.abort();
+      hideDedicatedSuggestions();
+      const suggestionList = document.getElementById('suggestionsList');
+      if (suggestionList) suggestionList.innerHTML = '';
 
       if (!q) {
-        dedicatedSuggestionRequestId++;
-        latestSearchQuery = '';
-        if (currentSearchAbort) currentSearchAbort.abort();
-        hideDedicatedSuggestions();
+        document.getElementById('searchResultsSection').style.display = 'none';
+        document.getElementById('genreBrowseSection').style.display = 'flex';
+        return;
+      }
+      if (q.length < 3) {
         document.getElementById('searchResultsSection').style.display = 'none';
         document.getElementById('genreBrowseSection').style.display = 'flex';
         return;
       }
 
-      dedicatedSearchDebounce = setTimeout(() => {
-        const suggestionId = ++dedicatedSuggestionRequestId;
-        executeDedicatedSearch(true);
-        fetch(`/api/search/suggestions?q=${encodeURIComponent(q)}`)
+      document.getElementById('searchResultsSection').style.display = 'block';
+      document.getElementById('genreBrowseSection').style.display = 'none';
+      document.getElementById('searchResultsHeading').innerHTML = `Search Results: <span style="color:var(--accent); font-weight:800;">"${escapeHtml(q)}"</span>`;
+      document.getElementById('searchResultsGrid').innerHTML = getLoadingSkeletonHtml(4, `Searching "${escapeHtml(q)}"...`);
+
+      dedicatedSuggestionDebounce = setTimeout(() => {
+        dedicatedSuggestionAbort = new AbortController();
+        fetch(`/api/search/suggestions?q=${encodeURIComponent(q)}`, { signal: dedicatedSuggestionAbort.signal })
           .then(res => res.ok ? res.json() : null)
           .then(data => {
             const input = document.getElementById('dedicatedSearchInput');
@@ -3588,7 +3602,9 @@
               hideDedicatedSuggestions();
             }
           }).catch(() => {});
-      }, 320);
+      }, 120);
+
+      dedicatedSearchDebounce = setTimeout(() => executeDedicatedSearch(true), 260);
     }
 
     function renderDedicatedSuggestions(suggestions, query) {
@@ -3625,11 +3641,15 @@
       const input = document.getElementById('dedicatedSearchInput');
       if (input) input.value = title;
       dedicatedSuggestionRequestId++;
+      clearTimeout(dedicatedSuggestionDebounce);
+      if (dedicatedSuggestionAbort) dedicatedSuggestionAbort.abort();
       hideDedicatedSuggestions();
       executeDedicatedSearch();
     }
 
     function clearDedicatedSearch() {
+      clearTimeout(dedicatedSearchDebounce);
+      clearTimeout(dedicatedSuggestionDebounce);
       const input = document.getElementById('dedicatedSearchInput');
       if (input) {
         input.value = '';
@@ -3638,6 +3658,7 @@
       latestSearchQuery = '';
       dedicatedSuggestionRequestId++;
       if (currentSearchAbort) currentSearchAbort.abort();
+      if (dedicatedSuggestionAbort) dedicatedSuggestionAbort.abort();
       const clearBtn = document.getElementById('searchPageClearBtn');
       if (clearBtn) clearBtn.style.display = 'none';
       hideDedicatedSuggestions();
@@ -3648,10 +3669,13 @@
     let currentSearchAbort = null;
     let latestSearchQuery = '';
     let dedicatedSuggestionRequestId = 0;
+    let dedicatedSuggestionAbort = null;
 
     async function executeDedicatedSearch(isLive = false) {
       if (!isLive) {
         clearTimeout(dedicatedSearchDebounce);
+        clearTimeout(dedicatedSuggestionDebounce);
+        if (dedicatedSuggestionAbort) dedicatedSuggestionAbort.abort();
         dedicatedSuggestionRequestId++;
       }
       const input = document.getElementById('dedicatedSearchInput');
@@ -3679,7 +3703,8 @@
         if (currentSearchAbort) currentSearchAbort.abort();
         currentSearchAbort = new AbortController();
 
-        const res = await fetch(`/song/?query=${encodeURIComponent(q)}&songdata=true&lyrics=false`, { signal: currentSearchAbort.signal });
+        const smart = isLive ? 'false' : 'true';
+        const res = await fetch(`/song/?query=${encodeURIComponent(q)}&songdata=true&lyrics=false&smart=${smart}`, { signal: currentSearchAbort.signal });
         if (!res.ok) throw new Error(`Search service returned ${res.status}`);
         const songs = await res.json();
         if (q !== latestSearchQuery) return;

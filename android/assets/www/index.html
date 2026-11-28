@@ -1493,6 +1493,7 @@
     let hlsInstance = null;
     let userLikedList = JSON.parse(localStorage.getItem('vibetunes_liked') || '[]');
     let searchDebounceTimer = null;
+    let suggestionDebounceTimer = null;
     let currentSearchAbort = null;
     let searchRequestId = 0;
     let suggestionRequestId = 0;
@@ -1547,7 +1548,7 @@
       const query = apkSearchHistory[index];
       if (!query) return;
       document.getElementById('searchInput').value = query;
-      executeSearch(query);
+      executeSearch(query, true);
     }
 
     const audioEl = document.getElementById('vibeAudio');
@@ -1995,28 +1996,39 @@
       clearBtn.style.display = q ? 'flex' : 'none';
 
       clearTimeout(searchDebounceTimer);
+      clearTimeout(suggestionDebounceTimer);
+      searchRequestId++;
+      const suggestionId = ++suggestionRequestId;
+      if (window.vibetunesApi && window.vibetunesApi.currentAbort) window.vibetunesApi.currentAbort.abort();
+      if (window.vibetunesApi && window.vibetunesApi.cancelSuggestions) window.vibetunesApi.cancelSuggestions();
+      document.getElementById('searchSuggestionsBox').style.display = 'none';
+      document.getElementById('suggestionsList').innerHTML = '';
 
       if (!q) {
-        searchRequestId++;
-        suggestionRequestId++;
-        if (window.vibetunesApi && window.vibetunesApi.currentAbort) window.vibetunesApi.currentAbort.abort();
-        document.getElementById('searchSuggestionsBox').style.display = 'none';
+        document.getElementById('searchResultsSection').style.display = 'none';
+        document.getElementById('genreBrowseSection').style.display = 'flex';
+        return;
+      }
+      if (q.length < 3) {
         document.getElementById('searchResultsSection').style.display = 'none';
         document.getElementById('genreBrowseSection').style.display = 'flex';
         return;
       }
 
-      // Fast debounce for autocomplete & search
-      searchDebounceTimer = setTimeout(() => {
-        const suggestionId = ++suggestionRequestId;
-        executeSearch(q);
+      document.getElementById('searchResultsSection').style.display = 'flex';
+      document.getElementById('genreBrowseSection').style.display = 'none';
+      document.getElementById('searchResultsHeader').innerHTML = `Search Results: <span style="color:var(--accent);">"${escapeHtml(q)}"</span>`;
+      document.getElementById('searchResultsGrid').innerHTML = getLoadingSkeletonHtml(4, `Searching "${escapeHtml(q)}"...`);
+
+      suggestionDebounceTimer = setTimeout(() => {
         window.vibetunesApi.getSuggestions(q).then(suggestions => {
           const input = document.getElementById('searchInput');
           if (suggestionId === suggestionRequestId && input && input.value.trim() === q) {
             renderSuggestions(suggestions, q);
           }
         }).catch(() => {});
-      }, 180);
+      }, 120);
+      searchDebounceTimer = setTimeout(() => executeSearch(q, false), 260);
     }
 
     function submitSearch() {
@@ -2025,9 +2037,11 @@
       if (!query) return;
       saveApkSearchHistory(query);
       clearTimeout(searchDebounceTimer);
+      clearTimeout(suggestionDebounceTimer);
       suggestionRequestId++;
+      if (window.vibetunesApi && window.vibetunesApi.cancelSuggestions) window.vibetunesApi.cancelSuggestions();
       document.getElementById('searchSuggestionsBox').style.display = 'none';
-      executeSearch(query);
+      executeSearch(query, true);
     }
 
     function renderSuggestions(suggs, query) {
@@ -2060,11 +2074,13 @@
       input.value = title;
       saveApkSearchHistory(title);
       suggestionRequestId++;
+      clearTimeout(suggestionDebounceTimer);
+      if (window.vibetunesApi && window.vibetunesApi.cancelSuggestions) window.vibetunesApi.cancelSuggestions();
       document.getElementById('searchSuggestionsBox').style.display = 'none';
-      executeSearch(title);
+      executeSearch(title, true);
     }
 
-    async function executeSearch(query) {
+    async function executeSearch(query, smart = false) {
       if (!query || !query.trim()) return;
       const q = query.trim();
       const requestId = ++searchRequestId;
@@ -2079,7 +2095,7 @@
       header.innerHTML = `Search Results: <span style="color:var(--accent);">"${escapeHtml(q)}"</span>`;
 
       try {
-        const songs = await window.vibetunesApi.searchSongs(q, 16);
+        const songs = await window.vibetunesApi.searchSongs(q, 16, { smart });
         if (requestId !== searchRequestId) return;
         if (songs && songs.length > 0) {
           renderSongGrid(songs, grid);
@@ -2094,12 +2110,15 @@
     }
 
     function clearSearch() {
+      clearTimeout(searchDebounceTimer);
+      clearTimeout(suggestionDebounceTimer);
       const plSection = document.getElementById('playlistBrowseSection'); if (plSection) plSection.style.display = 'none';
       const input = document.getElementById('searchInput');
       input.value = '';
       searchRequestId++;
       suggestionRequestId++;
       if (window.vibetunesApi && window.vibetunesApi.currentAbort) window.vibetunesApi.currentAbort.abort();
+      if (window.vibetunesApi && window.vibetunesApi.cancelSuggestions) window.vibetunesApi.cancelSuggestions();
       document.getElementById('searchClearBtn').style.display = 'none';
       document.getElementById('searchSuggestionsBox').style.display = 'none';
       document.getElementById('searchResultsSection').style.display = 'none';
