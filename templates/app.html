@@ -3999,8 +3999,9 @@
     }
 
     function mountAndPlayTrack(song, shouldPlay = true) {
-      // Do not allow re-clicking / restarting the currently playing song
-      if (shouldPlay && activeTrack && song && activeTrack.id && song.id && activeTrack.id === song.id && audio && audio.src) {
+      // Skip only when this exact stream is already playing. A suggestion starts without a
+      // stream URL, then resolves one asynchronously; an old audio.src must not block that switch.
+      if (shouldPlay && activeTrack && song && activeTrack.id && song.id && activeTrack.id === song.id && audio && !audio.paused && (!song.media_url || !audio.src || audio.src === song.media_url)) {
         return;
       }
       activeTrack = song;
