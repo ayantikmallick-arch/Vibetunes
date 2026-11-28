@@ -10,9 +10,6 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.media.AudioAttributes;
-import android.media.AudioFocusRequest;
-import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
@@ -43,8 +40,6 @@ public class MediaPlaybackService extends Service {
     private MediaSession mediaSession;
     private PowerManager.WakeLock wakeLock;
     private WifiManager.WifiLock wifiLock;
-    private AudioManager audioManager;
-    private AudioFocusRequest audioFocusRequest;
     private NotificationManager notificationManager;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService artExecutor = Executors.newSingleThreadExecutor();
@@ -58,20 +53,10 @@ public class MediaPlaybackService extends Service {
     private long currentDurationMs = 0;
     private long currentPositionMs = 0;
 
-    private final AudioManager.OnAudioFocusChangeListener audioFocusListener = focusChange -> {
-        if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
-            if (currentIsPlaying) {
-                MainActivity.dispatchMediaAction("togglePlayPause");
-            }
-        }
-        // Keep playing through brief transient ducking / notifications so songs don't cut out
-    };
-
     @Override
     public void onCreate() {
         super.onCreate();
         notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         createNotificationChannel();
 
         mediaSession = new MediaSession(this, "VibeTunesMediaSession");
@@ -363,26 +348,6 @@ public class MediaPlaybackService extends Service {
         if (wifiLock != null && !wifiLock.isHeld()) {
             try { wifiLock.acquire(); } catch (Exception ignored) {}
         }
-        if (audioManager != null) {
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    if (audioFocusRequest == null) {
-                        AudioAttributes attrs = new AudioAttributes.Builder()
-                                .setUsage(AudioAttributes.USAGE_MEDIA)
-                                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                                .build();
-                        audioFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                                .setAudioAttributes(attrs)
-                                .setAcceptsDelayedFocusGain(true)
-                                .setOnAudioFocusChangeListener(audioFocusListener)
-                                .build();
-                    }
-                    audioManager.requestAudioFocus(audioFocusRequest);
-                } else {
-                    audioManager.requestAudioFocus(audioFocusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
-                }
-            } catch (Exception ignored) {}
-        }
     }
 
     private void releaseLocksOnly() {
@@ -396,15 +361,6 @@ public class MediaPlaybackService extends Service {
 
     private void releaseLocksAndFocus() {
         releaseLocksOnly();
-        if (audioManager != null) {
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && audioFocusRequest != null) {
-                    audioManager.abandonAudioFocusRequest(audioFocusRequest);
-                } else {
-                    audioManager.abandonAudioFocus(audioFocusListener);
-                }
-            } catch (Exception ignored) {}
-        }
     }
 
     @Override
