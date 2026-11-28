@@ -3587,7 +3587,7 @@
               hideDedicatedSuggestions();
             }
           }).catch(() => {});
-      }, 160);
+      }, 320);
     }
 
     function renderDedicatedSuggestions(suggestions, query) {
@@ -3671,9 +3671,7 @@
       browseSection.style.display = 'none';
       heading.innerHTML = `Search Results: <span style="color:var(--accent); font-weight:800;">"${escapeHtml(q)}"</span>`;
 
-      if (!isLive) {
-        grid.innerHTML = getLoadingSkeletonHtml(6, `Searching "${escapeHtml(q)}" simultaneously across high-fidelity catalog...`);
-      }
+      grid.innerHTML = getLoadingSkeletonHtml(6, `Searching "${escapeHtml(q)}" across music catalogs...`);
 
       try {
         latestSearchQuery = q;
