@@ -133,7 +133,10 @@ cmd_verify = [APKSIGNER, 'verify', '--verbose', final_apk]
 subprocess.run(cmd_verify, shell=True, check=True)
 print("APK signature verification passed!")
 
-# Copy final APK to web server's static directory so user can download directly
+# Copy final APK to local Flask static and Vercel public directories.
 dest_static_apk = r'F:\jiosaavn-test\static\vibetunes.apk'
-shutil.copyfile(final_apk, dest_static_apk)
-print(f"Copied final APK to {dest_static_apk} (Size: {os.path.getsize(dest_static_apk)} bytes)")
+dest_public_apk = r'F:\jiosaavn-test\public\static\vibetunes.apk'
+for destination in (dest_static_apk, dest_public_apk):
+    os.makedirs(os.path.dirname(destination), exist_ok=True)
+    shutil.copyfile(final_apk, destination)
+    print(f"Copied final APK to {destination} (Size: {os.path.getsize(destination)} bytes)")

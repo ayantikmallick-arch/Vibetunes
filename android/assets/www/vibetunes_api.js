@@ -2,12 +2,14 @@
 // Connects simultaneously to high-speed streaming and metadata endpoints.
 
 const PROVIDER_JIOSAAVN = 'https://jio-saavn-api-alpha.vercel.app';
+const VIBETUNES_BACKEND = (window.VIBETUNES_API_BASE || (location.protocol === 'http:' || location.protocol === 'https:' ? location.origin : 'https://vibetunes-six.vercel.app')).replace(/\/$/, '');
 const PROVIDER_GAANA = 'https://gaana-py-six.vercel.app';
 const PROVIDER_MUSICBRAINZ = 'https://musicbrainz.org/ws/2';
 const PROVIDER_LRCLIB = 'https://lrclib.net/api';
 
 // In-memory client cache for millisecond instantaneous responses
 const CLIENT_SEARCH_CACHE = new Map();
+const CLIENT_SEARCH_CACHE_TTL = 5 * 60 * 1000;
 const CLIENT_LYRICS_CACHE = new Map();
 
 // Comprehensive blacklist to eliminate podcasts, talks, sermons, and non-music audio
@@ -75,9 +77,11 @@ class VibeTunesAPI {
 
     // Millisecond cache return
     const cacheKey = mapped.toLowerCase();
-    if (CLIENT_SEARCH_CACHE.has(cacheKey)) {
-      return CLIENT_SEARCH_CACHE.get(cacheKey).slice(0, limit);
+    const cached = CLIENT_SEARCH_CACHE.get(cacheKey);
+    if (cached && Date.now() - cached.createdAt < CLIENT_SEARCH_CACHE_TTL) {
+      return cached.tracks.slice(0, limit);
     }
+    if (cached) CLIENT_SEARCH_CACHE.delete(cacheKey);
 
     if (this.currentAbort) {
       this.currentAbort.abort();
@@ -92,19 +96,40 @@ class VibeTunesAPI {
 
     const unifiedPromise = this._fetchUnifiedBackend(mapped, signal);
     const unifiedShortPromise = shortQ ? this._fetchUnifiedBackend(shortQ, signal) : Promise.resolve([]);
-    const jioPromise = this._fetchJioSaavn(mapped, signal);
-    const gaanaPromise = this._fetchGaana(mapped, signal);
-    const mbPromise = this._fetchMusicBrainz(mapped, signal);
-
-    const [uniRes, uniShortRes, jioRes, gaanaRes, mbRes] = await Promise.allSettled([unifiedPromise, unifiedShortPromise, jioPromise, gaanaPromise, mbPromise]);
+    const [uniRes, uniShortRes] = await Promise.allSettled([unifiedPromise, unifiedShortPromise]);
 
     const uniTracks = [
       ...(uniRes.status === 'fulfilled' ? uniRes.value : []),
       ...(uniShortRes.status === 'fulfilled' ? uniShortRes.value : [])
     ];
-    const jioTracks = jioRes.status === 'fulfilled' ? jioRes.value : [];
-    const gaanaTracks = gaanaRes.status === 'fulfilled' ? gaanaRes.value : [];
-    const mbTracks = mbRes.status === 'fulfilled' ? mbRes.value : [];
+    let jioTracks = [];
+    let gaanaTracks = [];
+    let mbTracks = [];
+
+    // The unified backend already merges all server-side catalogs. Only try
+    // browser-direct providers if it is unavailable, so CORS or a slow catalog
+    // cannot hold up a successful search.
+    const hasPlaybackOption = uniTracks.some(track => track.media_url || track.videoId);
+    if (!hasPlaybackOption && !signal.aborted) {
+      let fallbackTimer;
+      const fallbackPromise = Promise.allSettled([
+        this._fetchJioSaavn(mapped, signal),
+        this._fetchGaana(mapped, signal),
+        this._fetchMusicBrainz(mapped, signal)
+      ]);
+      const timedOut = new Promise(resolve => {
+        fallbackTimer = setTimeout(() => resolve(null), 5500);
+      });
+      const fallbackResults = await Promise.race([fallbackPromise, timedOut]);
+      clearTimeout(fallbackTimer);
+      if (fallbackResults) {
+        jioTracks = fallbackResults[0].status === 'fulfilled' ? fallbackResults[0].value : [];
+        gaanaTracks = fallbackResults[1].status === 'fulfilled' ? fallbackResults[1].value : [];
+        mbTracks = fallbackResults[2].status === 'fulfilled' ? fallbackResults[2].value : [];
+      } else if (this.currentAbort && this.currentAbort.signal === signal) {
+        this.currentAbort.abort();
+      }
+    }
 
     let merged = [];
     let seenTitles = new Map(); // normalized title -> index
@@ -130,7 +155,7 @@ class VibeTunesAPI {
     gaanaTracks.forEach(addTrack);
     mbTracks.forEach(t => { if (merged.length < limit) addTrack(t); });
 
-    CLIENT_SEARCH_CACHE.set(cacheKey, merged);
+    CLIENT_SEARCH_CACHE.set(cacheKey, { createdAt: Date.now(), tracks: merged });
     return merged.slice(0, limit);
   }
 
@@ -141,7 +166,7 @@ class VibeTunesAPI {
 
   async _fetchUnifiedBackend(query, signal) {
     try {
-      const resp = await fetch(`https://vibetunes-six.vercel.app/song/?query=${encodeURIComponent(query)}&songdata=true&lyrics=false`, { signal });
+      const resp = await fetch(`${VIBETUNES_BACKEND}/song/?query=${encodeURIComponent(query)}&songdata=true&lyrics=false`, { signal });
       if (!resp.ok) return [];
       const data = await resp.json();
       if (!Array.isArray(data)) return [];
@@ -160,6 +185,34 @@ class VibeTunesAPI {
     } catch (e) {
       return [];
     }
+  }
+
+  async getRandomFeed(category = '') {
+    try {
+      const suffix = category ? `?category=${encodeURIComponent(category)}` : '';
+      const resp = await fetch(`${VIBETUNES_BACKEND}/api/songs/random-feed${suffix}`);
+      if (!resp.ok) return [];
+      const data = await resp.json();
+      return Array.isArray(data.songs)
+        ? data.songs.map(item => ({
+            ...item,
+            title: item.song || item.title || 'Untitled',
+            artist: item.primary_artists || item.singers || item.artist || 'Artist',
+            duration: parseInt(item.duration || 0),
+            image: (item.image || '').replace('150x150', '500x500').replace('50x50', '500x500'),
+            media_url: item.media_url || '',
+            isHls: (item.media_url || '').includes('.m3u8')
+          })).filter(item => item.title)
+        : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  async getCategorySongs(category) {
+    const query = category === 'Trending Hits' ? 'Trending Songs' : category;
+    const songs = await this._fetchUnifiedBackend(query, new AbortController().signal);
+    return songs.length ? songs : this.searchSongs(query, 20);
   }
 
   async _fetchJioSaavn(query, signal) {
@@ -230,6 +283,22 @@ class VibeTunesAPI {
   async getSuggestions(query) {
     if (!query || !query.trim()) return [];
     const q = query.trim();
+
+    try {
+      const backendUrl = `${VIBETUNES_BACKEND}/api/search/suggestions?q=${encodeURIComponent(q)}`;
+      const backendResp = await fetch(backendUrl);
+      if (backendResp.ok) {
+        const backendData = await backendResp.json();
+        const suggestions = backendData && Array.isArray(backendData.suggestions) ? backendData.suggestions : [];
+        if (suggestions.length) return suggestions.filter(s => s && s.title).slice(0, 6).map(s => ({
+          title: s.title,
+          artist: s.artist || 'Artist',
+          image: s.image || './static/fallback_cover.svg'
+        }));
+      }
+    } catch (e) {
+      // Keep autocomplete usable if the app backend is temporarily unavailable.
+    }
 
     try {
       const url = `https://www.jiosaavn.com/api.php?__call=autocomplete.get&_format=json&_marker=0&cc=in&includeMetaTags=1&query=${encodeURIComponent(q)}`;

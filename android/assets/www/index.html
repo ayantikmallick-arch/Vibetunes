@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>VibeTunes — Mobile Music Stream</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -42,6 +42,7 @@
       color: var(--text);
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       height: 100vh;
+      height: 100dvh;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -432,7 +433,7 @@
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 0 44px 0 44px;
+      padding: 0 112px 0 44px;
       font-family: inherit;
       font-size: 0.95rem;
       font-weight: 600;
@@ -443,6 +444,21 @@
 
     .search-input-field:focus {
       border-color: var(--accent);
+    }
+
+    .search-submit-btn {
+      position: absolute;
+      right: 42px;
+      height: 34px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     .search-icon-left {
@@ -556,7 +572,7 @@
     /* BOTTOM FLOATING PLAYER BAR */
     .bottom-player-bar {
       position: fixed;
-      bottom: 60px; /* Above the mobile dock */
+      bottom: calc(60px + env(safe-area-inset-bottom, 0px)); /* Above the mobile dock */
       left: 10px;
       right: 10px;
       height: 60px;
@@ -614,8 +630,8 @@
     }
 
     .player-btn-circle {
-      width: 38px;
-      height: 38px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
       background: #ffffff;
       color: #090a0d;
@@ -634,7 +650,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 6px;
+      padding: 8px;
+      min-width: 40px;
+      min-height: 40px;
     }
 
     .player-btn-icon:hover {
@@ -655,6 +673,7 @@
       justify-content: space-around;
       z-index: 100;
       padding-bottom: env(safe-area-inset-bottom, 0px);
+      min-height: calc(60px + env(safe-area-inset-bottom, 0px));
     }
 
     .dock-tab-btn {
@@ -823,6 +842,9 @@
 
     /* MULTI-SCREEN MOBILE OPTIMIZATIONS (Compact, Standard, Foldable, Tablet) */
     @media (max-width: 360px) {
+      .player-mini-ctrls { gap: 2px; }
+      .player-mini-ctrls .player-btn-icon:first-child,
+      .player-mini-ctrls .player-btn-icon:nth-last-child(1) { display: none; }
       .vibe-scroll-arena { padding: 10px 10px 130px !important; gap: 16px !important; }
       .top-backdrop-grid { gap: 6px !important; }
       .backdrop-song-card { height: 50px !important; }
@@ -1083,7 +1105,29 @@
         cursor: pointer !important;
         flex-shrink: 0 !important;
       }
+      #searchResultsGrid .song-card {
+        min-height: 54px !important; height: 54px !important;
+        padding: 7px 10px !important; gap: 10px !important; border-radius: 9px !important;
+      }
+      #searchResultsGrid .song-art-wrap,
+      #searchResultsGrid .song-art-img { width: 38px !important; height: 38px !important; }
+      #searchResultsGrid .song-card-info-col { gap: 0 !important; }
+      #searchResultsGrid .song-title-text { color: #ff5a36 !important; font-size: .88rem !important; }
+      #searchResultsGrid .song-artist-text { font-size: .72rem !important; }
+      #searchResultsGrid .song-meta-details,
+      #searchResultsGrid .song-dur-text,
+      #searchResultsGrid .btn-card-heart { display: none !important; }
+      #searchResultsGrid .song-card-footer { margin-left: auto !important; }
+      #searchResultsGrid .mobile-row-play-btn {
+        width: 30px !important; height: 30px !important; color: #101116 !important;
+        background: #fff !important; border: 0 !important;
+      }
     }
+
+    .apk-recent-searches { display:flex; flex-wrap:wrap; gap:7px; }
+    .apk-recent-search-chip { border:1px solid var(--border); background:var(--panel); color:var(--text-muted); border-radius:999px; padding:7px 11px; font-size:.78rem; }
+    .apk-mood-row { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--text-muted); font-size:.82rem; }
+    .apk-mood-row select { max-width:58%; background:var(--panel); border:1px solid var(--border); border-radius:9px; color:#fff; padding:8px 10px; }
 
 
     @keyframes vibeEqBounce {
@@ -1226,7 +1270,7 @@
         </div>
         <nav class="sub-nav-bar" id="categoryNavBar">
           <button class="cat-pill active" onclick="loadCategory('Discover Songs', this)">Discover Songs</button>
-          <button class="cat-pill" onclick="loadCategory('Trending Hits', this)">Trending Hits</button>
+          <button class="cat-pill" onclick="loadCategory('Trending Songs', this)">Trending Hits</button>
           <button class="cat-pill" onclick="loadCategory('Bollywood Romance', this)">Bollywood Romance</button>
           <button class="cat-pill" onclick="loadCategory('Punjabi Hits', this)">Punjabi Hits</button>
           <button class="cat-pill" onclick="loadCategory('Global Hits', this)">Global Hits</button>
@@ -1243,7 +1287,8 @@
     <div class="tab-view" id="viewSearch">
       <div class="search-input-wrap">
         <svg class="search-icon-left" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-        <input type="text" class="search-input-field" id="searchInput" placeholder="Search songs, artists, soundtracks..." autocomplete="off" spellcheck="false" oninput="handleSearchInput(this.value)">
+        <input type="search" class="search-input-field" id="searchInput" placeholder="Search songs, artists, soundtracks..." autocomplete="off" spellcheck="false" oninput="handleSearchInput(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault(); submitSearch();}">
+        <button type="button" class="search-submit-btn" onclick="submitSearch()" aria-label="Search songs">Search</button>
         <button type="button" class="search-clear-btn" id="searchClearBtn" onclick="clearSearch()">&times;</button>
       </div>
 
@@ -1260,6 +1305,12 @@
 
       <!-- Browse All Genres (When query is empty) -->
       <div id="genreBrowseSection" style="display:flex; flex-direction:column; gap:12px;">
+        <label class="apk-mood-row">Auto-play mood
+          <select id="apkMoodSelect" onchange="localStorage.setItem('vibetunes_mood', this.value)" aria-label="Choose auto-play mood">
+            <option value="">Match what I’m playing</option><option>Happy</option><option>Chill</option><option>Romantic</option><option>Focused</option><option>Sad</option><option>Energetic</option>
+          </select>
+        </label>
+        <div id="apkRecentSearches" class="apk-recent-searches" style="display:none;"></div>
         <div class="section-header-title">Browse All Genres</div>
         <div class="genre-grid" id="genreTilesGrid"></div>
       </div>
@@ -1450,6 +1501,63 @@
     let userLikedList = JSON.parse(localStorage.getItem('vibetunes_liked') || '[]');
     let searchDebounceTimer = null;
     let currentSearchAbort = null;
+    let searchRequestId = 0;
+    let suggestionRequestId = 0;
+    let featuredTracks = [];
+    let currentLibraryTracks = [];
+    let categoryLoadId = 0;
+    let apkSearchHistory = [];
+
+    function loadApkSearchHistory() {
+      try { apkSearchHistory = JSON.parse(localStorage.getItem('vibetunes_search_history') || '[]'); }
+      catch (_) { apkSearchHistory = []; }
+      const moodSelect = document.getElementById('apkMoodSelect');
+      if (moodSelect) moodSelect.value = localStorage.getItem('vibetunes_mood') || '';
+      renderApkSearchHistory();
+    }
+
+    function saveApkSearchHistory(query) {
+      const q = (query || '').trim();
+      if (!q) return;
+      apkSearchHistory = [q, ...apkSearchHistory.filter(item => item.toLowerCase() !== q.toLowerCase())].slice(0, 20);
+      try { localStorage.setItem('vibetunes_search_history', JSON.stringify(apkSearchHistory)); } catch (_) {}
+      renderApkSearchHistory();
+      if (apkCurrentUser && apkCurrentUser.email) {
+        fetch('https://vibetunes-six.vercel.app/api/user/save-search', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: apkCurrentUser.email, query: q })
+        }).catch(() => {});
+      }
+    }
+
+    async function syncApkSearchHistory() {
+      if (!apkCurrentUser || !apkCurrentUser.email) return;
+      try {
+        const res = await fetch(`https://vibetunes-six.vercel.app/api/user/get-search-history?email=${encodeURIComponent(apkCurrentUser.email)}`);
+        const data = await res.json();
+        if (data.status && Array.isArray(data.history)) {
+          apkSearchHistory = [...data.history, ...apkSearchHistory].filter((q, i, all) => q && all.findIndex(x => x.toLowerCase() === q.toLowerCase()) === i).slice(0, 20);
+          localStorage.setItem('vibetunes_search_history', JSON.stringify(apkSearchHistory));
+          renderApkSearchHistory();
+        }
+      } catch (_) {}
+    }
+
+    function renderApkSearchHistory() {
+      const box = document.getElementById('apkRecentSearches');
+      if (!box) return;
+      box.style.display = apkSearchHistory.length ? 'flex' : 'none';
+      box.innerHTML = apkSearchHistory.slice(0, 8).map((q, index) =>
+        `<button class="apk-recent-search-chip" onclick="runRecentApkSearch(${index})">${escapeHtml(q)}</button>`
+      ).join('');
+    }
+
+    function runRecentApkSearch(index) {
+      const query = apkSearchHistory[index];
+      if (!query) return;
+      document.getElementById('searchInput').value = query;
+      executeSearch(query);
+    }
 
     const audioEl = document.getElementById('vibeAudio');
 
@@ -1548,8 +1656,8 @@
     // Initialization
     window.addEventListener('DOMContentLoaded', () => {
       updateGreeting();
-      renderQuickPicks();
-      loadSuggestedSongs();
+      loadApkSearchHistory();
+      renderQuickPicks(SEED_TRACKS.slice(0, 6));
       loadCategory('Discover Songs');
       renderGenreBrowseTiles();
       updateLikedCountBadge();
@@ -1626,18 +1734,31 @@
     }
 
     // Render Top Quick Picks (2 per row on mobile)
-    function renderQuickPicks() {
+    function renderQuickPicks(songs = []) {
       const grid = document.getElementById('backdropGrid');
+      const candidates = Array.isArray(songs) ? songs.filter(Boolean) : [];
+      const seen = new Set(candidates.map(track => track.id).filter(Boolean));
+      for (const track of SEED_TRACKS) {
+        if (candidates.length >= 6) break;
+        if (!track.id || !seen.has(track.id)) {
+          candidates.push(track);
+          if (track.id) seen.add(track.id);
+        }
+      }
+      featuredTracks = candidates.slice(0, 6);
       let html = '';
-      SEED_TRACKS.forEach((track, idx) => {
+      featuredTracks.forEach((track, idx) => {
+        const title = track.title || track.song || 'Untitled';
+        const artist = track.artist || track.primary_artists || track.singers || 'Artist';
+        const cover = track.image || './static/fallback_cover.svg';
         html += `
-          <div class="backdrop-song-card" style="background-image: url('${track.image}');" onclick="playSeedTrack(${idx})">
+          <div class="backdrop-song-card" style="background-image: url('${cover}');" onclick="playSeedTrack(${idx})">
             <div class="backdrop-card-overlay"></div>
             <div class="backdrop-card-content">
-              <img src="${track.image}" class="backdrop-art-img" alt="${escapeHtml(track.title)}" onerror="this.src='./static/fallback_cover.svg';">
+              <img src="${cover}" class="backdrop-art-img" alt="${escapeHtml(title)}" onerror="this.src='./static/fallback_cover.svg';">
               <div class="backdrop-text-wrap">
-                <div class="backdrop-title">${escapeHtml(track.title)}</div>
-                <div class="backdrop-artist">${escapeHtml(track.artist)}</div>
+                <div class="backdrop-title">${escapeHtml(title)}</div>
+                <div class="backdrop-artist">${escapeHtml(artist)}</div>
               </div>
               <div class="backdrop-play-icon">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
@@ -1649,24 +1770,16 @@
       grid.innerHTML = html;
     }
 
-    // Suggested Songs
-    async function loadSuggestedSongs() {
+    // Suggested songs share the same home-feed batch as the browser player.
+    function renderSuggestedSongs(songs) {
       const grid = document.getElementById('suggestedSongsGrid');
-      grid.innerHTML = getLoadingSkeletonHtml(6, "Personalizing your stream crate...");
-      try {
-        const songs = await window.vibetunesApi.searchSongs('Bollywood Hits 2024', 6);
-        if (songs && songs.length > 0) {
-          renderSongGrid(songs, grid);
-        } else {
-          renderSongGrid(SEED_TRACKS, grid);
-        }
-      } catch (e) {
-        renderSongGrid(SEED_TRACKS, grid);
-      }
+      const picks = Array.isArray(songs) ? (songs.length >= 6 ? songs.slice(4, 12) : songs.slice(0, 6)) : [];
+      renderSongGrid(picks.length ? picks : SEED_TRACKS.slice(0, 6), grid);
     }
 
-    // Category Loading
+    // Category Loading uses the same backend routes and category names as the browser player.
     async function loadCategory(catName, btnEl) {
+      const requestId = ++categoryLoadId;
       if (btnEl) {
         document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
         btnEl.classList.add('active');
@@ -1676,28 +1789,30 @@
         heading.innerHTML = `<span>${escapeHtml(catName)}</span>`;
       }
       const grid = document.getElementById('discoveryGrid');
-      grid.innerHTML = getLoadingSkeletonHtml(6, `Tuning multi-provider stream for "${escapeHtml(catName)}"...`);
-
-      const catQueryMap = {
-        'Discover Songs': 'Top Bollywood Hits 2024',
-        'Trending Hits': 'Trending Hindi Songs',
-        'Bollywood Romance': 'Romantic Hindi Hits',
-        'Punjabi Hits': 'Top Punjabi Hits',
-        'Global Hits': 'Global Top Billboard Hits',
-        'Chill & Lo-Fi': 'Bollywood Lofi Chill',
-        'Acoustic & Indie': 'Indian Acoustic Indie'
-      };
-      const query = catQueryMap[catName] || catName;
+      grid.innerHTML = getLoadingSkeletonHtml(6, `Loading the shared "${escapeHtml(catName)}" library...`);
 
       try {
-        const songs = await window.vibetunesApi.searchSongs(query, 12);
+        const songs = catName === 'Discover Songs'
+          ? await window.vibetunesApi.getRandomFeed()
+          : await window.vibetunesApi.getCategorySongs(catName);
+        if (requestId !== categoryLoadId) return;
         if (songs && songs.length > 0) {
+          currentLibraryTracks = songs;
           renderSongGrid(songs, grid);
+          renderQuickPicks(songs);
+          renderSuggestedSongs(songs);
         } else {
-          renderSongGrid(SEED_TRACKS, grid);
+          currentLibraryTracks = SEED_TRACKS.slice(0, 6);
+          renderSongGrid(currentLibraryTracks, grid);
+          renderQuickPicks(currentLibraryTracks);
+          renderSuggestedSongs(currentLibraryTracks);
         }
       } catch (e) {
-        renderSongGrid(SEED_TRACKS, grid);
+        if (requestId !== categoryLoadId) return;
+        currentLibraryTracks = SEED_TRACKS.slice(0, 6);
+        renderSongGrid(currentLibraryTracks, grid);
+        renderQuickPicks(currentLibraryTracks);
+        renderSuggestedSongs(currentLibraryTracks);
       }
     }
 
@@ -1756,8 +1871,8 @@
 
     // Playback functions
     function playSeedTrack(idx) {
-      const track = SEED_TRACKS[idx];
-      playlistQueue = SEED_TRACKS;
+      const track = featuredTracks[idx] || SEED_TRACKS[idx];
+      playlistQueue = featuredTracks.length ? featuredTracks : SEED_TRACKS.slice(0, 6);
       currentQueueIndex = idx;
       playTrack(track);
     }
@@ -1778,8 +1893,8 @@
       const bar = document.getElementById('playerBar');
       bar.classList.add('active');
 
-      document.getElementById('playerTitle').textContent = track.title || 'Untitled';
-      document.getElementById('playerArtist').textContent = track.artist || 'Artist';
+      document.getElementById('playerTitle').textContent = track.title || track.song || 'Untitled';
+      document.getElementById('playerArtist').textContent = track.artist || track.primary_artists || track.singers || 'Artist';
       document.getElementById('playerCover').src = track.image || './static/fallback_cover.svg';
 
       updateHeartButtonState();
@@ -1787,10 +1902,9 @@
       // Check if HLS stream or standard media URL
       const url = track.media_url;
       if (!url) {
-        const q = `${track.title || track.song || ''} ${track.artist || track.primary_artists || ''}`.trim();
+        const q = `${track.title || track.song || ''} ${track.artist || track.primary_artists || track.singers || ''}`.trim();
         if (q) {
-          fetch(`https://vibetunes-six.vercel.app/song/?query=${encodeURIComponent(q)}&songdata=true&lyrics=false`)
-            .then(r => r.json())
+          window.vibetunesApi.searchSongs(q, 12)
             .then(matches => {
               const playable = Array.isArray(matches) && matches.find(m => m.media_url);
               if (playable && currentTrack === track) {
@@ -1801,7 +1915,7 @@
               } else if (currentTrack === track && track.videoId) {
                 playApkYtVideo(track.videoId);
               } else if (currentTrack === track && window.AndroidBridge && window.AndroidBridge.showToast) {
-                window.AndroidBridge.showToast('Audio stream unavailable for this track');
+                window.AndroidBridge.showToast('No playable stream was available from the connected providers');
               }
             }).catch(() => {
               if (currentTrack === track && track.videoId) {
@@ -1840,7 +1954,7 @@
       }
 
       if (window.AndroidBridge && window.AndroidBridge.showToast) {
-        window.AndroidBridge.showToast(`Playing: ${track.title}`);
+        window.AndroidBridge.showToast(`Playing: ${track.title || track.song || 'track'}`);
       }
     }
 
@@ -1867,13 +1981,19 @@
         currentQueueIndex++;
         playTrack(playlistQueue[currentQueueIndex]);
       } else {
-        // Automatically search and play matching vibe in background
+        // Request a mood-aware next-song match from the backend Gemini service.
         if (currentTrack) {
-          window.vibetunesApi.searchSongs(currentTrack.title, 5).then(songs => {
-            if (songs && songs.length > 1) {
-              playSingleTrack(songs[1]);
-            }
-          });
+          const mood = localStorage.getItem('vibetunes_mood') || '';
+          const backend = 'https://vibetunes-six.vercel.app';
+          fetch(`${backend}/api/recommendations/vibe?title=${encodeURIComponent(currentTrack.title || currentTrack.song || '')}&artist=${encodeURIComponent(currentTrack.artist || currentTrack.primary_artists || '')}&mood=${encodeURIComponent(mood)}`)
+            .then(res => res.json()).then(data => {
+              const next = (data.recommendations || []).find(song => song.id !== currentTrack.id && (song.media_url || song.videoId));
+              if (next) { playSingleTrack(next); return; }
+              return window.vibetunesApi.searchSongs(currentTrack.title || '', 5).then(songs => {
+                const fallback = songs.find(song => song.id !== currentTrack.id);
+                if (fallback) playSingleTrack(fallback);
+              });
+            }).catch(() => {});
         }
       }
     }
@@ -1887,6 +2007,9 @@
       clearTimeout(searchDebounceTimer);
 
       if (!q) {
+        searchRequestId++;
+        suggestionRequestId++;
+        if (window.vibetunesApi && window.vibetunesApi.currentAbort) window.vibetunesApi.currentAbort.abort();
         document.getElementById('searchSuggestionsBox').style.display = 'none';
         document.getElementById('searchResultsSection').style.display = 'none';
         document.getElementById('genreBrowseSection').style.display = 'flex';
@@ -1894,16 +2017,27 @@
       }
 
       // Fast debounce for autocomplete & search
-      searchDebounceTimer = setTimeout(async () => {
-        // 1. Fetch Popular Autocomplete Suggestions
-        try {
-          const suggs = await window.vibetunesApi.getSuggestions(q);
-          renderSuggestions(suggs, q);
-        } catch (e) {}
-
-        // 2. Fetch and Live-Overwrite Search Results
+      searchDebounceTimer = setTimeout(() => {
+        const suggestionId = ++suggestionRequestId;
         executeSearch(q);
+        window.vibetunesApi.getSuggestions(q).then(suggestions => {
+          const input = document.getElementById('searchInput');
+          if (suggestionId === suggestionRequestId && input && input.value.trim() === q) {
+            renderSuggestions(suggestions, q);
+          }
+        }).catch(() => {});
       }, 180);
+    }
+
+    function submitSearch() {
+      const input = document.getElementById('searchInput');
+      const query = input ? input.value.trim() : '';
+      if (!query) return;
+      saveApkSearchHistory(query);
+      clearTimeout(searchDebounceTimer);
+      suggestionRequestId++;
+      document.getElementById('searchSuggestionsBox').style.display = 'none';
+      executeSearch(query);
     }
 
     function renderSuggestions(suggs, query) {
@@ -1917,7 +2051,7 @@
       let html = '';
       suggs.slice(0, 5).forEach(s => {
         html += `
-          <div class="search-suggestion-item" onclick="selectSuggestion('${escapeHtml(s.title)}')">
+          <div class="search-suggestion-item" onclick="selectSuggestion(${JSON.stringify(s.title).replace(/"/g, '&quot;')})">
             <img src="${s.image}" class="sugg-art-img" alt="${escapeHtml(s.title)}" onerror="this.src='./static/fallback_cover.svg';">
             <div class="sugg-info">
               <div class="sugg-title">${escapeHtml(s.title)}</div>
@@ -1934,6 +2068,8 @@
     function selectSuggestion(title) {
       const input = document.getElementById('searchInput');
       input.value = title;
+      saveApkSearchHistory(title);
+      suggestionRequestId++;
       document.getElementById('searchSuggestionsBox').style.display = 'none';
       executeSearch(title);
     }
@@ -1941,6 +2077,7 @@
     async function executeSearch(query) {
       if (!query || !query.trim()) return;
       const q = query.trim();
+      const requestId = ++searchRequestId;
 
       const resultsSection = document.getElementById('searchResultsSection');
       const browseSection = document.getElementById('genreBrowseSection');
@@ -1953,13 +2090,14 @@
 
       try {
         const songs = await window.vibetunesApi.searchSongs(q, 16);
+        if (requestId !== searchRequestId) return;
         if (songs && songs.length > 0) {
           renderSongGrid(songs, grid);
         } else {
           grid.innerHTML = '<div style="color:var(--text-dim); padding:30px; grid-column:1/-1; text-align:center;">No songs found. Try another search.</div>';
         }
       } catch (e) {
-        if (e.name !== 'AbortError') {
+        if (e.name !== 'AbortError' && requestId === searchRequestId) {
           grid.innerHTML = '<div style="color:var(--text-dim); padding:30px; grid-column:1/-1; text-align:center;">Search error. Check network connection.</div>';
         }
       }
@@ -1969,6 +2107,9 @@
       const plSection = document.getElementById('playlistBrowseSection'); if (plSection) plSection.style.display = 'none';
       const input = document.getElementById('searchInput');
       input.value = '';
+      searchRequestId++;
+      suggestionRequestId++;
+      if (window.vibetunesApi && window.vibetunesApi.currentAbort) window.vibetunesApi.currentAbort.abort();
       document.getElementById('searchClearBtn').style.display = 'none';
       document.getElementById('searchSuggestionsBox').style.display = 'none';
       document.getElementById('searchResultsSection').style.display = 'none';
@@ -2242,6 +2383,7 @@
                 name: user.displayName || (user.email ? user.email.split('@')[0] : 'Listener')
               };
               localStorage.setItem('vibetunes_apk_user', JSON.stringify(apkCurrentUser));
+              syncApkSearchHistory();
             } else {
               apkCurrentUser = null;
               localStorage.removeItem('vibetunes_apk_user');
