@@ -6,7 +6,7 @@
 [![Android: 7.0+](https://img.shields.io/badge/Android-7.0+-3ddc84.svg?style=flat-square&logo=android&logoColor=white)](https://github.com/ayantikmallick-arch/Vibetunes/releases/latest)
 [![Deployment: Vercel](https://img.shields.io/badge/Vercel-Deployed-000000.svg?style=flat-square&logo=vercel&logoColor=white)](https://vibetunes-six.vercel.app/)
 
-A modern, high-performance music streaming web application and companion Android APK featuring a unified multi-source catalog, synchronized dynamic lyrics, curated daily playlists, Firebase authentication, and native background playback.
+VibeTunes is an open-source music player for web and Android, with multi-provider search, live song suggestions, synced lyrics, curated playlists, Firebase sign-in, and background playback.
 
 ---
 
@@ -19,24 +19,23 @@ A modern, high-performance music streaming web application and companion Android
 
 ---
 
-## Release v1.0.3 Changelog and Improvements
+## What's New in v1.1.0
 
-- **Expanded Curated Playlists (327 Verified Hit Songs):** Populated all 12 browse genres (Bollywood Hits, Punjabi Pop, Romantic Melodies, Chill & Lo-Fi, Global Top 50, Hip-Hop Beats, Acoustic & Indie, 90s Retro Classics, Party & Dance, Devotional, Rock & Alternative, Night Moods) with 24–30 verified songs each, 500x500 artwork, and daily deterministic rotation.
-- **Simultaneous Multi-Source Search & Conflict Merging:** Parallel 4-worker search engine that merges conflicting/duplicate results by normalized title and artist overlap, enriches missing album/duration/artwork metadata, and ranks by relevance and consensus.
-- **Mobile Horizontal Search Cards:** Redesigned search results on mobile screens (`<= 640px`) and Android APK into sleek horizontal row cards with thumbnail, title, artist, album/language/duration metadata, heart toggle, and circular play button (while preserving the desktop grid on PC).
-- **Firebase Authentication (Web & APK):** Integrated Google OAuth and Email/Password authentication on both the web client (`/login`) and inside the Android APK.
-- **Vercel Serverless Routing Fix:** Configured clean Flask deployment routing so `/`, `/app`, `/login`, and `/api/*` resolve seamlessly in production.
-- **MIT License & Privacy Hardening:** Added official `LICENSE` file, excluded sensitive config/keystore files via `.gitignore`, and sanitized all UI and metadata.
-
+- **Live horizontal song suggestions:** Matching rows appear below the search field and refresh for the current query. Selecting a row searches for that song; its play button resolves a playable stream and starts playback.
+- **Mobile search controls:** The Search button aligns at the right edge when the field is empty, then shifts to make room for the clear button after text is entered.
+- **Phone layouts:** Web and APK use compact touch-friendly suggestion rows and horizontal search results on narrow screens.
+- **Multi-provider catalog:** Song search combines JioSaavn, Gaana, YouTube Music, and MusicBrainz results. LRCLIB supplies lyrics.
+- **Optional Gemini features:** `GEMINI_API_KEY` enables typo correction for submitted searches, vibe recommendations, and playlist generation. Live typeahead skips AI correction to keep typing responsive.
+- **Core app features:** Curated genre playlists, synced lyrics, Firebase sign-in, Vercel routing, and the MIT license remain included.
 ---
 
 ## Core Features
 
-- **Concurrent Catalog Search:** Millisecond responses backed by in-memory caching and parallel conflict resolution.
+- **Concurrent Catalog Search:** Searches supported music catalogs in parallel, merges duplicates, ranks relevant matches, and caches recent queries.
 - **Curated Daily Playlists:** Click any browse banner to open a dedicated playlist view with hero header, "Play All" button, and daily track rotation without polluting the search bar.
 - **Dynamic Synced Lyrics:** Real-time timestamped lyric playback with singing line highlighting and click-to-seek support.
 - **Interactive Skeleton Loaders:** Shimmering native skeleton cards during track queries.
-- **Mobile-First Responsive Layout:** Adaptive horizontal search cards and dual-column browse grids for handheld devices, plus expanded multi-column layouts for desktop.
+- **Responsive Layout:** Compact horizontal search rows and touch-friendly controls on phones, with expanded multi-column browse grids on larger screens.
 - **Native Android APK:**
   - Immersive dark interface (`#090a0d`).
   - Native background audio playback with partial wake-lock support.
@@ -52,7 +51,7 @@ A modern, high-performance music streaming web application and companion Android
 | **Package Name** | `Vibetunes.music` |
 | **Target SDK** | Android 14 (API 34) |
 | **Minimum SDK** | Android 7.0 (API 24) |
-| **APK Size** | ~751 KB |
+| **APK Size** | ~762 KiB |
 | **Architecture** | Universal (ARM, ARM64, x86, x86_64) |
 | **Signing** | APK Signature Scheme v2 and v3 |
 
@@ -105,8 +104,9 @@ the root requirements.txt and runs inside the Flask function.
    at the repository root.
 2. Select the **Flask** framework preset, or let Vercel detect server.py and
    the root requirements.txt.
-3. Add SECRET as a Vercel environment variable. Add GEMINI_API_KEY only if
-   you want Gemini-powered recommendations and playlist generation.
+3. Add a strong random SECRET value as a Vercel environment variable. Add
+   GEMINI_API_KEY for typo correction on submitted searches, vibe recommendations,
+   and playlist generation. Live typeahead intentionally bypasses Gemini.
 4. Deploy, then check /api/health, /app, /login, /song/?query=Arijit%20Singh,
    and /static/fallback_cover.svg.
 
