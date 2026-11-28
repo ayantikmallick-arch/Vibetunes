@@ -4127,6 +4127,25 @@
       const isLiked = userLikedList.some(s => s.id === song.id);
       document.getElementById('deckHeartToggle').classList.toggle('liked', isLiked);
 
+      // Mobile & Desktop Browser MediaSession (Lock-screen & Notification Controls)
+      if ('mediaSession' in navigator) {
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: titleStr,
+            artist: artistStr || 'VibeTunes',
+            album: song.album || 'VibeTunes',
+            artwork: coverUrl ? [{ src: coverUrl, sizes: '512x512', type: 'image/jpeg' }] : []
+          });
+          navigator.mediaSession.setActionHandler('play', () => { if (audio.paused) audio.play().catch(() => {}); });
+          navigator.mediaSession.setActionHandler('pause', () => { if (!audio.paused) audio.pause(); });
+          navigator.mediaSession.setActionHandler('previoustrack', () => playPrevious());
+          navigator.mediaSession.setActionHandler('nexttrack', () => playNextAuto());
+          navigator.mediaSession.setActionHandler('seekto', (details) => {
+            if (details && typeof details.seekTime === 'number' && audio) audio.currentTime = details.seekTime;
+          });
+        } catch (e) {}
+      }
+
       // Save to real History
       saveToHistory(song);
 
@@ -4138,7 +4157,13 @@
             if (window.hlsInstance) {
               window.hlsInstance.destroy();
             }
-            window.hlsInstance = new Hls({ enableWorker: true });
+            window.hlsInstance = new Hls({ maxBufferLength: 60, maxMaxBufferLength: 120, backBufferLength: 30, enableWorker: false });
+            window.hlsInstance.on(Hls.Events.ERROR, (ev, data) => {
+              if (data && data.fatal) {
+                if (data.type === Hls.ErrorTypes.NETWORK_ERROR) { try { window.hlsInstance.startLoad(); return; } catch (e) {} }
+                else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) { try { window.hlsInstance.recoverMediaError(); return; } catch (e) {} }
+              }
+            });
             window.hlsInstance.loadSource(mediaUrl);
             window.hlsInstance.attachMedia(audio);
             window.hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {

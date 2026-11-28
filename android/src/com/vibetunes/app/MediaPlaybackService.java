@@ -10,7 +10,9 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.media.AudioAttributes;
 import android.media.MediaMetadata;
+import android.media.MediaPlayer;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.net.wifi.WifiManager;
@@ -32,12 +34,20 @@ public class MediaPlaybackService extends Service {
     public static final int NOTIFICATION_ID = 4041;
 
     public static final String ACTION_UPDATE = "com.vibetunes.app.ACTION_UPDATE";
+    public static final String ACTION_PLAY_URL = "com.vibetunes.app.ACTION_PLAY_URL";
+    public static final String ACTION_TOGGLE_NATIVE = "com.vibetunes.app.ACTION_TOGGLE_NATIVE";
+    public static final String ACTION_SEEK_NATIVE = "com.vibetunes.app.ACTION_SEEK_NATIVE";
+    public static final String ACTION_STOP_NATIVE = "com.vibetunes.app.ACTION_STOP_NATIVE";
     public static final String ACTION_PLAY_PAUSE = "com.vibetunes.app.ACTION_PLAY_PAUSE";
     public static final String ACTION_NEXT = "com.vibetunes.app.ACTION_NEXT";
     public static final String ACTION_PREV = "com.vibetunes.app.ACTION_PREV";
     public static final String ACTION_STOP = "com.vibetunes.app.ACTION_STOP";
 
     private MediaSession mediaSession;
+    private MediaPlayer mediaPlayer;
+    private boolean usingNativePlayer = false;
+    private boolean nativePrepared = false;
+
     private PowerManager.WakeLock wakeLock;
     private WifiManager.WifiLock wifiLock;
     private NotificationManager notificationManager;
@@ -55,6 +65,25 @@ public class MediaPlaybackService extends Service {
     private String lastNotifSignature = "";
     private boolean isForegroundStarted = false;
 
+    private final Runnable progressTicker = new Runnable() {
+        @Override
+        public void run() {
+            if (usingNativePlayer && nativePrepared && mediaPlayer != null) {
+                try {
+                    if (mediaPlayer.isPlaying()) {
+                        long pos = mediaPlayer.getCurrentPosition();
+                        long dur = mediaPlayer.getDuration();
+                        currentPositionMs = pos;
+                        if (dur > 0) currentDurationMs = dur;
+                        MainActivity.dispatchNativeTimeUpdate(pos / 1000.0, dur / 1000.0);
+                        mainHandler.postDelayed(this, 450);
+                        return;
+                    }
+                } catch (Exception ignored) {}
+            }
+        }
+    };
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -69,12 +98,12 @@ public class MediaPlaybackService extends Service {
         mediaSession.setCallback(new MediaSession.Callback() {
             @Override
             public void onPlay() {
-                MainActivity.dispatchMediaAction("togglePlayPause");
+                handlePlayPauseAction();
             }
 
             @Override
             public void onPause() {
-                MainActivity.dispatchMediaAction("togglePlayPause");
+                handlePlayPauseAction();
             }
 
             @Override
@@ -89,7 +118,11 @@ public class MediaPlaybackService extends Service {
 
             @Override
             public void onSeekTo(long pos) {
-                MainActivity.dispatchMediaSeek(pos);
+                if (usingNativePlayer && nativePrepared && mediaPlayer != null) {
+                    seekNative(pos);
+                } else {
+                    MainActivity.dispatchMediaSeek(pos);
+                }
             }
         });
         mediaSession.setActive(true);
@@ -107,6 +140,14 @@ public class MediaPlaybackService extends Service {
         }
     }
 
+    private void handlePlayPauseAction() {
+        if (usingNativePlayer && nativePrepared && mediaPlayer != null) {
+            toggleNative();
+        } else {
+            MainActivity.dispatchMediaAction("togglePlayPause");
+        }
+    }
+
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null) {
@@ -114,12 +155,14 @@ public class MediaPlaybackService extends Service {
         }
         String action = intent.getAction();
         if (ACTION_STOP.equals(action)) {
-            releaseLocksAndFocus();
+            releaseNativePlayer();
+            releaseLocks();
             stopForeground(true);
+            isForegroundStarted = false;
             stopSelf();
             return START_NOT_STICKY;
-        } else if (ACTION_PLAY_PAUSE.equals(action)) {
-            MainActivity.dispatchMediaAction("togglePlayPause");
+        } else if (ACTION_PLAY_PAUSE.equals(action) || ACTION_TOGGLE_NATIVE.equals(action)) {
+            handlePlayPauseAction();
             return START_STICKY;
         } else if (ACTION_NEXT.equals(action)) {
             MainActivity.dispatchMediaAction("next");
@@ -127,16 +170,42 @@ public class MediaPlaybackService extends Service {
         } else if (ACTION_PREV.equals(action)) {
             MainActivity.dispatchMediaAction("prev");
             return START_STICKY;
+        } else if (ACTION_SEEK_NATIVE.equals(action)) {
+            long posMs = intent.getLongExtra("positionMs", 0);
+            seekNative(posMs);
+            return START_STICKY;
+        } else if (ACTION_STOP_NATIVE.equals(action)) {
+            releaseNativePlayer();
+            return START_STICKY;
+        } else if (ACTION_PLAY_URL.equals(action)) {
+            String url = intent.getStringExtra("url");
+            applyTrackMetadataFromIntent(intent);
+            if (url != null && !url.isEmpty()) {
+                startNativePlayback(url);
+            }
+            return START_STICKY;
         }
 
-        // ACTION_UPDATE
+        // ACTION_UPDATE (used for YT fallback or metadata updates)
+        applyTrackMetadataFromIntent(intent);
+        boolean playing = intent.getBooleanExtra("isPlaying", false);
+        long dur = intent.getLongExtra("durationMs", 0);
+        long pos = intent.getLongExtra("positionMs", 0);
+        if (!usingNativePlayer) {
+            currentIsPlaying = playing;
+            if (dur > 0) currentDurationMs = dur;
+            if (pos >= 0) currentPositionMs = pos;
+            if (currentIsPlaying) acquireLocks(); else releaseLocks();
+        }
+        updateSessionAndNotification();
+        return START_STICKY;
+    }
+
+    private void applyTrackMetadataFromIntent(Intent intent) {
         String t = intent.getStringExtra("title");
         String a = intent.getStringExtra("artist");
         String al = intent.getStringExtra("album");
         String img = intent.getStringExtra("imageUrl");
-        boolean playing = intent.getBooleanExtra("isPlaying", false);
-        long dur = intent.getLongExtra("durationMs", 0);
-        long pos = intent.getLongExtra("positionMs", 0);
 
         boolean trackChanged = false;
         if (t != null && !t.isEmpty() && !t.equals(currentTitle)) {
@@ -152,31 +221,117 @@ public class MediaPlaybackService extends Service {
             currentArtist = a;
         }
         if (al != null) currentAlbum = al;
-        currentIsPlaying = playing;
-        if (dur > 0) currentDurationMs = dur;
-        if (pos >= 0) currentPositionMs = pos;
 
         String cleanImg = img != null ? img.trim() : "";
         boolean imageChanged = !cleanImg.isEmpty() && !cleanImg.equals(currentImageUrl);
         if (imageChanged || (trackChanged && cleanImg.isEmpty())) {
-            // Clear stale artwork immediately so the old song's image never sticks
             currentArtBitmap = null;
             currentImageUrl = cleanImg;
         }
-
-        if (currentIsPlaying) {
-            acquireLocksAndFocus();
-        } else {
-            releaseLocksOnly();
-        }
-
-        updateSessionAndNotification();
-
         if (imageChanged && cleanImg.startsWith("http")) {
             fetchAlbumArtAsync(cleanImg);
         }
+    }
 
-        return START_STICKY;
+    private void startNativePlayback(final String streamUrl) {
+        usingNativePlayer = true;
+        nativePrepared = false;
+        currentIsPlaying = true;
+        currentPositionMs = 0;
+        currentDurationMs = 0;
+        mainHandler.removeCallbacks(progressTicker);
+        acquireLocks();
+        updateSessionAndNotification();
+
+        if (mediaPlayer != null) {
+            try { mediaPlayer.reset(); } catch (Exception ignored) {}
+        } else {
+            mediaPlayer = new MediaPlayer();
+        }
+
+        try {
+            mediaPlayer.setAudioAttributes(
+                    new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .build()
+            );
+            mediaPlayer.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
+            mediaPlayer.setDataSource(streamUrl);
+            mediaPlayer.setOnPreparedListener(mp -> {
+                nativePrepared = true;
+                currentDurationMs = Math.max(0, mp.getDuration());
+                currentPositionMs = 0;
+                currentIsPlaying = true;
+                mp.start();
+                updateSessionAndNotification();
+                MainActivity.dispatchNativePlaybackState(true, 0, currentDurationMs / 1000.0);
+                mainHandler.removeCallbacks(progressTicker);
+                mainHandler.post(progressTicker);
+            });
+            mediaPlayer.setOnCompletionListener(mp -> {
+                currentIsPlaying = false;
+                mainHandler.removeCallbacks(progressTicker);
+                updateSessionAndNotification();
+                MainActivity.dispatchNativeTrackEnded();
+            });
+            mediaPlayer.setOnErrorListener((mp, what, extra) -> {
+                nativePrepared = false;
+                currentIsPlaying = false;
+                mainHandler.removeCallbacks(progressTicker);
+                MainActivity.dispatchNativePlaybackError();
+                return true;
+            });
+            mediaPlayer.prepareAsync();
+        } catch (Exception e) {
+            nativePrepared = false;
+            currentIsPlaying = false;
+            MainActivity.dispatchNativePlaybackError();
+        }
+    }
+
+    private void toggleNative() {
+        if (!usingNativePlayer || !nativePrepared || mediaPlayer == null) return;
+        try {
+            if (mediaPlayer.isPlaying()) {
+                mediaPlayer.pause();
+                currentIsPlaying = false;
+                currentPositionMs = mediaPlayer.getCurrentPosition();
+                mainHandler.removeCallbacks(progressTicker);
+                releaseLocks();
+            } else {
+                mediaPlayer.start();
+                currentIsPlaying = true;
+                currentPositionMs = mediaPlayer.getCurrentPosition();
+                acquireLocks();
+                mainHandler.removeCallbacks(progressTicker);
+                mainHandler.post(progressTicker);
+            }
+            updateSessionAndNotification();
+            MainActivity.dispatchNativePlaybackState(currentIsPlaying, currentPositionMs / 1000.0, currentDurationMs / 1000.0);
+        } catch (Exception ignored) {}
+    }
+
+    private void seekNative(long posMs) {
+        if (!usingNativePlayer || !nativePrepared || mediaPlayer == null) return;
+        try {
+            int clamped = (int) Math.max(0, Math.min(posMs, Math.max(0, currentDurationMs)));
+            mediaPlayer.seekTo(clamped);
+            currentPositionMs = clamped;
+            updateSessionAndNotification();
+            MainActivity.dispatchNativeTimeUpdate(clamped / 1000.0, currentDurationMs / 1000.0);
+        } catch (Exception ignored) {}
+    }
+
+    private void releaseNativePlayer() {
+        usingNativePlayer = false;
+        nativePrepared = false;
+        mainHandler.removeCallbacks(progressTicker);
+        if (mediaPlayer != null) {
+            try { mediaPlayer.stop(); } catch (Exception ignored) {}
+            try { mediaPlayer.release(); } catch (Exception ignored) {}
+            mediaPlayer = null;
+        }
     }
 
     private void fetchAlbumArtAsync(final String urlStr) {
@@ -208,9 +363,7 @@ public class MediaPlaybackService extends Service {
                         Bitmap raw = BitmapFactory.decodeStream(is);
                         if (raw != null && urlStr.equals(currentImageUrl)) {
                             Bitmap scaled = scaleBitmapIfNeeded(raw, 512);
-                            if (scaled != raw) {
-                                raw.recycle();
-                            }
+                            if (scaled != raw) raw.recycle();
                             mainHandler.post(() -> {
                                 if (urlStr.equals(currentImageUrl)) {
                                     currentArtBitmap = scaled;
@@ -349,7 +502,7 @@ public class MediaPlaybackService extends Service {
         }
     }
 
-    private void acquireLocksAndFocus() {
+    private void acquireLocks() {
         if (wakeLock != null && !wakeLock.isHeld()) {
             try { wakeLock.acquire(4 * 60 * 60 * 1000L); } catch (Exception ignored) {}
         }
@@ -358,7 +511,7 @@ public class MediaPlaybackService extends Service {
         }
     }
 
-    private void releaseLocksOnly() {
+    private void releaseLocks() {
         if (wakeLock != null && wakeLock.isHeld()) {
             try { wakeLock.release(); } catch (Exception ignored) {}
         }
@@ -367,13 +520,10 @@ public class MediaPlaybackService extends Service {
         }
     }
 
-    private void releaseLocksAndFocus() {
-        releaseLocksOnly();
-    }
-
     @Override
     public void onDestroy() {
-        releaseLocksAndFocus();
+        releaseNativePlayer();
+        releaseLocks();
         if (mediaSession != null) {
             mediaSession.setActive(false);
             mediaSession.release();

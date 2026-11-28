@@ -181,6 +181,38 @@ public class MainActivity extends Activity {
         });
     }
 
+    public static void dispatchNativePlaybackState(final boolean playing, final double posSec, final double durSec) {
+        final MainActivity act = sInstance;
+        if (act == null || act.mWebView == null) return;
+        act.runOnUiThread(() -> {
+            act.mWebView.evaluateJavascript("if(window.__onNativePlaybackState) window.__onNativePlaybackState(" + playing + "," + posSec + "," + durSec + ");", null);
+        });
+    }
+
+    public static void dispatchNativeTimeUpdate(final double posSec, final double durSec) {
+        final MainActivity act = sInstance;
+        if (act == null || act.mWebView == null) return;
+        act.runOnUiThread(() -> {
+            act.mWebView.evaluateJavascript("if(window.__onNativeTimeUpdate) window.__onNativeTimeUpdate(" + posSec + "," + durSec + ");", null);
+        });
+    }
+
+    public static void dispatchNativeTrackEnded() {
+        final MainActivity act = sInstance;
+        if (act == null || act.mWebView == null) return;
+        act.runOnUiThread(() -> {
+            act.mWebView.evaluateJavascript("if(window.__onNativeTrackEnded) window.__onNativeTrackEnded();", null);
+        });
+    }
+
+    public static void dispatchNativePlaybackError() {
+        final MainActivity act = sInstance;
+        if (act == null || act.mWebView == null) return;
+        act.runOnUiThread(() -> {
+            act.mWebView.evaluateJavascript("if(window.__onNativePlaybackError) window.__onNativePlaybackError();", null);
+        });
+    }
+
     @Override
     protected void onPause() {
         super.onPause();

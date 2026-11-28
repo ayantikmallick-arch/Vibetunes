@@ -103,6 +103,52 @@ public class AndroidBridge {
     }
 
     @JavascriptInterface
+    public void playNativeAudio(String url, String title, String artist, String album, String imageUrl) {
+        try {
+            Intent intent = new Intent(mActivity, MediaPlaybackService.class);
+            intent.setAction(MediaPlaybackService.ACTION_PLAY_URL);
+            intent.putExtra("url", url != null ? url : "");
+            intent.putExtra("title", title != null ? title : "VibeTunes");
+            intent.putExtra("artist", artist != null ? artist : "Artist");
+            intent.putExtra("album", album != null ? album : "");
+            intent.putExtra("imageUrl", imageUrl != null ? imageUrl : "");
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                mActivity.startForegroundService(intent);
+            } else {
+                mActivity.startService(intent);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    @JavascriptInterface
+    public void toggleNativePlayPause() {
+        try {
+            Intent intent = new Intent(mActivity, MediaPlaybackService.class);
+            intent.setAction(MediaPlaybackService.ACTION_TOGGLE_NATIVE);
+            mActivity.startService(intent);
+        } catch (Exception ignored) {}
+    }
+
+    @JavascriptInterface
+    public void seekNativeAudio(long posMs) {
+        try {
+            Intent intent = new Intent(mActivity, MediaPlaybackService.class);
+            intent.setAction(MediaPlaybackService.ACTION_SEEK_NATIVE);
+            intent.putExtra("positionMs", posMs);
+            mActivity.startService(intent);
+        } catch (Exception ignored) {}
+    }
+
+    @JavascriptInterface
+    public void stopNativeAudio() {
+        try {
+            Intent intent = new Intent(mActivity, MediaPlaybackService.class);
+            intent.setAction(MediaPlaybackService.ACTION_STOP_NATIVE);
+            mActivity.startService(intent);
+        } catch (Exception ignored) {}
+    }
+
+    @JavascriptInterface
     public void updateMediaNotification(String title, String artist, String album, String imageUrl, boolean isPlaying, long durationMs, long positionMs) {
         if (!MainActivity.isBackgroundPlayAllowed(mActivity)) {
             return;
