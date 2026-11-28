@@ -52,6 +52,8 @@ public class MediaPlaybackService extends Service {
     private boolean currentIsPlaying = false;
     private long currentDurationMs = 0;
     private long currentPositionMs = 0;
+    private String lastNotifSignature = "";
+    private boolean isForegroundStarted = false;
 
     @Override
     public void onCreate() {
@@ -261,14 +263,20 @@ public class MediaPlaybackService extends Service {
                 .build();
         mediaSession.setPlaybackState(pbState);
 
-        Notification notification = buildMediaNotification();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-        } else {
-            startForeground(NOTIFICATION_ID, notification);
-        }
-        if (notificationManager != null) {
-            notificationManager.notify(NOTIFICATION_ID, notification);
+        String sig = currentTitle + "|" + currentArtist + "|" + currentAlbum + "|" + currentIsPlaying + "|" + currentDurationMs + "|" + (currentArtBitmap != null ? currentImageUrl : "none");
+        if (!sig.equals(lastNotifSignature) || !isForegroundStarted) {
+            lastNotifSignature = sig;
+            Notification notification = buildMediaNotification();
+            if (!isForegroundStarted) {
+                isForegroundStarted = true;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                } else {
+                    startForeground(NOTIFICATION_ID, notification);
+                }
+            } else if (notificationManager != null) {
+                notificationManager.notify(NOTIFICATION_ID, notification);
+            }
         }
     }
 

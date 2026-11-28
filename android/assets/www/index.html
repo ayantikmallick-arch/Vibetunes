@@ -2922,6 +2922,8 @@
     }
 
     function updateApkLyricsTimeline(currSec) {
+      const ov = document.getElementById('lyricsOverlay');
+      if (!ov || !ov.classList.contains('open')) return;
       if (!apkLyricsLines || apkLyricsLines.length === 0) return;
       const hasTimestamps = apkLyricsLines[0] && apkLyricsLines[0].time >= 0;
       let targetIdx = -1;
@@ -3358,7 +3360,7 @@
     // ========================================================
     // IN-APP GITHUB AUTO-UPDATE CHECKER
     // ========================================================
-    const APK_BUILD_TS = 1795893942;
+    const APK_BUILD_TS = 1795894596;
     let pendingApkDownloadUrl = 'https://github.com/ayantikmallick-arch/Vibetunes/releases/latest';
 
     async function checkGithubAppUpdate() {
