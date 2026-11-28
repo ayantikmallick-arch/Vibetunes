@@ -30,6 +30,7 @@ import ytmusic_client
 
 # In-memory high-speed cache
 SEARCH_CACHE = {}
+SUGGESTION_CACHE = {}
 FEED_CACHE = {}
 LYRICS_CACHE = {}
 CACHE_TTL = 300  # 5 minutes in-memory cache
@@ -622,80 +623,82 @@ def clear_user_search():
 @app.route("/api/search/suggestions")
 def search_suggestions():
     """
-    Instant as-you-type search autocomplete.
-    Provides popular song suggestions in real-time ordered by streaming popularity.
+    Search all music catalogs concurrently and rank suggestions with the same
+    relevance scoring used for full search results.
     """
     query = request.args.get("q", "").strip()
     if not query:
         return jsonify({"status": True, "suggestions": []})
+    cache_key = query.casefold()
+    cached = SUGGESTION_CACHE.get(cache_key)
+    if cached and time.time() - cached[0] < 45:
+        return jsonify({"status": True, "suggestions": cached[1]})
 
-    try:
-        url = f"https://www.jiosaavn.com/api.php?__call=autocomplete.get&_format=json&_marker=0&cc=in&includeMetaTags=1&query={requests.utils.quote(query)}"
-        headers = {"User-Agent": "Mozilla/5.0"}
-        r = requests.get(url, headers=headers, timeout=4)
-        if r.status_code == 200:
-            data = r.json()
-            raw_songs = data.get("songs", {}).get("data", [])
-            suggestions = []
-            seen_titles = set()
-            for s in raw_songs:
-                raw_title = s.get("title", "")
-                clean_title = html.unescape(raw_title)
-                clean_title = re.sub(r'\(From\s+[^)]+\)', '', clean_title, flags=re.IGNORECASE).strip()
-                if clean_title.lower() in seen_titles:
-                    continue
-                seen_titles.add(clean_title.lower())
+    def saavn_autocomplete():
+        url = "https://www.jiosaavn.com/api.php"
+        response = requests.get(url, params={
+            "__call": "autocomplete.get", "_format": "json", "_marker": "0",
+            "cc": "in", "includeMetaTags": "1", "query": query,
+        }, headers={"User-Agent": "Mozilla/5.0"}, timeout=4)
+        response.raise_for_status()
+        songs = response.json().get("songs", {}).get("data", [])
+        rows = []
+        for item in songs:
+            description = html.unescape(item.get("description", ""))
+            artist = item.get("more_info", {}).get("primary_artists") or description
+            rows.append({
+                "id": item.get("id"),
+                "song": re.sub(r"\(From\s+[^)]+\)", "", html.unescape(item.get("title", "")), flags=re.I).strip(),
+                "primary_artists": html.unescape(artist),
+                "image": item.get("image", "").replace("50x50", "500x500"),
+                "_provider": "jio",
+            })
+        return rows
 
-                desc = html.unescape(s.get("description", ""))
-                artist = s.get("more_info", {}).get("primary_artists")
-                if not artist and "·" in desc:
-                    artist = desc.split("·")[-1].strip()
-                elif not artist:
-                    artist = desc
-                artist = html.unescape(artist)
-                img = s.get("image", "").replace("50x50", "150x150")
+    providers = [
+        ("jio", saavn_autocomplete),
+        ("gaana", lambda: gaana_client.search_songs(query, limit=8)),
+        ("yt", lambda: ytmusic_client.search_songs(query, limit=12)),
+        ("mb", lambda: musicbrainz_client.search_recordings(query, limit=8)),
+    ]
+    candidates = []
+    with ThreadPoolExecutor(max_workers=len(providers)) as executor:
+        futures = [(name, executor.submit(fetch)) for name, fetch in providers]
+        for provider, future in futures:
+            try:
+                for rank, row in enumerate(future.result(timeout=6) or []):
+                    if row:
+                        candidate = dict(row)
+                        candidate["_provider"] = provider
+                        candidate["_provider_rank"] = rank
+                        candidates.append(candidate)
+            except Exception:
+                continue
 
-                suggestions.append({
-                    "id": s.get("id"),
-                    "title": clean_title,
-                    "artist": artist,
-                    "image": img or "/static/fallback_cover.svg"
-                })
-                if len(suggestions) >= 8:
-                    break
-            if suggestions:
-                return jsonify({"status": True, "suggestions": suggestions})
-    except Exception as e:
-        print("Search suggestions error:", e)
+    priority = {"yt": 10.0, "jio": 4.0, "gaana": 3.0, "mb": 1.0}
+    for candidate in candidates:
+        candidate["_provider_bonus"] = priority.get(candidate.get("_provider"), 0) + max(
+            0, 2.0 - candidate.get("_provider_rank", 99) * 0.25
+        )
+    candidates.sort(key=lambda row: _score_track(row, query), reverse=True)
 
-    # YouTube Music suggestions avoid resolving full stream details while typing.
-    try:
-        yt_suggestions = ytmusic_client.get_suggestions(query, limit=6)
-        if yt_suggestions:
-            return jsonify({"status": True, "suggestions": [
-                {"title": title, "artist": "", "image": "/static/fallback_cover.svg"}
-                for title in yt_suggestions if title
-            ]})
-    except Exception:
-        pass
-
-    # Last-resort catalog fallback if the fast autocomplete sources are unavailable.
-    try:
-        g_results = gaana_client.search_songs(query, limit=5)
-        if g_results:
-            suggestions = []
-            for gr in g_results:
-                suggestions.append({
-                    "id": gr.get("id"),
-                    "title": gr.get("song"),
-                    "artist": gr.get("primary_artists"),
-                    "image": gr.get("image") or "/static/fallback_cover.svg"
-                })
-            return jsonify({"status": True, "suggestions": suggestions})
-    except Exception:
-        pass
-
-    return jsonify({"status": True, "suggestions": []})
+    suggestions = []
+    seen = set()
+    for item in candidates:
+        title = (item.get("song") or item.get("title") or "").strip()
+        artist = (item.get("primary_artists") or item.get("singers") or item.get("artist") or "").strip()
+        identity = (_normalize_search_text(title), _normalize_search_text(artist))
+        if not title or identity in seen or is_podcast_or_spoken(item):
+            continue
+        seen.add(identity)
+        suggestions.append({
+            "id": item.get("id"), "title": title, "artist": artist or "Artist",
+            "image": item.get("image") or "/static/fallback_cover.svg",
+        })
+        if len(suggestions) == 8:
+            break
+    SUGGESTION_CACHE[cache_key] = (time.time(), suggestions)
+    return jsonify({"status": True, "suggestions": suggestions})
 
 
 # ==========================================
@@ -804,12 +807,11 @@ def _score_track(track, query):
         score += 0.5
     try:
         popularity = max(0, int(track.get("play_count") or 0))
-        score += min(3.0, math.log10(popularity + 1) * 0.35)
+        score += min(1.5, math.log10(popularity + 1) * 0.18)
     except (TypeError, ValueError):
         pass
     try:
-        provider_rank = max(0, int(track.get("_provider_rank", 99)))
-        score += max(0.0, 6.0 - provider_rank * 0.5)
+        score += float(track.get("_provider_bonus", 0))
     except (TypeError, ValueError):
         pass
     score += min(max(track.get("_consensus", 0) - 1, 0), 4) * 0.8
@@ -893,19 +895,22 @@ def search():
                     pass
 
     merged = []
+    provider_priority = {"yt": 10.0, "jio": 4.0, "gaana": 3.0, "mb": 1.0}
 
-    def merge_candidate(track, provider_rank):
+    def merge_candidate(track, provider_name, provider_rank):
         if is_podcast_or_spoken(track):
             return
         title = (track.get("song") or track.get("title") or "").strip()
         if not title:
             return
+        provider_bonus = provider_priority[provider_name] + max(0.0, 2.0 - provider_rank * 0.25)
 
         # Check for conflicting/matching existing entry
         for existing in merged:
             if _tracks_conflict_or_match(existing, track):
                 existing["_consensus"] = existing.get("_consensus", 1) + 1
                 existing["_provider_rank"] = min(existing.get("_provider_rank", provider_rank), provider_rank)
+                existing["_provider_bonus"] = max(existing.get("_provider_bonus", 0), provider_bonus)
                 # Prefer direct playable media_url
                 if not existing.get("media_url") and track.get("media_url"):
                     existing["media_url"] = track["media_url"]
@@ -927,12 +932,13 @@ def search():
         entry = dict(track)
         entry["_consensus"] = 1
         entry["_provider_rank"] = provider_rank
+        entry["_provider_bonus"] = provider_bonus
         entry.pop("source", None)
         merged.append(entry)
 
-    for src_list in (jio_results, gaana_results, yt_results, mb_results):
+    for provider_name, src_list in (("jio", jio_results), ("gaana", gaana_results), ("yt", yt_results), ("mb", mb_results)):
         for provider_rank, item in enumerate(src_list):
-            merge_candidate(item, provider_rank)
+            merge_candidate(item, provider_name, provider_rank)
 
     ranking_queries = [query]
     if original_query.casefold() != query.casefold():
@@ -944,6 +950,7 @@ def search():
     for t in merged[:24]:
         t.pop("_consensus", None)
         t.pop("_provider_rank", None)
+        t.pop("_provider_bonus", None)
         t.pop("source", None)
         final_results.append(t)
 

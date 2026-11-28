@@ -1126,8 +1126,6 @@
 
     .apk-recent-searches { display:flex; flex-wrap:wrap; gap:7px; }
     .apk-recent-search-chip { border:1px solid var(--border); background:var(--panel); color:var(--text-muted); border-radius:999px; padding:7px 11px; font-size:.78rem; }
-    .apk-mood-row { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--text-muted); font-size:.82rem; }
-    .apk-mood-row select { max-width:58%; background:var(--panel); border:1px solid var(--border); border-radius:9px; color:#fff; padding:8px 10px; }
 
 
     @keyframes vibeEqBounce {
@@ -1305,11 +1303,6 @@
 
       <!-- Browse All Genres (When query is empty) -->
       <div id="genreBrowseSection" style="display:flex; flex-direction:column; gap:12px;">
-        <label class="apk-mood-row">Auto-play mood
-          <select id="apkMoodSelect" onchange="localStorage.setItem('vibetunes_mood', this.value)" aria-label="Choose auto-play mood">
-            <option value="">Match what I’m playing</option><option>Happy</option><option>Chill</option><option>Romantic</option><option>Focused</option><option>Sad</option><option>Energetic</option>
-          </select>
-        </label>
         <div id="apkRecentSearches" class="apk-recent-searches" style="display:none;"></div>
         <div class="section-header-title">Browse All Genres</div>
         <div class="genre-grid" id="genreTilesGrid"></div>
@@ -1511,8 +1504,6 @@
     function loadApkSearchHistory() {
       try { apkSearchHistory = JSON.parse(localStorage.getItem('vibetunes_search_history') || '[]'); }
       catch (_) { apkSearchHistory = []; }
-      const moodSelect = document.getElementById('apkMoodSelect');
-      if (moodSelect) moodSelect.value = localStorage.getItem('vibetunes_mood') || '';
       renderApkSearchHistory();
     }
 
@@ -1983,9 +1974,8 @@
       } else {
         // Request a mood-aware next-song match from the backend Gemini service.
         if (currentTrack) {
-          const mood = localStorage.getItem('vibetunes_mood') || '';
           const backend = 'https://vibetunes-six.vercel.app';
-          fetch(`${backend}/api/recommendations/vibe?title=${encodeURIComponent(currentTrack.title || currentTrack.song || '')}&artist=${encodeURIComponent(currentTrack.artist || currentTrack.primary_artists || '')}&mood=${encodeURIComponent(mood)}`)
+          fetch(`${backend}/api/recommendations/vibe?title=${encodeURIComponent(currentTrack.title || currentTrack.song || '')}&artist=${encodeURIComponent(currentTrack.artist || currentTrack.primary_artists || '')}`)
             .then(res => res.json()).then(data => {
               const next = (data.recommendations || []).find(song => song.id !== currentTrack.id && (song.media_url || song.videoId));
               if (next) { playSingleTrack(next); return; }
