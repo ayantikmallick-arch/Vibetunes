@@ -44,6 +44,7 @@ CORS(app)
 
 # Gemini API configuration (kept securely in backend)
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+SEARCH_QUERY_CACHE = {}
 
 # User playback state persistence file
 USER_SESSIONS_FILE = Path(__file__).resolve().parent / "user_sessions.json"
@@ -77,6 +78,40 @@ def clean_track_name(name: str) -> str:
     return name.strip()
 
 
+def correct_search_query(query: str) -> str:
+    """Ask Gemini to correct likely typos without changing valid song queries."""
+    if not GEMINI_API_KEY or len(query) < 4:
+        return query
+    cache_key = query.casefold()
+    cached = SEARCH_QUERY_CACHE.get(cache_key)
+    if cached and time.time() - cached[0] < CACHE_TTL:
+        return cached[1]
+    prompt = (
+        "You normalize music search queries. Correct only clear spelling mistakes in song, artist, "
+        "album, or soundtrack names. Preserve language, intent, and all already-correct words. "
+        "If uncertain or already correct, return the input unchanged. Return only JSON: "
+        '{"query":"..."}. Input: ' + json.dumps(query, ensure_ascii=False)
+    )
+    corrected = query
+    try:
+        url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent"
+        response = requests.post(
+            url, params={"key": GEMINI_API_KEY},
+            json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0, "maxOutputTokens": 100}},
+            timeout=3.5,
+        )
+        if response.ok:
+            raw = response.json()["candidates"][0]["content"]["parts"][0]["text"]
+            parsed = json.loads(re.sub(r"```(?:json)?|```", "", raw).strip())
+            candidate = str(parsed.get("query", "")).strip()
+            if candidate and len(candidate) <= max(100, len(query) * 3):
+                corrected = candidate
+    except Exception:
+        pass
+    SEARCH_QUERY_CACHE[cache_key] = (time.time(), corrected)
+    return corrected
+
+
 def parse_lrc(lrc_text: str):
     """Parse standard LRC synchronized lyrics into structured JSON with second timestamps."""
     lines = []
@@ -101,18 +136,22 @@ def parse_lrc(lrc_text: str):
 # INTELLIGENT AI VIBE & PLAYLIST ENGINES
 # ==========================================
 
-def get_gemini_vibe(title: str, artist: str):
+def get_gemini_vibe(title: str, artist: str, requested_mood: str = ""):
     """
     Calls Gemini API to analyze the musical vibe of the song
     and suggest songs sharing that exact mood and emotion.
     """
     models = ["gemini-flash-lite-latest", "gemini-3.8-flash"]
+    mood_instruction = (
+        f"The listener wants the next song to fit this mood: '{requested_mood}'. Prioritize it while keeping a similar musical style. "
+        if requested_mood else ""
+    )
     prompt = (
-        f"Analyze the song '{title}' by '{artist}'. "
-        f"1. Describe its sonic vibe and emotional mood in 3 to 5 words (e.g. 'Melodic, dreamy acoustic romance' or 'Upbeat energetic synth groove'). "
-        f"2. Suggest 4 other famous, popular songs matching this exact musical vibe and feeling. "
-        f"Output strictly valid JSON with no markdown wrapping: "
-        f'{{"vibe": "...", "songs": [{{"title": "...", "artist": "..."}}]}}'
+        f"Analyze the song '{title}' by '{artist}'. {mood_instruction}"
+        "1. Describe its sonic vibe and emotional mood in 3 to 5 words. "
+        "2. Suggest 4 well-known songs matching the requested mood and musical style. "
+        "Output strictly valid JSON with no markdown wrapping: "
+        '{"vibe": "...", "songs": [{"title": "...", "artist": "..."}]}'
     )
 
     for m in models:
@@ -208,11 +247,12 @@ def recommendations_vibe():
     """
     title = request.args.get("title", "").strip()
     artist = request.args.get("artist", "").strip()
+    mood = request.args.get("mood", "").strip()[:80]
 
     if not title:
         return jsonify({"status": False, "error": "Song title is required"}), 400
 
-    gemini_data = get_gemini_vibe(title, artist)
+    gemini_data = get_gemini_vibe(title, artist, mood)
     vibe_text = gemini_data.get("vibe", "Harmonic, melodious groove")
     candidates = gemini_data.get("songs", [])
 
@@ -763,7 +803,10 @@ def search():
     if not query:
         return jsonify({"status": False, "error": "Query is required to search songs!"}), 400
 
-    cache_key = f"{query.lower()}_{lyrics}_{songdata}"
+    original_query = query
+    corrected_query = correct_search_query(query)
+    query = corrected_query
+    cache_key = f"{original_query.lower()}_{lyrics}_{songdata}"
     now = time.time()
     if cache_key in SEARCH_CACHE:
         cached_time, cached_results = SEARCH_CACHE[cache_key]
@@ -783,13 +826,15 @@ def search():
     short_q = " ".join(q_words[:4]) if len(q_words) > 4 else (clean_q if clean_q.lower() != query.lower() else "")
 
     # Run all catalog & streaming sources simultaneously in parallel
-    with ThreadPoolExecutor(max_workers=6) as executor:
+    with ThreadPoolExecutor(max_workers=8) as executor:
         f_jio = executor.submit(lambda: jiosaavn.search_for_song(query, lyrics, songdata))
         f_gaana = executor.submit(lambda: gaana_client.search_songs(query, limit=12))
         f_yt = executor.submit(lambda: ytmusic_client.search_songs(query, limit=18))
         f_mb = executor.submit(lambda: musicbrainz_client.search_recordings(query, limit=8))
         f_jio_short = executor.submit(lambda: jiosaavn.search_for_song(short_q, lyrics, songdata)) if short_q else None
         f_yt_short = executor.submit(lambda: ytmusic_client.search_songs(short_q, limit=12)) if short_q else None
+        f_jio_original = executor.submit(lambda: jiosaavn.search_for_song(original_query, lyrics, songdata)) if original_query.casefold() != query.casefold() else None
+        f_yt_original = executor.submit(lambda: ytmusic_client.search_songs(original_query, limit=12)) if original_query.casefold() != query.casefold() else None
 
         for fut, target_name in ((f_jio, "jio"), (f_gaana, "gaana"), (f_yt, "yt"), (f_mb, "mb")):
             try:
@@ -815,6 +860,16 @@ def search():
                 yt_results = yt_results + (f_yt_short.result(timeout=4.0) or [])
             except Exception:
                 pass
+        for original_future, target in ((f_jio_original, "jio"), (f_yt_original, "yt")):
+            if original_future:
+                try:
+                    extra = original_future.result(timeout=4.0) or []
+                    if target == "jio":
+                        jio_results.extend(extra)
+                    else:
+                        yt_results.extend(extra)
+                except Exception:
+                    pass
 
     merged = []
 
@@ -858,7 +913,10 @@ def search():
         for provider_rank, item in enumerate(src_list):
             merge_candidate(item, provider_rank)
 
-    merged.sort(key=lambda t: _score_track(t, query), reverse=True)
+    ranking_queries = [query]
+    if original_query.casefold() != query.casefold():
+        ranking_queries.append(original_query)
+    merged.sort(key=lambda t: max(_score_track(t, q) for q in ranking_queries), reverse=True)
 
     # Clean internal scoring field before returning
     final_results = []

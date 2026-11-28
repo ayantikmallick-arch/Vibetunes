@@ -1494,6 +1494,9 @@
       gap: 16px;
     }
 
+    .search-mood-control { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--text-dim); font-size:.82rem; margin:8px 0; }
+    .search-mood-control select { background:var(--panel); border:1px solid var(--border); color:#fff; border-radius:9px; padding:8px 10px; }
+
     .browse-section-title {
       font-size: 1.3rem;
       font-weight: 800;
@@ -2603,6 +2606,12 @@
           </div>
         </div>
 
+        <label class="search-mood-control">Mood for auto-play
+          <select id="searchMoodSelect" onchange="localStorage.setItem('vibetunes_mood', this.value)">
+            <option value="">Match what I’m playing</option><option>Happy</option><option>Chill</option><option>Romantic</option><option>Focused</option><option>Sad</option><option>Energetic</option>
+          </select>
+        </label>
+
         <!-- Recent Searches Section -->
         <div class="recent-searches-section" id="recentSearchesSection">
           <div class="recent-searches-header">
@@ -2833,6 +2842,8 @@
       checkInAppBrowser();
       checkUserAuth();
       updateGreeting();
+      const moodSelect = document.getElementById('searchMoodSelect');
+      if (moodSelect) moodSelect.value = localStorage.getItem('vibetunes_mood') || '';
       setupInfiniteScroll();
       renderGenreBrowseTiles();
       loadStoredUserData();
@@ -3072,10 +3083,11 @@
     async function fetchVibeMatches(track) {
       const title = track.song || track.title || '';
       const artist = track.primary_artists || track.singers || '';
+      const mood = localStorage.getItem('vibetunes_mood') || '';
       if (!title) return;
 
       try {
-        const url = `/api/recommendations/vibe?title=${encodeURIComponent(title)}&artist=${encodeURIComponent(artist)}`;
+        const url = `/api/recommendations/vibe?title=${encodeURIComponent(title)}&artist=${encodeURIComponent(artist)}&mood=${encodeURIComponent(mood)}`;
         const res = await fetch(url);
         const data = await res.json();
 
