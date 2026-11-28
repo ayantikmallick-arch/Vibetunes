@@ -1542,6 +1542,7 @@
     let currentLibraryTracks = [];
     let apkSearchResultCache = [];
     let apkLiveSuggestions = [];
+    let apkSuggestionPlaybackRequestId = 0;
     let categoryLoadId = 0;
     let apkSearchHistory = [];
 
@@ -2103,11 +2104,26 @@
       box.style.display = 'flex';
     }
 
-    function playSearchSuggestion(idx) {
+    async function playSearchSuggestion(idx) {
       const suggestion = apkLiveSuggestions[idx];
       if (!suggestion) return;
+      const requestId = ++apkSuggestionPlaybackRequestId;
       const track = { ...suggestion, title: suggestion.title, song: suggestion.title, artist: suggestion.artist, primary_artists: suggestion.artist };
-      playSingleTrack(track);
+      try {
+        const query = `${suggestion.title} ${suggestion.artist || ''}`.trim();
+        const matches = await window.vibetunesApi.searchSongs(query, 16, { smart: false });
+        if (requestId !== apkSuggestionPlaybackRequestId) return;
+        const normalize = value => String(value || '').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+        const targetTitle = normalize(suggestion.title);
+        const playable = matches.find(item => (item.media_url || item.videoId) && normalize(item.title || item.song) === targetTitle)
+          || matches.find(item => item.media_url || item.videoId);
+        if (!playable) throw new Error('No playable stream was found');
+        Object.assign(track, playable, { title: suggestion.title, song: suggestion.title, artist: suggestion.artist, primary_artists: suggestion.artist });
+        playSingleTrack(track);
+      } catch (error) {
+        if (requestId === apkSuggestionPlaybackRequestId && window.AndroidBridge?.showToast) window.AndroidBridge.showToast('Could not start this match. Try another song.');
+        console.error('Suggestion playback failed:', error);
+      }
     }
 
     function selectSuggestion(title) {

@@ -3435,6 +3435,7 @@
     let dedicatedSuggestionDebounce = null;
     let searchResultFeed = [];
     let dedicatedSuggestionTracks = [];
+    let suggestionPlaybackRequestId = 0;
 
     const genrePresets = [
       { name: 'Bollywood Hits', color: 'linear-gradient(135deg, #e11d48, #be123c)' },
@@ -3641,14 +3642,33 @@
       box.style.display = 'block';
     }
 
-    function playDedicatedSuggestion(idx) {
+    async function playDedicatedSuggestion(idx) {
       const suggestion = dedicatedSuggestionTracks[idx];
       if (!suggestion) return;
+      const requestId = ++suggestionPlaybackRequestId;
       const song = { ...suggestion, title: suggestion.title, song: suggestion.title, primary_artists: suggestion.artist, singers: suggestion.artist };
       currentFeed = dedicatedSuggestionTracks.map(item => ({ ...item, title: item.title, song: item.title, primary_artists: item.artist, singers: item.artist }));
       currentFeedIdx = idx;
-      mountAndPlayTrack(song, true);
-      showToast(`Playing "${suggestion.title}"`);
+      mountAndPlayTrack(song, false);
+      try {
+        const query = `${suggestion.title} ${suggestion.artist || ''}`.trim();
+        const response = await fetch(`/song/?query=${encodeURIComponent(query)}&songdata=true&lyrics=false&smart=false`);
+        if (!response.ok) throw new Error(`Stream lookup returned ${response.status}`);
+        const matches = await response.json();
+        if (requestId !== suggestionPlaybackRequestId || activeTrack !== song) return;
+        const normalize = value => String(value || '').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+        const targetTitle = normalize(suggestion.title);
+        const playable = matches.find(item => item.media_url && normalize(item.song || item.title) === targetTitle)
+          || matches.find(item => item.media_url)
+          || matches.find(item => item.videoId);
+        if (!playable) throw new Error('No playable stream was found');
+        song.media_url = playable.media_url || '';
+        song.videoId = playable.videoId || '';
+        mountAndPlayTrack(song, true);
+      } catch (error) {
+        if (requestId === suggestionPlaybackRequestId && activeTrack === song) showToast(`Could not start "${suggestion.title}". Try another match.`);
+        console.error('Suggestion playback failed:', error);
+      }
     }
 
     function hideDedicatedSuggestions() {
