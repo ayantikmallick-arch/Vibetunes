@@ -49,6 +49,7 @@ public class MainActivity extends Activity {
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         window.setStatusBarColor(Color.parseColor("#090A0D"));
         window.setNavigationBarColor(Color.parseColor("#090A0D"));
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN);
 
         FrameLayout rootLayout = new FrameLayout(this);
         rootLayout.setBackgroundColor(Color.parseColor("#090A0D"));
@@ -177,6 +178,24 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        if (mWebView != null && isBackgroundPlayAllowed(this)) {
+            mWebView.onResume();
+            mWebView.resumeTimers();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (mWebView != null) {
+            mWebView.onResume();
+            mWebView.resumeTimers();
+        }
+    }
+
+    @Override
     protected void onStop() {
         super.onStop();
         if (!isBackgroundPlayAllowed(this) && mWebView != null) {
@@ -275,6 +294,15 @@ class MainBackCallback implements ValueCallback<String> {
 class BackgroundWebView extends WebView {
     public BackgroundWebView(Context context) {
         super(context);
+    }
+
+    @Override
+    public void dispatchWindowVisibilityChanged(int visibility) {
+        if ((visibility == View.GONE || visibility == View.INVISIBLE) && MainActivity.isBackgroundPlayAllowed(getContext())) {
+            super.dispatchWindowVisibilityChanged(View.VISIBLE);
+        } else {
+            super.dispatchWindowVisibilityChanged(visibility);
+        }
     }
 
     @Override

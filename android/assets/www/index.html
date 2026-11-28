@@ -2109,39 +2109,7 @@
         updatePlayPauseIcons();
       });
 
-      let stallWatchdogTimer = null;
-      function scheduleStallRecovery() {
-        clearTimeout(stallWatchdogTimer);
-        if (!currentTrack || apkUsingYtPlayer || audioEl.paused) return;
-        const frozenAt = audioEl.currentTime || 0;
-        const stalledTrack = currentTrack;
-        stallWatchdogTimer = setTimeout(() => {
-          if (currentTrack !== stalledTrack || apkUsingYtPlayer || audioEl.paused) return;
-          if (Math.abs((audioEl.currentTime || 0) - frozenAt) < 0.15) {
-            if (hlsInstance) {
-              try { hlsInstance.startLoad(); } catch (e) {}
-            }
-            if (audioEl.readyState >= 2) {
-              audioEl.play().catch(() => {});
-            } else if (!stalledTrack._retriedStall && window.vibetunesApi && window.vibetunesApi.resolvePlayableStream) {
-              stalledTrack._retriedStall = true;
-              stalledTrack._resumeAt = frozenAt;
-              window.vibetunesApi.resolvePlayableStream(stalledTrack).then(newUrl => {
-                if (currentTrack === stalledTrack && newUrl) {
-                  stalledTrack.media_url = newUrl;
-                  stalledTrack.isHls = newUrl.includes('.m3u8');
-                  playTrack(stalledTrack);
-                }
-              }).catch(() => {});
-            }
-          }
-        }, 4500);
-      }
-
-      audioEl.addEventListener('stalled', scheduleStallRecovery);
-      audioEl.addEventListener('waiting', scheduleStallRecovery);
       audioEl.addEventListener('playing', () => {
-        clearTimeout(stallWatchdogTimer);
         syncApkMediaNotification();
       });
 
@@ -2459,7 +2427,7 @@
           if (hlsInstance) {
             hlsInstance.destroy();
           }
-          hlsInstance = new Hls({ maxBufferLength: 30, maxMaxBufferLength: 60, backBufferLength: 30, enableWorker: true });
+          hlsInstance = new Hls({ maxBufferLength: 60, maxMaxBufferLength: 120, backBufferLength: 30, enableWorker: false });
           hlsInstance.loadSource(url);
           hlsInstance.attachMedia(audioEl);
           hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
@@ -3390,7 +3358,7 @@
     // ========================================================
     // IN-APP GITHUB AUTO-UPDATE CHECKER
     // ========================================================
-    const APK_BUILD_TS = 1795893305;
+    const APK_BUILD_TS = 1795893942;
     let pendingApkDownloadUrl = 'https://github.com/ayantikmallick-arch/Vibetunes/releases/latest';
 
     async function checkGithubAppUpdate() {
