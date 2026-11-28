@@ -118,13 +118,15 @@ class VibeTunesAPI {
     const mbTracks = mbRes.status === 'fulfilled' ? mbRes.value : [];
 
     let merged = [];
-    let seenTitles = new Map(); // normalized title -> index
+    let seenKeys = new Map(); // normalized title + primary artist -> index
 
     const addTrack = (track) => {
       const norm = this._normalizeTitle(track.title);
       if (!norm) return;
-      if (seenTitles.has(norm)) {
-        const idx = seenTitles.get(norm);
+      const artistFirst = ((track.artist || track.primary_artists || '').toLowerCase().match(/[a-z0-9]+/) || [''])[0];
+      const dedupKey = `${norm}::${artistFirst}`;
+      if (seenKeys.has(dedupKey)) {
+        const idx = seenKeys.get(dedupKey);
         if (!merged[idx].media_url && track.media_url) {
           merged[idx].media_url = track.media_url;
           merged[idx].isHls = track.isHls;
@@ -137,13 +139,13 @@ class VibeTunesAPI {
         if ((!merged[idx].image || merged[idx].image.includes('fallback')) && track.image) merged[idx].image = track.image;
         return;
       }
-      seenTitles.set(norm, merged.length);
+      seenKeys.set(dedupKey, merged.length);
       merged.push(track);
     };
 
-    // Prioritize playable direct streams first, then enrich/expand with YT & MusicBrainz
-    jioTracks.forEach(addTrack);
+    // Merge unified server-ranked catalog first, then enrich/expand with direct providers
     uniTracks.forEach(addTrack);
+    jioTracks.forEach(addTrack);
     gaanaTracks.forEach(addTrack);
     mbTracks.forEach(t => { if (merged.length < limit) addTrack(t); });
 
