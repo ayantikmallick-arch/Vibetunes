@@ -9,11 +9,7 @@
   ],
   "functions": {
     "api/index.py": {
-      "includeFiles": [
-        "templates/**",
-        "repo/**",
-        "curated_playlists.json"
-      ]
+      "includeFiles": "{templates/**,repo/**,curated_playlists.json}"
     }
   }
 }
