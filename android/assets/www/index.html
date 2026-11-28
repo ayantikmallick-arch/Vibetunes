@@ -448,7 +448,8 @@
 
     .search-submit-btn {
       position: absolute;
-      right: 42px;
+      right: 12px;
+      transition: right 0.16s ease;
       height: 34px;
       padding: 0 12px;
       border: 0;
@@ -460,6 +461,8 @@
       font-weight: 700;
       cursor: pointer;
     }
+
+    .search-input-wrap.has-query .search-submit-btn { right: 42px; }
 
     .search-icon-left {
       position: absolute;
@@ -1538,6 +1541,7 @@
     let featuredTracks = [];
     let currentLibraryTracks = [];
     let apkSearchResultCache = [];
+    let apkLiveSuggestions = [];
     let categoryLoadId = 0;
     let apkSearchHistory = [];
 
@@ -2033,6 +2037,8 @@
       const q = (val || '').trim();
       const clearBtn = document.getElementById('searchClearBtn');
       clearBtn.style.display = q ? 'flex' : 'none';
+      const searchWrap = document.querySelector('.search-input-wrap');
+      if (searchWrap) searchWrap.classList.toggle('has-query', !!q);
       clearTimeout(searchDebounceTimer); clearTimeout(suggestionDebounceTimer);
       searchRequestId++;
       const suggestionId = ++suggestionRequestId;
@@ -2077,8 +2083,9 @@
         return;
       }
 
+      apkLiveSuggestions = suggs.slice(0, 5);
       let html = '';
-      suggs.slice(0, 5).forEach(s => {
+      apkLiveSuggestions.forEach((s, idx) => {
         html += `
           <div class="search-suggestion-item" onclick="selectSuggestion(${JSON.stringify(s.title).replace(/"/g, '&quot;')})">
             <img src="${s.image}" class="sugg-art-img" alt="${escapeHtml(s.title)}" onerror="this.src='./static/fallback_cover.svg';">
@@ -2086,7 +2093,7 @@
               <div class="sugg-title">${escapeHtml(s.title)}</div>
               <div class="sugg-artist">${escapeHtml(s.artist)}</div>
             </div>
-            <button type="button" class="sugg-play-btn" aria-label="Select song">
+            <button type="button" class="sugg-play-btn" aria-label="Play ${escapeHtml(s.title)}" onclick="event.stopPropagation(); playSearchSuggestion(${idx})">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
             </button>
           </div>
@@ -2096,9 +2103,19 @@
       box.style.display = 'flex';
     }
 
+    function playSearchSuggestion(idx) {
+      const suggestion = apkLiveSuggestions[idx];
+      if (!suggestion) return;
+      const track = { ...suggestion, title: suggestion.title, song: suggestion.title, artist: suggestion.artist, primary_artists: suggestion.artist };
+      playSingleTrack(track);
+    }
+
     function selectSuggestion(title) {
       const input = document.getElementById('searchInput');
       input.value = title;
+      const searchWrap = document.querySelector('.search-input-wrap');
+      if (searchWrap) searchWrap.classList.add('has-query');
+      document.getElementById('searchClearBtn').style.display = 'flex';
       saveApkSearchHistory(title);
       suggestionRequestId++;
       clearTimeout(suggestionDebounceTimer);
@@ -2143,6 +2160,8 @@
       const plSection = document.getElementById('playlistBrowseSection'); if (plSection) plSection.style.display = 'none';
       const input = document.getElementById('searchInput');
       input.value = '';
+      const searchWrap = document.querySelector('.search-input-wrap');
+      if (searchWrap) searchWrap.classList.remove('has-query');
       searchRequestId++;
       suggestionRequestId++;
       if (window.vibetunesApi && window.vibetunesApi.currentAbort) window.vibetunesApi.currentAbort.abort();

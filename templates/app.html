@@ -1340,7 +1340,8 @@
 
     .search-page-submit-btn {
       position: absolute;
-      right: 48px;
+      right: 16px;
+      transition: right 0.16s ease;
       border: 0;
       border-radius: 9999px;
       padding: 8px 13px;
@@ -1351,6 +1352,8 @@
       font-weight: 700;
       cursor: pointer;
     }
+
+    .search-page-input-wrap.has-query .search-page-submit-btn { right: 48px; }
 
     .search-page-input {
       width: 100%;
@@ -1951,7 +1954,8 @@
     @media (max-width: 600px) {
       .search-page-header { width: 100%; margin-bottom: 14px; }
       .search-page-input { padding: 12px 98px 12px 42px; font-size: 16px; }
-      .search-page-submit-btn { right: 44px; padding: 8px 11px; }
+      .search-page-submit-btn { right: 12px; padding: 8px 11px; }
+      .search-page-input-wrap.has-query .search-page-submit-btn { right: 44px; }
       .search-page-clear-btn { right: 12px; width: 22px; height: 22px; }
       .search-page-suggestions { max-height: min(320px, 42vh); border-radius: 10px; }
       .suggestions-header { padding: 9px 12px; }
@@ -3430,6 +3434,7 @@
     let dedicatedSearchDebounce = null;
     let dedicatedSuggestionDebounce = null;
     let searchResultFeed = [];
+    let dedicatedSuggestionTracks = [];
 
     const genrePresets = [
       { name: 'Bollywood Hits', color: 'linear-gradient(135deg, #e11d48, #be123c)' },
@@ -3577,7 +3582,9 @@
     function handleDedicatedSearchInput(val) {
       const q = (val || '').trim();
       const clearBtn = document.getElementById('searchPageClearBtn');
+      const inputWrap = document.getElementById('searchPageInputWrap');
       if (clearBtn) clearBtn.style.display = q ? 'flex' : 'none';
+      if (inputWrap) inputWrap.classList.toggle('has-query', !!q);
       clearTimeout(dedicatedSearchDebounce);
       clearTimeout(dedicatedSuggestionDebounce);
       const suggestionId = ++dedicatedSuggestionRequestId;
@@ -3613,8 +3620,9 @@
       const listEl = document.getElementById('suggestionsList');
       if (!box || !listEl) return;
 
+      dedicatedSuggestionTracks = suggestions.slice();
       let html = '';
-      suggestions.forEach(s => {
+      suggestions.forEach((s, idx) => {
         html += `
           <div class="search-suggestion-item" onclick="selectDedicatedSuggestion(${JSON.stringify(s.title).replace(/"/g, '&quot;')})">
             <img src="${s.image}" class="search-sugg-img" alt="${escapeHtml(s.title)}" onerror="this.src='/static/fallback_cover.svg';">
@@ -3622,7 +3630,7 @@
               <div class="search-sugg-title">${highlightPrefix(s.title, query)}</div>
               <div class="search-sugg-artist">${escapeHtml(s.artist)}</div>
             </div>
-            <button type="button" class="search-sugg-play-btn" title="Play">
+            <button type="button" class="search-sugg-play-btn" title="Play" aria-label="Play ${escapeHtml(s.title)}" onclick="event.stopPropagation(); playDedicatedSuggestion(${idx})">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
             </button>
           </div>
@@ -3633,6 +3641,16 @@
       box.style.display = 'block';
     }
 
+    function playDedicatedSuggestion(idx) {
+      const suggestion = dedicatedSuggestionTracks[idx];
+      if (!suggestion) return;
+      const song = { ...suggestion, title: suggestion.title, song: suggestion.title, primary_artists: suggestion.artist, singers: suggestion.artist };
+      currentFeed = dedicatedSuggestionTracks.map(item => ({ ...item, title: item.title, song: item.title, primary_artists: item.artist, singers: item.artist }));
+      currentFeedIdx = idx;
+      mountAndPlayTrack(song, true);
+      showToast(`Playing "${suggestion.title}"`);
+    }
+
     function hideDedicatedSuggestions() {
       const box = document.getElementById('searchPageSuggestions');
       if (box) box.style.display = 'none';
@@ -3641,6 +3659,10 @@
     function selectDedicatedSuggestion(title) {
       const input = document.getElementById('dedicatedSearchInput');
       if (input) input.value = title;
+      const inputWrap = document.getElementById('searchPageInputWrap');
+      if (inputWrap) inputWrap.classList.add('has-query');
+      const clearBtn = document.getElementById('searchPageClearBtn');
+      if (clearBtn) clearBtn.style.display = 'flex';
       dedicatedSuggestionRequestId++;
       clearTimeout(dedicatedSuggestionDebounce);
       if (dedicatedSuggestionAbort) dedicatedSuggestionAbort.abort();
@@ -3656,6 +3678,8 @@
         input.value = '';
         input.focus();
       }
+      const inputWrap = document.getElementById('searchPageInputWrap');
+      if (inputWrap) inputWrap.classList.remove('has-query');
       latestSearchQuery = '';
       dedicatedSuggestionRequestId++;
       if (currentSearchAbort) currentSearchAbort.abort();
