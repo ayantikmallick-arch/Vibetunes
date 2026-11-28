@@ -489,14 +489,32 @@
 
     /* Instant Autocomplete Suggestions */
     .search-suggestions-container {
+      position: absolute;
+      top: calc(100% + 5px);
+      left: 0;
+      right: 0;
+      z-index: 120;
+      max-height: min(320px, 46vh);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
       overflow: hidden;
       display: none;
       flex-direction: column;
-      margin-bottom: 14px;
       box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    .suggestions-header {
+      padding: 9px 12px;
+      color: var(--text-dim);
+      font-size: .7rem;
+      font-weight: 800;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      border-bottom: 1px solid rgba(255,255,255,.06);
     }
 
     .search-suggestion-item {
@@ -537,6 +555,19 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .sugg-play-btn {
+      width: 28px;
+      height: 28px;
+      border: 0;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 28px;
+      color: #111;
+      background: #fff;
     }
 
     .sugg-artist {
@@ -841,6 +872,14 @@
 
 
     /* MULTI-SCREEN MOBILE OPTIMIZATIONS (Compact, Standard, Foldable, Tablet) */
+    @media (max-width: 640px) {
+      .search-suggestions-container { max-height: min(300px, 42vh); border-radius: 10px; }
+      .search-suggestion-item { min-height: 54px; padding: 7px 10px; gap: 9px; }
+      .sugg-art-img { width: 36px; height: 36px; }
+      .sugg-title { font-size: .85rem; }
+      .sugg-artist { font-size: .72rem; }
+    }
+
     @media (max-width: 360px) {
       .player-mini-ctrls { gap: 2px; }
       .player-mini-ctrls .player-btn-icon:first-child,
@@ -1288,11 +1327,10 @@
         <input type="search" class="search-input-field" id="searchInput" placeholder="Search songs, artists, soundtracks..." autocomplete="off" spellcheck="false" oninput="handleSearchInput(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault(); submitSearch();}">
         <button type="button" class="search-submit-btn" onclick="submitSearch()" aria-label="Search songs">Search</button>
         <button type="button" class="search-clear-btn" id="searchClearBtn" onclick="clearSearch()">&times;</button>
-      </div>
-
-      <!-- Real-time Autocomplete Dropdown -->
-      <div class="search-suggestions-container" id="searchSuggestionsBox">
-        <div id="suggestionsList"></div>
+        <div class="search-suggestions-container" id="searchSuggestionsBox">
+          <div class="suggestions-header">Popular Matches</div>
+          <div id="suggestionsList"></div>
+        </div>
       </div>
 
       <!-- Live Search Results Grid (Overwrites Previous Immediately) -->
@@ -2010,6 +2048,12 @@
       apkSearchResultCache = [];
       document.getElementById('searchResultsGrid').innerHTML = `<div style="color:var(--text-dim);padding:20px;grid-column:1/-1">Searching music catalogs…</div>`;
       searchDebounceTimer = setTimeout(() => executeSearch(q, false), 0);
+      suggestionDebounceTimer = setTimeout(() => {
+        window.vibetunesApi.getSuggestions(q).then(suggestions => {
+          const input = document.getElementById('searchInput');
+          if (suggestionId === suggestionRequestId && input && input.value.trim() === q) renderSuggestions(suggestions.slice(0, 5), q);
+        }).catch(() => {});
+      }, 70);
     }
 
     function submitSearch() {
@@ -2042,7 +2086,9 @@
               <div class="sugg-title">${escapeHtml(s.title)}</div>
               <div class="sugg-artist">${escapeHtml(s.artist)}</div>
             </div>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="color:var(--text-dim);"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            <button type="button" class="sugg-play-btn" aria-label="Select song">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            </button>
           </div>
         `;
       });

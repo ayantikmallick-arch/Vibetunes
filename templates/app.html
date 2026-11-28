@@ -1402,8 +1402,10 @@
       border-radius: 12px;
       box-shadow: 0 12px 36px rgba(0,0,0,0.7);
       z-index: 100;
-      max-height: 380px;
+      max-height: min(380px, 48vh);
       overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
     }
 
     .suggestions-header {
@@ -3564,7 +3566,7 @@
       if (clearBtn) clearBtn.style.display = q ? 'flex' : 'none';
       clearTimeout(dedicatedSearchDebounce);
       clearTimeout(dedicatedSuggestionDebounce);
-      ++dedicatedSuggestionRequestId;
+      const suggestionId = ++dedicatedSuggestionRequestId;
       latestSearchQuery = q;
       if (currentSearchAbort) currentSearchAbort.abort();
       if (dedicatedSuggestionAbort) dedicatedSuggestionAbort.abort();
@@ -3580,6 +3582,16 @@
       document.getElementById('searchResultsGrid').innerHTML = `<div style="color:var(--text-dim);padding:24px 0;grid-column:1/-1">Searching music catalogs…</div>`;
       // Query on every keystroke; abort + query identity prevent stale responses from replacing newer text.
       dedicatedSearchDebounce = setTimeout(() => executeDedicatedSearch(true), 0);
+      dedicatedSuggestionDebounce = setTimeout(() => {
+        dedicatedSuggestionAbort = new AbortController();
+        fetch(`/api/search/suggestions?q=${encodeURIComponent(q)}`, { signal: dedicatedSuggestionAbort.signal })
+          .then(res => res.ok ? res.json() : null)
+          .then(data => {
+            const input = document.getElementById('dedicatedSearchInput');
+            if (suggestionId !== dedicatedSuggestionRequestId || !input || input.value.trim() !== q) return;
+            if (data && data.status && Array.isArray(data.suggestions) && data.suggestions.length) renderDedicatedSuggestions(data.suggestions.slice(0, 5), q);
+          }).catch(() => {});
+      }, 70);
     }
 
     function renderDedicatedSuggestions(suggestions, query) {
