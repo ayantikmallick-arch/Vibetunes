@@ -2362,6 +2362,9 @@
       isPlaying = apkNativeIsPlaying;
       updatePlayPauseIcons();
       syncApkPlayingIndicators();
+      if (window.__onNativeTimeUpdate) window.__onNativeTimeUpdate(apkNativePosition, apkNativeDuration);
+      updatePlayPauseIcons();
+      syncApkPlayingIndicators();
     };
 
     window.__onNativeTimeUpdate = function(posSec, durSec) {
@@ -3459,7 +3462,7 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     // ========================================================
     // IN-APP GITHUB AUTO-UPDATE CHECKER
     // ========================================================
-    const APK_BUILD_TS = 1795895098;
+    const APK_BUILD_TS = 1795895562;
     let pendingApkDownloadUrl = 'https://github.com/ayantikmallick-arch/Vibetunes/releases/latest';
 
     async function checkGithubAppUpdate() {

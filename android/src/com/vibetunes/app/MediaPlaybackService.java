@@ -68,18 +68,15 @@ public class MediaPlaybackService extends Service {
     private final Runnable progressTicker = new Runnable() {
         @Override
         public void run() {
-            if (usingNativePlayer && nativePrepared && mediaPlayer != null) {
+            if (usingNativePlayer && nativePrepared && mediaPlayer != null && currentIsPlaying) {
                 try {
-                    if (mediaPlayer.isPlaying()) {
-                        long pos = mediaPlayer.getCurrentPosition();
-                        long dur = mediaPlayer.getDuration();
-                        currentPositionMs = pos;
-                        if (dur > 0) currentDurationMs = dur;
-                        MainActivity.dispatchNativeTimeUpdate(pos / 1000.0, dur / 1000.0);
-                        mainHandler.postDelayed(this, 450);
-                        return;
-                    }
+                    long pos = mediaPlayer.getCurrentPosition();
+                    long dur = mediaPlayer.getDuration();
+                    currentPositionMs = pos;
+                    if (dur > 0) currentDurationMs = dur;
+                    MainActivity.dispatchNativeTimeUpdate(pos / 1000.0, dur / 1000.0);
                 } catch (Exception ignored) {}
+                mainHandler.postDelayed(this, 400);
             }
         }
     };
