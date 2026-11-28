@@ -2007,18 +2007,8 @@
       if (!q) { results.style.display = 'none'; browse.style.display = 'flex'; apkSearchResultCache = []; return; }
       results.style.display = 'flex'; browse.style.display = 'none';
       document.getElementById('searchResultsHeader').innerHTML = `Search Results: <span style="color:var(--accent);">"${escapeHtml(q)}"</span>`;
-      const needle = q.toLocaleLowerCase();
-      const pool = [...apkSearchResultCache, ...currentLibraryTracks, ...featuredTracks, ...SEED_TRACKS];
-      const seen = new Set();
-      const preview = pool.filter(t => {
-        const title = String(t?.title || t?.song || '').toLocaleLowerCase();
-        const artist = String(t?.artist || t?.primary_artists || '').toLocaleLowerCase();
-        const key = String(t?.id || `${title}|${artist}`);
-        if (!t || seen.has(key) || (!title.includes(needle) && !artist.includes(needle))) return false;
-        seen.add(key); return true;
-      }).sort((a,b) => Number(!String(a.title || a.song || '').toLocaleLowerCase().startsWith(needle))-Number(!String(b.title || b.song || '').toLocaleLowerCase().startsWith(needle))).slice(0,16);
-      if (preview.length) { apkSearchResultCache = preview; renderSongGrid(preview, document.getElementById('searchResultsGrid')); }
-      else document.getElementById('searchResultsGrid').innerHTML = `<div style="color:var(--text-dim);padding:20px;grid-column:1/-1">Searching music catalogs…</div>`;
+      apkSearchResultCache = [];
+      document.getElementById('searchResultsGrid').innerHTML = `<div style="color:var(--text-dim);padding:20px;grid-column:1/-1">Searching music catalogs…</div>`;
       searchDebounceTimer = setTimeout(() => executeSearch(q, false), 0);
     }
 
