@@ -1823,43 +1823,72 @@
 
     <!-- TAB 4: USER ACCOUNT & CUSTOM PLAYLISTS -->
     <div class="tab-view" id="viewAccount">
-      <div class="account-profile-card">
-        <img id="accountAvatarImg" src="./static/fallback_cover.svg" class="account-avatar" alt="Avatar" />
-        <div class="account-meta">
-          <div class="account-name" id="accountDisplayName">Guest Listener</div>
-          <div class="account-email" id="accountDisplayEmail">Sign in with Google to sync your playlists</div>
-          <div class="account-stats">
-            <span id="accountStatLiked">0 Liked</span>
-            <span>&bull;</span>
-            <span id="accountStatPlaylists">0 Playlists</span>
-          </div>
+      <!-- Locked Gate when not signed in -->
+      <div id="accountLockedGate" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:36px 18px;background:#12131a;border:1px solid rgba(255,255,255,0.08);border-radius:18px;margin-top:12px;">
+        <div style="width:62px;height:62px;border-radius:50%;background:rgba(30,215,96,0.14);border:1.5px solid rgba(30,215,96,0.45);display:flex;align-items:center;justify-content:center;color:#1ed760;margin-bottom:14px;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
         </div>
-        <button type="button" id="accountAuthActionBtn" class="btn-pill-green" onclick="handleAccountAuthAction()">Sign In</button>
+        <div style="font-size:1.18rem;font-weight:800;color:#fff;margin-bottom:6px;">Account Locked</div>
+        <div style="font-size:0.86rem;color:var(--text-muted);max-width:290px;line-height:1.45;margin-bottom:20px;">Sign in with Google or Email to unlock your profile, custom playlists, listening history, and cloud sync.</div>
+        <button type="button" class="btn-google-signin" style="max-width:290px;" onclick="startApkGoogleSignIn()">
+          <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+          Continue with Google
+        </button>
+        <button type="button" class="btn-pill-dark" style="width:100%;max-width:290px;padding:11px;" onclick="handleAuthClick()">Sign In / Sign Up with Email</button>
       </div>
 
-      <div id="accountPlaylistsListSection">
-        <div class="section-header-title" style="display:flex;align-items:center;justify-content:space-between;">
-          <span>Your Playlists</span>
-          <button type="button" class="btn-pill-green" onclick="openCreatePlaylistModal()">+ New Playlist</button>
-        </div>
-        <div class="user-playlist-grid" id="userPlaylistsGrid"></div>
-      </div>
-
-      <div id="accountPlaylistDetailSection" style="display:none;">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
-          <button type="button" class="btn-pill-dark" onclick="closeUserPlaylistDetail()">&larr; Back</button>
-          <button type="button" class="btn-pill-green" onclick="playActiveUserPlaylist()">Play All</button>
-          <button type="button" class="btn-pill-dark" onclick="openEditActiveUserPlaylist()">Edit</button>
-          <button type="button" class="btn-pill-dark" style="color:#f87171;" onclick="deleteActiveUserPlaylist()">Delete</button>
-        </div>
-        <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
-          <img id="userPlDetailCover" src="./static/fallback_cover.svg" style="width:78px;height:78px;border-radius:12px;object-fit:cover;background:#222;" alt="Cover" />
-          <div>
-            <div id="userPlDetailName" style="font-size:1.15rem;font-weight:800;color:#fff;">Playlist</div>
-            <div id="userPlDetailCount" style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;">0 songs</div>
+      <!-- Unlocked Account Dashboard -->
+      <div id="accountUnlockedContent" style="display:none;">
+        <div class="account-profile-card">
+          <img id="accountAvatarImg" src="./static/fallback_cover.svg" class="account-avatar" alt="Avatar" />
+          <div class="account-meta">
+            <div class="account-name" id="accountDisplayName">Listener</div>
+            <div class="account-email" id="accountDisplayEmail">Connected</div>
+            <div class="account-stats">
+              <span id="accountStatLiked" onclick="switchTab('liked')" style="cursor:pointer;">0 Liked</span>
+              <span>&bull;</span>
+              <span id="accountStatPlaylists">0 Playlists</span>
+              <span>&bull;</span>
+              <span id="accountStatHistory" onclick="openRecentHistoryModal()" style="cursor:pointer;">0 Recent</span>
+            </div>
           </div>
+          <button type="button" id="accountAuthActionBtn" class="btn-pill-dark" onclick="handleAccountAuthAction()">Sign Out</button>
         </div>
-        <div class="discovery-grid" id="userPlDetailTracksGrid"></div>
+
+        <!-- Account Quick Functions Grid -->
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:18px;">
+          <button type="button" class="btn-pill-dark" style="text-align:left;padding:11px 12px;border-radius:12px;" onclick="openRecentHistoryModal()">Recently Played</button>
+          <button type="button" class="btn-pill-dark" style="text-align:left;padding:11px 12px;border-radius:12px;" onclick="switchTab('liked')">Liked Songs</button>
+          <button type="button" class="btn-pill-dark" style="text-align:left;padding:11px 12px;border-radius:12px;" onclick="toggleApkAutoplaySetting()"><span id="accountAutoplayLabel">Autoplay: ON</span></button>
+          <button type="button" class="btn-pill-dark" style="text-align:left;padding:11px 12px;border-radius:12px;" onclick="requestApkBgPermissionFromAccount()">Background Play</button>
+          <button type="button" class="btn-pill-dark" style="text-align:left;padding:11px 12px;border-radius:12px;" onclick="manualCheckAppUpdate()">Check Updates (<span id="accountVerBadge">v1.0.5</span>)</button>
+          <button type="button" class="btn-pill-dark" style="text-align:left;padding:11px 12px;border-radius:12px;color:#fca5a5;" onclick="clearApkSearchAndHistory()">Clear History</button>
+        </div>
+
+        <div id="accountPlaylistsListSection">
+          <div class="section-header-title" style="display:flex;align-items:center;justify-content:space-between;">
+            <span>Your Playlists</span>
+            <button type="button" class="btn-pill-green" onclick="openCreatePlaylistModal()">+ New Playlist</button>
+          </div>
+          <div class="user-playlist-grid" id="userPlaylistsGrid"></div>
+        </div>
+
+        <div id="accountPlaylistDetailSection" style="display:none;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+            <button type="button" class="btn-pill-dark" onclick="closeUserPlaylistDetail()">&larr; Back</button>
+            <button type="button" class="btn-pill-green" onclick="playActiveUserPlaylist()">Play All</button>
+            <button type="button" class="btn-pill-dark" onclick="openEditActiveUserPlaylist()">Edit</button>
+            <button type="button" class="btn-pill-dark" style="color:#f87171;" onclick="deleteActiveUserPlaylist()">Delete</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
+            <img id="userPlDetailCover" src="./static/fallback_cover.svg" style="width:78px;height:78px;border-radius:12px;object-fit:cover;background:#222;" alt="Cover" />
+            <div>
+              <div id="userPlDetailName" style="font-size:1.15rem;font-weight:800;color:#fff;">Playlist</div>
+              <div id="userPlDetailCount" style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;">0 songs</div>
+            </div>
+          </div>
+          <div class="discovery-grid" id="userPlDetailTracksGrid"></div>
+        </div>
       </div>
     </div>
 
@@ -2032,6 +2061,7 @@
       <form onsubmit="event.preventDefault(); submitApkEmailAuth();" style="display:flex; flex-direction:column; gap:10px;">
         <input type="email" id="apkAuthEmail" placeholder="Email address" required style="background:#121212; border:1px solid #3f3f46; border-radius:8px; padding:11px 12px; color:#fff; font-size:0.9rem; outline:none;">
         <input type="password" id="apkAuthPassword" placeholder="Password (min 6 chars)" minlength="6" required style="background:#121212; border:1px solid #3f3f46; border-radius:8px; padding:11px 12px; color:#fff; font-size:0.9rem; outline:none;">
+        <input type="text" id="apkAuthOtpInput" inputmode="numeric" maxlength="6" placeholder="6-digit Email Verification Code" style="display:none; background:#121212; border:1px solid #1ed760; border-radius:8px; padding:11px 12px; color:#fff; font-size:0.95rem; letter-spacing:3px; text-align:center; outline:none;">
         <button type="submit" id="apkAuthSubmitBtn" class="btn-login" style="width:100%; padding:11px; margin-top:4px;">Sign In</button>
       </form>
       <div style="text-align:center; margin-top:14px; font-size:0.82rem; color:var(--text-muted);">
@@ -2073,6 +2103,17 @@
       <div id="addToPlaylistTrackLabel" style="font-size:0.82rem;color:#1ed760;font-weight:700;margin-bottom:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
       <div id="addToPlaylistOptions" style="display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto;"></div>
       <button type="button" class="btn-pill-dark" style="width:100%;margin-top:12px;" onclick="closeAddToPlaylistModal(); switchTab('account'); openCreatePlaylistModal();">+ Create New Playlist</button>
+    </div>
+  </div>
+
+    <!-- Recently Played Modal -->
+  <div class="legal-modal-backdrop" id="recentHistoryModal" onclick="if(event.target.id==='recentHistoryModal') closeRecentHistoryModal()">
+    <div class="legal-card" onclick="event.stopPropagation()" style="max-width:400px;max-height:78vh;display:flex;flex-direction:column;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <h3>Recently Played</h3>
+        <button type="button" class="btn-header-pill" onclick="closeRecentHistoryModal()">&times;</button>
+      </div>
+      <div id="recentHistoryList" style="overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
     </div>
   </div>
 
@@ -3458,9 +3499,13 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
       if (alertEl) alertEl.style.display = 'none';
     }
 
+    let apkPendingOtpToken = '';
+    let apkOtpStep = false;
+
     async function submitApkEmailAuth() {
       const email = document.getElementById('apkAuthEmail').value.trim();
       const password = document.getElementById('apkAuthPassword').value;
+      const otpInput = document.getElementById('apkAuthOtpInput');
       const alertEl = document.getElementById('apkAuthAlert');
       const btn = document.getElementById('apkAuthSubmitBtn');
       if (!email || !password) return;
@@ -3473,18 +3518,51 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
       }
 
       btn.disabled = true;
-      btn.textContent = apkIsSignUp ? 'Creating...' : 'Signing In...';
       alertEl.style.display = 'none';
+      const backend = 'https://vibetunes-six.vercel.app';
 
       try {
         let cred;
         if (apkIsSignUp) {
+          if (!apkOtpStep) {
+            btn.textContent = 'Sending code...';
+            const otpRes = await fetch(`${backend}/api/auth/send-otp`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email })
+            });
+            const otpData = await otpRes.json();
+            if (!otpData.status) throw new Error(otpData.error || 'Could not send verification code');
+            apkPendingOtpToken = otpData.otp_token || '';
+            apkOtpStep = true;
+            if (otpInput) { otpInput.style.display = 'block'; otpInput.value = ''; otpInput.focus(); }
+            btn.textContent = 'Verify Code & Create Account';
+            if (window.AndroidBridge && window.AndroidBridge.showToast) {
+              window.AndroidBridge.showToast('Verification code sent to ' + email);
+            }
+            btn.disabled = false;
+            return;
+          }
+          const code = (otpInput ? otpInput.value : '').trim();
+          if (code.length !== 6) throw new Error('Enter the 6-digit verification code from your email.');
+          btn.textContent = 'Verifying...';
+          const vRes = await fetch(`${backend}/api/auth/verify-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, otp: code, otp_token: apkPendingOtpToken })
+          });
+          const vData = await vRes.json();
+          if (!vData.status) throw new Error(vData.error || 'Invalid verification code');
           cred = await firebase.auth().createUserWithEmailAndPassword(email, password);
+          apkOtpStep = false;
+          if (otpInput) otpInput.style.display = 'none';
         } else {
+          btn.textContent = 'Signing In...';
           cred = await firebase.auth().signInWithEmailAndPassword(email, password);
         }
         if (cred && cred.user) {
           closeAuthModal();
+          renderAccountView();
           if (window.AndroidBridge && window.AndroidBridge.showToast) {
             window.AndroidBridge.showToast('Signed in as ' + (cred.user.email || 'Listener'));
           }
@@ -3494,7 +3572,7 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
         alertEl.style.display = 'block';
       } finally {
         btn.disabled = false;
-        btn.textContent = apkIsSignUp ? 'Create Account' : 'Sign In';
+        if (!apkOtpStep) btn.textContent = apkIsSignUp ? 'Create Account' : 'Sign In';
       }
     }
 
@@ -3610,19 +3688,26 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     }
 
     function syncApkPlayingIndicators() {
-      const activeId = currentTrack ? String(currentTrack.id || '') : '';
+      const activeId = currentTrack ? String(currentTrack.id || '').trim() : '';
       const activeTitle = currentTrack ? (currentTrack.title || currentTrack.song || '').toLowerCase().trim() : '';
       const activeArtist = currentTrack ? (currentTrack.artist || currentTrack.primary_artists || '').toLowerCase().trim() : '';
       const isPaused = apkUsingNativePlayer ? !apkNativeIsPlaying : (apkUsingYtPlayer ? !apkYtIsPlaying : (audioEl ? audioEl.paused : true));
-      document.querySelectorAll('.song-card, .backdrop-song-card').forEach(card => {
-        const cid = card.getAttribute('data-track-id') || '';
+      const cards = Array.from(document.querySelectorAll('.song-card, .backdrop-song-card'));
+      const hasExactIdInDom = Boolean(activeId && cards.some(c => String(c.getAttribute('data-track-id') || '').trim() === activeId));
+      let fallbackMatchedOnce = false;
+      cards.forEach(card => {
+        const cid = String(card.getAttribute('data-track-id') || '').trim();
         const cTitleEl = card.querySelector('.song-title-text, .backdrop-title');
         const cArtistEl = card.querySelector('.song-artist-text, .backdrop-artist');
         const cTitle = cTitleEl ? cTitleEl.textContent.toLowerCase().trim() : '';
         const cArtist = cArtistEl ? cArtistEl.textContent.toLowerCase().trim() : '';
-        const idMatch = Boolean(activeId && cid && cid === activeId);
-        const metaMatch = Boolean(activeTitle && cTitle === activeTitle && activeArtist && cArtist && (cArtist === activeArtist || cArtist.includes(activeArtist) || activeArtist.includes(cArtist)));
-        const isMatch = idMatch || metaMatch;
+        let isMatch = Boolean(activeId && cid && cid === activeId);
+        if (!isMatch && !hasExactIdInDom && !fallbackMatchedOnce && activeTitle && cTitle === activeTitle) {
+          if (!activeArtist || !cArtist || cArtist === activeArtist || cArtist.includes(activeArtist) || activeArtist.includes(cArtist)) {
+            isMatch = true;
+            fallbackMatchedOnce = true;
+          }
+        }
         card.classList.toggle('is-playing-now', isMatch);
         const btn = card.querySelector('.song-card-play-btn');
         if (btn) {
@@ -3726,10 +3811,17 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
         const cleanTag = tag.replace(/^v/i, '').replace(/-android$/i, '');
         const cleanCur = String(currentVer || '').replace(/^v/i, '').replace(/-android$/i, '');
 
-        const isNewerTag = cleanTag && cleanCur && cleanTag !== cleanCur && cleanTag.localeCompare(cleanCur, undefined, { numeric: true }) > 0;
-        const isNewerBuild = assetUpdatedMs > (APK_BUILD_TS * 1000 + 15000);
+        const compareSemver = (a, b) => {
+          const pa = String(a || '0').split('.').map(n => parseInt(n, 10) || 0);
+          const pb = String(b || '0').split('.').map(n => parseInt(n, 10) || 0);
+          for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+            if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+          }
+          return 0;
+        };
+        const isNewerTag = Boolean(cleanTag && cleanCur && compareSemver(cleanTag, cleanCur) > 0);
 
-        if (isNewerTag || isNewerBuild) {
+        if (isNewerTag) {
           latestReleaseKey = relKey;
           pendingApkDownloadUrl = apkAsset.browser_download_url || rel.html_url;
           const lbl = document.getElementById('updateVersionLabel');
@@ -3994,27 +4086,99 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
       handleAuthClick();
     }
 
+    let apkAutoplayEnabled = localStorage.getItem('vibetunes_autoplay') !== 'false';
+
+    function toggleApkAutoplaySetting() {
+      apkAutoplayEnabled = !apkAutoplayEnabled;
+      localStorage.setItem('vibetunes_autoplay', String(apkAutoplayEnabled));
+      const lbl = document.getElementById('accountAutoplayLabel');
+      if (lbl) lbl.textContent = `Autoplay: ${apkAutoplayEnabled ? 'ON' : 'OFF'}`;
+      if (window.AndroidBridge && window.AndroidBridge.showToast) {
+        window.AndroidBridge.showToast(`Autoplay ${apkAutoplayEnabled ? 'enabled' : 'disabled'}`);
+      }
+    }
+
+    function requestApkBgPermissionFromAccount() {
+      if (window.AndroidBridge && window.AndroidBridge.requestBackgroundPlayPermission) {
+        window.AndroidBridge.requestBackgroundPlayPermission();
+      }
+    }
+
+    async function manualCheckAppUpdate() {
+      dismissedReleaseKey = '';
+      if (window.AndroidBridge && window.AndroidBridge.showToast) window.AndroidBridge.showToast('Checking for updates...');
+      await checkGithubAppUpdate();
+      if (!document.getElementById('updateModal').classList.contains('open')) {
+        if (window.AndroidBridge && window.AndroidBridge.showToast) window.AndroidBridge.showToast('You are on the latest version!');
+      }
+    }
+
+    function clearApkSearchAndHistory() {
+      playHistoryStack = [];
+      localStorage.removeItem('vibetunes_search_history');
+      renderAccountView();
+      if (window.AndroidBridge && window.AndroidBridge.showToast) window.AndroidBridge.showToast('Cleared playback & search history');
+    }
+
+    function openRecentHistoryModal() {
+      const list = document.getElementById('recentHistoryList');
+      const items = [...playHistoryStack].reverse();
+      if (items.length === 0) {
+        list.innerHTML = '<div style="color:var(--text-muted);font-size:0.85rem;padding:16px 0;text-align:center;">No recently played songs yet.</div>';
+      } else {
+        list.innerHTML = items.map((tr, i) => `
+          <button type="button" class="btn-pill-dark" style="display:flex;align-items:center;gap:10px;text-align:left;border-radius:10px;padding:8px 10px;" onclick="playRecentFromModal(${items.length - 1 - i})">
+            <img src="${tr.image || './static/fallback_cover.svg'}" style="width:38px;height:38px;border-radius:6px;object-fit:cover;" />
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:0.86rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(tr.title || tr.song || 'Song')}</div>
+              <div style="font-size:0.74rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(tr.artist || tr.primary_artists || '')}</div>
+            </div>
+          </button>
+        `).join('');
+      }
+      document.getElementById('recentHistoryModal').classList.add('open');
+    }
+
+    function closeRecentHistoryModal() {
+      document.getElementById('recentHistoryModal').classList.remove('open');
+    }
+
+    function playRecentFromModal(idx) {
+      const tr = playHistoryStack[idx];
+      closeRecentHistoryModal();
+      if (tr) playTrack(tr);
+    }
+
     function renderAccountView() {
+      const lockedGate = document.getElementById('accountLockedGate');
+      const unlocked = document.getElementById('accountUnlockedContent');
+      if (lockedGate && unlocked) {
+        lockedGate.style.display = apkCurrentUser ? 'none' : 'flex';
+        unlocked.style.display = apkCurrentUser ? 'block' : 'none';
+      }
       const avatarEl = document.getElementById('accountAvatarImg');
       const nameEl = document.getElementById('accountDisplayName');
       const emailEl = document.getElementById('accountDisplayEmail');
       const authBtnEl = document.getElementById('accountAuthActionBtn');
       const statLiked = document.getElementById('accountStatLiked');
       const statPl = document.getElementById('accountStatPlaylists');
+      const statHist = document.getElementById('accountStatHistory');
+      const verBadge = document.getElementById('accountVerBadge');
+      const autoLbl = document.getElementById('accountAutoplayLabel');
 
       if (apkCurrentUser) {
         if (nameEl) nameEl.textContent = apkCurrentUser.name || 'VibeTunes User';
-        if (emailEl) emailEl.textContent = apkCurrentUser.email || 'Google Account Connected';
+        if (emailEl) emailEl.textContent = apkCurrentUser.email || 'Account Connected';
         if (avatarEl) avatarEl.src = apkCurrentUser.photo || './static/fallback_cover.svg';
         if (authBtnEl) { authBtnEl.textContent = 'Sign Out'; authBtnEl.className = 'btn-pill-dark'; }
-      } else {
-        if (nameEl) nameEl.textContent = 'Guest Listener';
-        if (emailEl) emailEl.textContent = 'Sign in with Google to save your profile & playlists';
-        if (avatarEl) avatarEl.src = './static/fallback_cover.svg';
-        if (authBtnEl) { authBtnEl.textContent = 'Sign In'; authBtnEl.className = 'btn-pill-green'; }
       }
       if (statLiked) statLiked.textContent = `${userLikedList.length} Liked`;
       if (statPl) statPl.textContent = `${userCustomPlaylists.length} Playlists`;
+      if (statHist) statHist.textContent = `${playHistoryStack.length} Recent`;
+      if (autoLbl) autoLbl.textContent = `Autoplay: ${apkAutoplayEnabled ? 'ON' : 'OFF'}`;
+      if (verBadge && window.AndroidBridge && window.AndroidBridge.getAppVersion) {
+        verBadge.textContent = 'v' + window.AndroidBridge.getAppVersion();
+      }
 
       const grid = document.getElementById('userPlaylistsGrid');
       if (!grid) return;

@@ -38,6 +38,13 @@ LYRICS_CACHE = {}
 CACHE_TTL = 300  # 5 minutes in-memory cache
 
 BASE_DIR = Path(__file__).resolve().parent
+_env_file = BASE_DIR / ".env"
+if _env_file.exists():
+    for _line in _env_file.read_text(encoding="utf-8").splitlines():
+        _line = _line.strip()
+        if _line and not _line.startswith("#") and "=" in _line:
+            _k, _v = _line.split("=", 1)
+            os.environ.setdefault(_k.strip(), _v.strip())
 app = Flask(
     __name__,
     template_folder=str(BASE_DIR / "templates"),
@@ -490,17 +497,86 @@ def get_firebase_config():
     })
 
 
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
+OTP_STORE = {}
+
+
+def _sign_otp_token(email: str, otp: str, exp: int) -> str:
+    import hashlib
+    import hmac
+    msg = f"{email}:{otp}:{exp}".encode("utf-8")
+    sig = hmac.new(str(app.secret_key).encode("utf-8"), msg, hashlib.sha256).hexdigest()
+    return f"{exp}.{sig}"
+
+
+def _verify_otp_token(email: str, otp: str, token: str) -> bool:
+    import hashlib
+    import hmac
+    try:
+        exp_str, sig = token.split(".", 1)
+        exp = int(exp_str)
+        if time.time() > exp:
+            return False
+        msg = f"{email}:{otp}:{exp}".encode("utf-8")
+        expected = hmac.new(str(app.secret_key).encode("utf-8"), msg, hashlib.sha256).hexdigest()
+        return hmac.compare_digest(sig, expected)
+    except Exception:
+        return False
+
+
 @app.route("/api/auth/send-otp", methods=["POST"])
 def send_otp():
     data = request.get_json() or {}
     email = data.get("email", "").strip().lower()
-    if not email:
-        return jsonify({"status": False, "error": "Email is required"}), 400
+    if not email or "@" not in email:
+        return jsonify({"status": False, "error": "Valid email is required"}), 400
+
+    otp = str(random.randint(100000, 999999))
+    exp = int(time.time()) + 600
+    OTP_STORE[email] = {"otp": otp, "exp": exp}
+    otp_token = _sign_otp_token(email, otp, exp)
+
+    email_sent = False
+    resend_err = ""
+    if RESEND_API_KEY:
+        try:
+            r = requests.post(
+                "https://api.resend.com/emails",
+                headers={
+                    "Authorization": f"Bearer {RESEND_API_KEY}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "from": "VibeTunes <onboarding@resend.dev>",
+                    "to": [email],
+                    "subject": f"{otp} is your VibeTunes verification code",
+                    "html": (
+                        f"<div style='font-family:sans-serif;background:#090a0d;color:#fff;padding:24px;border-radius:12px;'>"
+                        f"<h2 style='margin:0 0 8px;color:#1ed760;'>VibeTunes Verification</h2>"
+                        f"<p style='color:#d4d4d8;'>Use the 6-digit code below to verify your account:</p>"
+                        f"<div style='font-size:32px;font-weight:800;letter-spacing:6px;color:#fff;background:#18181b;padding:14px 20px;border-radius:10px;display:inline-block;'>{otp}</div>"
+                        f"<p style='color:#a1a1aa;font-size:12px;margin-top:16px;'>Expires in 10 minutes.</p></div>"
+                    ),
+                },
+                timeout=8,
+            )
+            if r.status_code in (200, 201):
+                email_sent = True
+            else:
+                resend_err = r.text
+        except Exception as e:
+            resend_err = str(e)
+
+    if not email_sent:
+        return jsonify({
+            "status": False,
+            "error": f"Could not send verification email via Resend: {resend_err or 'Unknown error'}"
+        }), 502
 
     return jsonify({
         "status": True,
         "message": f"Verification code sent to {email}",
-        "demo_code": "123456"
+        "otp_token": otp_token
     })
 
 
@@ -509,23 +585,28 @@ def verify_otp():
     data = request.get_json() or {}
     email = data.get("email", "").strip().lower()
     otp = data.get("otp", "").strip()
+    otp_token = data.get("otp_token", "").strip()
 
     if not email or not otp:
         return jsonify({"status": False, "error": "Email and OTP are required"}), 400
 
-    if len(otp) == 6:
+    valid = False
+    if otp_token and _verify_otp_token(email, otp, otp_token):
+        valid = True
+    else:
+        entry = OTP_STORE.get(email)
+        if entry and entry["otp"] == otp and time.time() <= entry["exp"]:
+            valid = True
+
+    if valid:
+        OTP_STORE.pop(email, None)
         name = email.split("@")[0].capitalize()
-        user_info = {
-            "email": email,
-            "name": name,
-            "loggedIn": True
-        }
         return jsonify({
             "status": True,
-            "user": user_info
+            "user": {"email": email, "name": name, "loggedIn": True}
         })
 
-    return jsonify({"status": False, "error": "Invalid verification code. Use 123456 for testing."}), 400
+    return jsonify({"status": False, "error": "Invalid or expired verification code."}), 400
 
 
 @app.route("/api/user/save-state", methods=["POST"])
