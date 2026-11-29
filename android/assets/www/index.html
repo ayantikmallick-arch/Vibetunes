@@ -1857,6 +1857,25 @@
 
         <!-- Account Quick Functions Grid -->
         <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:20px;">
+          <button type="button" onclick="openQueueModal('later')" style="display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border-radius:14px;background:linear-gradient(145deg,#181b24,#12141b);border:1px solid rgba(255,255,255,0.08);color:#fff;cursor:pointer;">
+            <span style="width:36px;height:36px;border-radius:10px;background:rgba(250,204,21,0.16);color:#facc15;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            </span>
+            <span style="min-width:0;">
+              <div style="font-size:0.84rem;font-weight:700;">Play Later</div>
+              <div id="accountPlayLaterSub" style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">0 saved</div>
+            </span>
+          </button>
+
+          <button type="button" onclick="openQueueModal('queue')" style="display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border-radius:14px;background:linear-gradient(145deg,#181b24,#12141b);border:1px solid rgba(255,255,255,0.08);color:#fff;cursor:pointer;">
+            <span style="width:36px;height:36px;border-radius:10px;background:rgba(20,184,166,0.16);color:#2dd4bf;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            </span>
+            <span style="min-width:0;">
+              <div style="font-size:0.84rem;font-weight:700;">Up Next Queue</div>
+              <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">Manage queue</div>
+            </span>
+          </button>
           <button type="button" onclick="openRecentHistoryModal()" style="display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border-radius:14px;background:linear-gradient(145deg,#181b24,#12141b);border:1px solid rgba(255,255,255,0.08);color:#fff;cursor:pointer;">
             <span style="width:36px;height:36px;border-radius:10px;background:rgba(56,189,248,0.16);color:#38bdf8;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -1903,7 +1922,7 @@
             </span>
             <span style="min-width:0;">
               <div style="font-size:0.84rem;font-weight:700;">App Updates</div>
-              <div id="accountVerBadge" style="font-size:0.7rem;color:#60a5fa;margin-top:2px;font-weight:700;">v1.0.6</div>
+              <div id="accountVerBadge" style="font-size:0.7rem;color:#60a5fa;margin-top:2px;font-weight:700;">v1.0.8</div>
             </span>
           </button>
 
@@ -1963,6 +1982,9 @@
       </button>
       <button class="player-btn-icon" onclick="playNextTrack()" title="Next">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2"></line></svg>
+      </button>
+      <button class="player-btn-icon" onclick="openQueueModal()" title="Queue &amp; Play Later">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
       </button>
       <button class="player-btn-icon" onclick="openLyrics()" title="Lyrics">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
@@ -2155,12 +2177,31 @@
         <button type="button" class="btn-header-pill" onclick="closeAddToPlaylistModal()">&times;</button>
       </div>
       <div id="addToPlaylistTrackLabel" style="font-size:0.82rem;color:#1ed760;font-weight:700;margin-bottom:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+        <button type="button" class="btn-pill-dark" style="border-radius:10px;padding:10px 8px;font-size:0.78rem;color:#38bdf8;" onclick="addPendingToQueueNext()">+ Play Next (Queue)</button>
+        <button type="button" class="btn-pill-dark" style="border-radius:10px;padding:10px 8px;font-size:0.78rem;color:#facc15;" onclick="savePendingToPlayLater()">Save Play Later</button>
+      </div>
       <div id="addToPlaylistOptions" style="display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto;"></div>
       <button type="button" class="btn-pill-dark" style="width:100%;margin-top:12px;" onclick="closeAddToPlaylistModal(); switchTab('account'); openCreatePlaylistModal();">+ Create New Playlist</button>
     </div>
   </div>
 
-    <!-- Recently Played Modal -->
+    <!-- Up Next Queue & Save to Play Later Modal -->
+  <div class="legal-modal-backdrop" id="queueModal" onclick="if(event.target.id==='queueModal') closeQueueModal()">
+    <div class="legal-card" onclick="event.stopPropagation()" style="max-width:420px;max-height:82vh;display:flex;flex-direction:column;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <h3>Queue &amp; Play Later</h3>
+        <button type="button" class="btn-header-pill" onclick="closeQueueModal()">&times;</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <button type="button" id="qTabBtnQueue" class="btn-pill-green" style="flex:1;" onclick="switchQueueModalTab('queue')">Up Next Queue</button>
+        <button type="button" id="qTabBtnLater" class="btn-pill-dark" style="flex:1;" onclick="switchQueueModalTab('later')">Play Later</button>
+      </div>
+      <div id="queueModalBody" style="overflow-y:auto;display:flex;flex-direction:column;gap:8px;flex:1;"></div>
+    </div>
+  </div>
+
+  <!-- Recently Played Modal -->
   <div class="legal-modal-backdrop" id="recentHistoryModal" onclick="if(event.target.id==='recentHistoryModal') closeRecentHistoryModal()">
     <div class="legal-card" onclick="event.stopPropagation()" style="max-width:400px;max-height:78vh;display:flex;flex-direction:column;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
@@ -4467,6 +4508,169 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
 
     window.addEventListener('DOMContentLoaded', () => {
       renderAccountView();
+    });
+
+    // ========================================================
+    // UP NEXT QUEUE & SAVE TO PLAY LATER
+    // ========================================================
+    let playLaterList = JSON.parse(
+      localStorage.getItem('vibetunes_play_later')
+      || (window.AndroidBridge && window.AndroidBridge.getPersistentValue ? window.AndroidBridge.getPersistentValue('vibetunes_play_later') : '')
+      || '[]'
+    );
+    let activeQueueModalTab = 'queue';
+
+    function persistPlayLaterList() {
+      const raw = JSON.stringify(playLaterList);
+      localStorage.setItem('vibetunes_play_later', raw);
+      if (window.AndroidBridge && window.AndroidBridge.savePersistentValue) {
+        window.AndroidBridge.savePersistentValue('vibetunes_play_later', raw);
+      }
+      const sub = document.getElementById('accountPlayLaterSub');
+      if (sub) sub.textContent = `${playLaterList.length} saved`;
+    }
+
+    function addToQueueNext(track) {
+      if (!track) return;
+      upcomingQueue = upcomingQueue.filter(x => String(x.id || x.title) !== String(track.id || track.title));
+      upcomingQueue.unshift(track);
+      if (track.media_url && window.AndroidBridge && window.AndroidBridge.preloadNextNativeTrack) {
+        window.AndroidBridge.preloadNextNativeTrack(
+          track.media_url,
+          track.title || track.song || '',
+          track.artist || track.primary_artists || '',
+          track.album || '',
+          track.image || ''
+        );
+      }
+      if (window.AndroidBridge && window.AndroidBridge.showToast) {
+        window.AndroidBridge.showToast(`Added "${track.title || track.song}" to Up Next`);
+      }
+    }
+
+    function saveToPlayLater(track) {
+      if (!track) return;
+      if (!playLaterList.some(x => String(x.id || x.title) === String(track.id || track.title))) {
+        playLaterList.unshift(track);
+        persistPlayLaterList();
+      }
+      if (window.AndroidBridge && window.AndroidBridge.showToast) {
+        window.AndroidBridge.showToast(`Saved "${track.title || track.song}" to Play Later`);
+      }
+    }
+
+    function addPendingToQueueNext() {
+      if (pendingAddTrackObj) addToQueueNext(pendingAddTrackObj);
+      closeAddToPlaylistModal();
+    }
+
+    function savePendingToPlayLater() {
+      if (pendingAddTrackObj) saveToPlayLater(pendingAddTrackObj);
+      closeAddToPlaylistModal();
+    }
+
+    function openQueueModal(tab) {
+      activeQueueModalTab = tab || 'queue';
+      switchQueueModalTab(activeQueueModalTab);
+      document.getElementById('queueModal').classList.add('open');
+    }
+
+    function closeQueueModal() {
+      document.getElementById('queueModal').classList.remove('open');
+    }
+
+    function switchQueueModalTab(tab) {
+      activeQueueModalTab = tab;
+      const bQ = document.getElementById('qTabBtnQueue');
+      const bL = document.getElementById('qTabBtnLater');
+      if (bQ && bL) {
+        bQ.className = tab === 'queue' ? 'btn-pill-green' : 'btn-pill-dark';
+        bL.className = tab === 'later' ? 'btn-pill-green' : 'btn-pill-dark';
+      }
+      renderQueueModalBody();
+    }
+
+    function renderQueueModalBody() {
+      const body = document.getElementById('queueModalBody');
+      if (!body) return;
+      if (activeQueueModalTab === 'queue') {
+        let html = '';
+        if (currentTrack) {
+          html += `<div style="font-size:0.74rem;color:#1ed760;font-weight:800;margin-bottom:2px;">NOW PLAYING</div>
+            <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(30,215,96,0.1);border:1px solid rgba(30,215,96,0.3);margin-bottom:8px;">
+              <img src="${currentTrack.image || './static/fallback_cover.svg'}" style="width:38px;height:38px;border-radius:6px;object-fit:cover;" />
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:0.85rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(currentTrack.title || currentTrack.song || '')}</div>
+                <div style="font-size:0.74rem;color:var(--text-muted);">${escapeHtml(currentTrack.artist || currentTrack.primary_artists || '')}</div>
+              </div>
+            </div>`;
+        }
+        html += `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <span style="font-size:0.74rem;color:var(--text-muted);font-weight:800;">UP NEXT (${upcomingQueue.length})</span>
+          ${upcomingQueue.length ? '<button type="button" onclick="upcomingQueue=[]; renderQueueModalBody();" style="background:none;border:none;color:#f87171;font-size:0.75rem;font-weight:700;cursor:pointer;">Clear</button>' : ''}
+        </div>`;
+        if (upcomingQueue.length === 0) {
+          html += '<div style="color:var(--text-muted);font-size:0.84rem;padding:18px 0;text-align:center;">Queue is empty. Tap + on any song and choose Play Next!</div>';
+        } else {
+          html += upcomingQueue.map((tr, i) => `
+            <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#181a22;">
+              <img src="${tr.image || './static/fallback_cover.svg'}" style="width:38px;height:38px;border-radius:6px;object-fit:cover;cursor:pointer;" onclick="playQueueIndex(${i})" />
+              <div style="flex:1;min-width:0;cursor:pointer;" onclick="playQueueIndex(${i})">
+                <div style="font-size:0.85rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(tr.title || tr.song || '')}</div>
+                <div style="font-size:0.74rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(tr.artist || tr.primary_artists || '')}</div>
+              </div>
+              <button type="button" onclick="upcomingQueue.splice(${i},1); renderQueueModalBody();" style="background:none;border:none;color:#a1a1aa;font-size:1.1rem;cursor:pointer;padding:4px 6px;">&times;</button>
+            </div>
+          `).join('');
+        }
+        body.innerHTML = html;
+      } else {
+        let html = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <span style="font-size:0.74rem;color:var(--text-muted);font-weight:800;">SAVED FOR LATER (${playLaterList.length})</span>
+          ${playLaterList.length ? '<button type="button" class="btn-pill-green" style="padding:5px 12px;font-size:0.74rem;" onclick="playAllPlayLater()">Play All</button>' : ''}
+        </div>`;
+        if (playLaterList.length === 0) {
+          html += '<div style="color:var(--text-muted);font-size:0.84rem;padding:18px 0;text-align:center;">No saved songs yet. Tap + on any song and choose Save Play Later!</div>';
+        } else {
+          html += playLaterList.map((tr, i) => `
+            <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#181a22;">
+              <img src="${tr.image || './static/fallback_cover.svg'}" style="width:38px;height:38px;border-radius:6px;object-fit:cover;cursor:pointer;" onclick="playLaterIndex(${i})" />
+              <div style="flex:1;min-width:0;cursor:pointer;" onclick="playLaterIndex(${i})">
+                <div style="font-size:0.85rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(tr.title || tr.song || '')}</div>
+                <div style="font-size:0.74rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(tr.artist || tr.primary_artists || '')}</div>
+              </div>
+              <button type="button" onclick="addToQueueNext(playLaterList[${i}])" title="Queue" style="background:rgba(56,189,248,0.16);border:none;color:#38bdf8;font-size:0.72rem;font-weight:700;border-radius:6px;padding:4px 8px;cursor:pointer;">+Q</button>
+              <button type="button" onclick="playLaterList.splice(${i},1); persistPlayLaterList(); renderQueueModalBody();" style="background:none;border:none;color:#a1a1aa;font-size:1.1rem;cursor:pointer;padding:4px 6px;">&times;</button>
+            </div>
+          `).join('');
+        }
+        body.innerHTML = html;
+      }
+    }
+
+    function playQueueIndex(i) {
+      const tr = upcomingQueue.splice(i, 1)[0];
+      closeQueueModal();
+      if (tr) playTrack(tr);
+    }
+
+    function playLaterIndex(i) {
+      const tr = playLaterList[i];
+      closeQueueModal();
+      if (tr) playTrack(tr);
+    }
+
+    function playAllPlayLater() {
+      if (playLaterList.length === 0) return;
+      playlistQueue = [...playLaterList];
+      currentQueueIndex = 0;
+      upcomingQueue = playLaterList.slice(1, 5);
+      closeQueueModal();
+      playTrack(playLaterList[0]);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      persistPlayLaterList();
     });
 
 </script>

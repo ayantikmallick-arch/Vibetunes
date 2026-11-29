@@ -27,6 +27,7 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
 
     private static final int REQ_POST_NOTIFICATIONS = 9001;
+    private static final int REQ_FILE_CHOOSER = 9002;
     private static final String PREFS_NAME = "vibetunes_prefs";
     private static final String KEY_BG_ALLOWED = "bg_play_allowed";
     private static final String KEY_BG_PROMPTED = "bg_play_prompted_v2";
@@ -35,6 +36,7 @@ public class MainActivity extends Activity {
 
     private WebView mWebView;
     private AndroidBridge mBridge;
+    private ValueCallback<Uri[]> mFilePathCallback;
     private long mLastBackPressTime = 0;
     private boolean mPromptedThisSession = false;
 
@@ -81,7 +83,7 @@ public class MainActivity extends Activity {
         mBridge = new AndroidBridge(this);
 
         mWebView.setWebViewClient(new MainWebViewClient(this));
-        mWebView.setWebChromeClient(new MainWebChromeClient());
+        mWebView.setWebChromeClient(new MainWebChromeClient(this));
         mWebView.addJavascriptInterface(mBridge, "AndroidBridge");
 
         rootLayout.addView(mWebView, new FrameLayout.LayoutParams(
@@ -279,6 +281,39 @@ public class MainActivity extends Activity {
         }
     }
 
+    public void openFileChooserForWebView(ValueCallback<Uri[]> callback) {
+        if (mFilePathCallback != null) {
+            mFilePathCallback.onReceiveValue(null);
+        }
+        mFilePathCallback = callback;
+        try {
+            Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("image/*");
+            startActivityForResult(Intent.createChooser(intent, "Choose Cover Image"), REQ_FILE_CHOOSER);
+        } catch (Exception e) {
+            if (mFilePathCallback != null) {
+                mFilePathCallback.onReceiveValue(null);
+                mFilePathCallback = null;
+            }
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_FILE_CHOOSER) {
+            if (mFilePathCallback != null) {
+                Uri[] results = null;
+                if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                    results = new Uri[]{data.getData()};
+                }
+                mFilePathCallback.onReceiveValue(results);
+                mFilePathCallback = null;
+            }
+        }
+    }
+
     @Override
     protected void onStop() {
         super.onStop();
@@ -349,9 +384,21 @@ class MainWebViewClient extends WebViewClient {
 }
 
 class MainWebChromeClient extends WebChromeClient {
+    private final MainActivity activity;
+    public MainWebChromeClient(MainActivity a) { this.activity = a; }
+
     @Override
     public boolean onConsoleMessage(ConsoleMessage cm) {
         return true;
+    }
+
+    @Override
+    public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> filePathCallback, FileChooserParams fileChooserParams) {
+        if (activity != null) {
+            activity.openFileChooserForWebView(filePathCallback);
+            return true;
+        }
+        return false;
     }
 }
 
