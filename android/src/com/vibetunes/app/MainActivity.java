@@ -242,6 +242,17 @@ public class MainActivity extends Activity {
         });
     }
 
+    public static void dispatchUpdateProgress(final int pct, final String status) {
+        final MainActivity act = sInstance;
+        if (act == null || act.mWebView == null) return;
+        act.runOnUiThread(() -> {
+            act.mWebView.evaluateJavascript(
+                    "if(window.__onApkUpdateProgress) window.__onApkUpdateProgress(" + pct + "," + org.json.JSONObject.quote(status) + ");",
+                    null
+            );
+        });
+    }
+
     public static void dispatchNativePlaybackError() {
         final MainActivity act = sInstance;
         if (act == null || act.mWebView == null) return;

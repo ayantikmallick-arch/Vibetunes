@@ -1987,9 +1987,15 @@
       <div class="update-version-label" id="updateVersionLabel">v1.0.2</div>
       <div class="update-desc">A new version of VibeTunes is available. It is recommended to stay up to date for the best experience.</div>
       <div id="updateReleaseNotes" style="display:none;text-align:left;font-size:12.5px;line-height:1.45;color:rgba(255,255,255,0.78);background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px 12px;margin-bottom:16px;max-height:140px;overflow-y:auto;white-space:pre-line;"></div>
+      <div id="updateProgressWrap" style="display:none;margin-bottom:16px;">
+        <div style="width:100%;height:6px;background:rgba(255,255,255,0.12);border-radius:999px;overflow:hidden;">
+          <div id="updateProgressFill" style="width:0%;height:100%;background:#1ed760;transition:width 0.2s ease;"></div>
+        </div>
+        <div id="updateProgressText" style="font-size:12px;color:#1ed760;font-weight:700;margin-top:6px;">Downloading update... 0%</div>
+      </div>
       <div class="update-actions">
         <button type="button" class="btn-update-later" onclick="dismissApkUpdate()">Later</button>
-        <button type="button" class="btn-update-now" onclick="installApkUpdate()">Update Now</button>
+        <button type="button" class="btn-update-now" id="updateNowBtn" onclick="installApkUpdate()">Update Now</button>
       </div>
     </div>
   </div>
@@ -3688,7 +3694,7 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     // ========================================================
     // IN-APP GITHUB AUTO-UPDATE CHECKER
     // ========================================================
-    const APK_BUILD_TS = 1795934011;
+    const APK_BUILD_TS = 1795934763;
     let pendingApkDownloadUrl = 'https://github.com/ayantikmallick-arch/Vibetunes/releases/latest';
 
     async function checkGithubAppUpdate() {
@@ -3729,7 +3735,41 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
       if (el) el.classList.remove('open');
     }
 
+    window.__onApkUpdateProgress = function(pct, status) {
+      const wrap = document.getElementById('updateProgressWrap');
+      const fill = document.getElementById('updateProgressFill');
+      const txt = document.getElementById('updateProgressText');
+      const btn = document.getElementById('updateNowBtn');
+      if (wrap) wrap.style.display = 'block';
+      if (fill) fill.style.width = Math.max(0, Math.min(100, pct || 0)) + '%';
+      if (status === 'downloading') {
+        if (txt) txt.textContent = `Downloading update... ${pct || 0}%`;
+      } else if (status === 'installing') {
+        if (txt) txt.textContent = 'Opening Android installer...';
+        if (btn) { btn.disabled = false; btn.textContent = 'Install Now'; }
+      } else if (status === 'permission' || status === 'error') {
+        if (txt) txt.textContent = status === 'permission' ? 'Grant install permission, then tap Update Now' : 'Download failed — tap Update Now to retry';
+        if (btn) { btn.disabled = false; btn.textContent = 'Update Now'; }
+      }
+    };
+
+    let lastUpdateCheckMs = 0;
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && Date.now() - lastUpdateCheckMs > 180000) {
+        lastUpdateCheckMs = Date.now();
+        checkGithubAppUpdate();
+      }
+    });
+
     function installApkUpdate() {
+      if (window.AndroidBridge && window.AndroidBridge.downloadAndInstallApk) {
+        const wrap = document.getElementById('updateProgressWrap');
+        const btn = document.getElementById('updateNowBtn');
+        if (wrap) wrap.style.display = 'block';
+        if (btn) { btn.disabled = true; btn.textContent = 'Downloading...'; }
+        window.AndroidBridge.downloadAndInstallApk(pendingApkDownloadUrl);
+        return;
+      }
       dismissApkUpdate();
       if (window.AndroidBridge && window.AndroidBridge.openExternalUrl) {
         window.AndroidBridge.openExternalUrl(pendingApkDownloadUrl);

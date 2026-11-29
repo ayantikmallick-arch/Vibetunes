@@ -185,6 +185,96 @@ public class AndroidBridge {
         } catch (Exception ignored) {}
     }
 
+    @JavascriptInterface
+    public void downloadAndInstallApk(final String apkUrl) {
+        if (apkUrl == null || apkUrl.isEmpty()) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !mActivity.getPackageManager().canRequestPackageInstalls()) {
+            mHandler.post(() -> {
+                Toast.makeText(mActivity, "Allow 'Install unknown apps' for VibeTunes, then tap Update Now", Toast.LENGTH_LONG).show();
+                try {
+                    Intent permIntent = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:" + mActivity.getPackageName()));
+                    mActivity.startActivity(permIntent);
+                } catch (Exception ignored) {}
+            });
+            MainActivity.dispatchUpdateProgress(0, "permission");
+            return;
+        }
+        new Thread(() -> {
+            java.net.HttpURLConnection conn = null;
+            try {
+                MainActivity.dispatchUpdateProgress(1, "downloading");
+                java.io.File dir = new java.io.File(mActivity.getCacheDir(), "updates");
+                if (!dir.exists()) dir.mkdirs();
+                java.io.File outFile = new java.io.File(dir, "vibetunes-update.apk");
+                if (outFile.exists()) outFile.delete();
+
+                String target = apkUrl;
+                for (int hop = 0; hop < 6; hop++) {
+                    java.net.URL u = new java.net.URL(target);
+                    conn = (java.net.HttpURLConnection) u.openConnection();
+                    conn.setInstanceFollowRedirects(true);
+                    conn.setConnectTimeout(10000);
+                    conn.setReadTimeout(20000);
+                    conn.setRequestProperty("User-Agent", "VibeTunes-Updater");
+                    conn.connect();
+                    int code = conn.getResponseCode();
+                    if (code >= 300 && code < 400) {
+                        String loc = conn.getHeaderField("Location");
+                        conn.disconnect();
+                        if (loc == null || loc.isEmpty()) break;
+                        target = new java.net.URL(u, loc).toString();
+                        continue;
+                    }
+                    break;
+                }
+                if (conn == null || conn.getResponseCode() >= 400) {
+                    MainActivity.dispatchUpdateProgress(0, "error");
+                    return;
+                }
+                long total = conn.getContentLengthLong();
+                long downloaded = 0;
+                int lastPct = 0;
+                try (java.io.InputStream in = conn.getInputStream();
+                     java.io.FileOutputStream out = new java.io.FileOutputStream(outFile)) {
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = in.read(buf)) != -1) {
+                        out.write(buf, 0, n);
+                        downloaded += n;
+                        if (total > 0) {
+                            int pct = (int) Math.min(99, (downloaded * 100L) / total);
+                            if (pct > lastPct) {
+                                lastPct = pct;
+                                MainActivity.dispatchUpdateProgress(pct, "downloading");
+                            }
+                        }
+                    }
+                    out.flush();
+                }
+                MainActivity.dispatchUpdateProgress(100, "installing");
+                mHandler.post(() -> {
+                    try {
+                        Uri uri = ApkFileProvider.getApkUri(outFile);
+                        Intent install = new Intent(Intent.ACTION_VIEW);
+                        install.setDataAndType(uri, "application/vnd.android.package-archive");
+                        install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                        mActivity.startActivity(install);
+                    } catch (Exception e) {
+                        Toast.makeText(mActivity, "Install failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        MainActivity.dispatchUpdateProgress(0, "error");
+                    }
+                });
+            } catch (Exception e) {
+                MainActivity.dispatchUpdateProgress(0, "error");
+            } finally {
+                if (conn != null) {
+                    try { conn.disconnect(); } catch (Exception ignored) {}
+                }
+            }
+        }).start();
+    }
+
     public void cleanup() {
         if (mWakeLock != null && mWakeLock.isHeld()) {
             try {
