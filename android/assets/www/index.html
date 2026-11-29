@@ -2687,6 +2687,16 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
       document.getElementById('playerTitle').textContent = track.title || track.song || 'Untitled';
       document.getElementById('playerArtist').textContent = track.artist || track.primary_artists || track.singers || 'Artist';
       document.getElementById('playerCover').src = track.image || './static/fallback_cover.svg';
+      const npT = document.getElementById('lyricsTitle');
+      const npA = document.getElementById('lyricsArtist');
+      const npAlb = document.getElementById('npAlbumLabel');
+      const npArt = document.getElementById('npHeroArt');
+      const npBg = document.getElementById('npBackdropBg');
+      if (npT) npT.textContent = track.title || track.song || 'Song';
+      if (npA) npA.textContent = track.artist || track.primary_artists || track.singers || 'Artist';
+      if (npAlb) npAlb.textContent = track.album || 'VibeTunes';
+      if (npArt) npArt.src = track.image || './static/fallback_cover.svg';
+      if (npBg) npBg.style.backgroundImage = `url('${track.image || './static/fallback_cover.svg'}')`;
 
       updateHeartButtonState();
 
@@ -3689,7 +3699,7 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     // ========================================================
     // IN-APP GITHUB AUTO-UPDATE CHECKER
     // ========================================================
-    const APK_BUILD_TS = 1795935311;
+    const APK_BUILD_TS = 1795935410;
     let pendingApkDownloadUrl = 'https://github.com/ayantikmallick-arch/Vibetunes/releases/latest';
 
     let dismissedReleaseKey = '';
