@@ -1994,7 +1994,7 @@
         <div id="updateProgressText" style="font-size:12px;color:#1ed760;font-weight:700;margin-top:6px;">Downloading update... 0%</div>
       </div>
       <div class="update-actions">
-        <button type="button" class="btn-update-later" onclick="dismissApkUpdate()">Later</button>
+        <button type="button" class="btn-update-later" id="updateLaterBtn" onclick="dismissApkUpdate()">Later</button>
         <button type="button" class="btn-update-now" id="updateNowBtn" onclick="installApkUpdate()">Update Now</button>
       </div>
     </div>
@@ -3232,7 +3232,7 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
               `<p id="apk_lyric_${idx}" onclick="${ln.time >= 0 ? `seekToSeconds(${ln.time})` : ''}">${escapeHtml(ln.text)}</p>`
             ).join('');
             apkActiveLyricIdx = -1;
-            const nowSec = apkUsingYtPlayer && apkYtPlayer && typeof apkYtPlayer.getCurrentTime === 'function' ? (apkYtPlayer.getCurrentTime() || 0) : (audioEl ? (audioEl.currentTime || 0) : 0);
+            const nowSec = apkUsingNativePlayer ? apkNativePosition : (apkUsingYtPlayer && apkYtPlayer && typeof apkYtPlayer.getCurrentTime === 'function' ? (apkYtPlayer.getCurrentTime() || 0) : (audioEl ? (audioEl.currentTime || 0) : 0));
             updateApkLyricsTimeline(nowSec);
           }
         } else {
@@ -3689,29 +3689,38 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     // ========================================================
     // IN-APP GITHUB AUTO-UPDATE CHECKER
     // ========================================================
-    const APK_BUILD_TS = 1795935181;
+    const APK_BUILD_TS = 1795935311;
     let pendingApkDownloadUrl = 'https://github.com/ayantikmallick-arch/Vibetunes/releases/latest';
+
+    let dismissedReleaseKey = '';
+    let latestReleaseKey = '';
+    let isApkDownloading = false;
 
     async function checkGithubAppUpdate() {
       try {
-        const resp = await fetch('https://api.github.com/repos/ayantikmallick-arch/Vibetunes/releases/latest', {
+        const resp = await fetch(`https://api.github.com/repos/ayantikmallick-arch/Vibetunes/releases/latest?t=${Date.now()}`, {
+          cache: 'no-store',
           headers: { 'Accept': 'application/vnd.github.v3+json' }
         });
         if (!resp.ok) return;
         const rel = await resp.json();
         const tag = (rel.tag_name || '').trim();
-        const currentVer = (window.AndroidBridge && window.AndroidBridge.getAppVersion) ? window.AndroidBridge.getAppVersion() : '1.0.3';
+        const currentVer = (window.AndroidBridge && window.AndroidBridge.getAppVersion) ? window.AndroidBridge.getAppVersion() : '1.0.4';
         const apkAsset = Array.isArray(rel.assets) ? rel.assets.find(a => (a.name || '').endsWith('.apk')) : null;
         if (!apkAsset) return;
 
         const assetUpdatedMs = Date.parse(apkAsset.updated_at || rel.published_at || '') || 0;
+        const relKey = `${tag}_${apkAsset.updated_at || apkAsset.id || ''}`;
+        if (relKey === dismissedReleaseKey) return;
+
         const cleanTag = tag.replace(/^v/i, '').replace(/-android$/i, '');
         const cleanCur = String(currentVer || '').replace(/^v/i, '').replace(/-android$/i, '');
 
         const isNewerTag = cleanTag && cleanCur && cleanTag !== cleanCur && cleanTag.localeCompare(cleanCur, undefined, { numeric: true }) > 0;
-        const isNewerBuild = assetUpdatedMs > (APK_BUILD_TS * 1000 + 120000);
+        const isNewerBuild = assetUpdatedMs > (APK_BUILD_TS * 1000 + 15000);
 
         if (isNewerTag || isNewerBuild) {
+          latestReleaseKey = relKey;
           pendingApkDownloadUrl = apkAsset.browser_download_url || rel.html_url;
           const lbl = document.getElementById('updateVersionLabel');
           if (lbl) lbl.textContent = tag || 'Latest Release';
@@ -3726,6 +3735,17 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     }
 
     function dismissApkUpdate() {
+      if (isApkDownloading && window.AndroidBridge && window.AndroidBridge.cancelApkUpdateDownload) {
+        window.AndroidBridge.cancelApkUpdateDownload();
+      }
+      isApkDownloading = false;
+      if (latestReleaseKey) dismissedReleaseKey = latestReleaseKey;
+      const wrap = document.getElementById('updateProgressWrap');
+      const btn = document.getElementById('updateNowBtn');
+      const laterBtn = document.getElementById('updateLaterBtn');
+      if (wrap) wrap.style.display = 'none';
+      if (btn) { btn.disabled = false; btn.textContent = 'Update Now'; }
+      if (laterBtn) laterBtn.textContent = 'Later';
       const el = document.getElementById('updateModal');
       if (el) el.classList.remove('open');
     }
@@ -3735,14 +3755,28 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
       const fill = document.getElementById('updateProgressFill');
       const txt = document.getElementById('updateProgressText');
       const btn = document.getElementById('updateNowBtn');
+      const laterBtn = document.getElementById('updateLaterBtn');
+      if (status === 'cancelled') {
+        isApkDownloading = false;
+        if (wrap) wrap.style.display = 'none';
+        if (btn) { btn.disabled = false; btn.textContent = 'Update Now'; }
+        if (laterBtn) laterBtn.textContent = 'Later';
+        return;
+      }
       if (wrap) wrap.style.display = 'block';
       if (fill) fill.style.width = Math.max(0, Math.min(100, pct || 0)) + '%';
       if (status === 'downloading') {
+        isApkDownloading = true;
+        if (laterBtn) laterBtn.textContent = 'Cancel';
         if (txt) txt.textContent = `Downloading update... ${pct || 0}%`;
       } else if (status === 'installing') {
+        isApkDownloading = false;
+        if (laterBtn) laterBtn.textContent = 'Later';
         if (txt) txt.textContent = 'Opening Android installer...';
         if (btn) { btn.disabled = false; btn.textContent = 'Install Now'; }
       } else if (status === 'permission' || status === 'error') {
+        isApkDownloading = false;
+        if (laterBtn) laterBtn.textContent = 'Later';
         if (txt) txt.textContent = status === 'permission' ? 'Grant install permission, then tap Update Now' : 'Download failed — tap Update Now to retry';
         if (btn) { btn.disabled = false; btn.textContent = 'Update Now'; }
       }
@@ -3750,7 +3784,7 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
 
     let lastUpdateCheckMs = 0;
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && Date.now() - lastUpdateCheckMs > 180000) {
+      if (!document.hidden && Date.now() - lastUpdateCheckMs > 30000) {
         lastUpdateCheckMs = Date.now();
         checkGithubAppUpdate();
       }
@@ -3758,10 +3792,13 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
 
     function installApkUpdate() {
       if (window.AndroidBridge && window.AndroidBridge.downloadAndInstallApk) {
+        isApkDownloading = true;
         const wrap = document.getElementById('updateProgressWrap');
         const btn = document.getElementById('updateNowBtn');
+        const laterBtn = document.getElementById('updateLaterBtn');
         if (wrap) wrap.style.display = 'block';
         if (btn) { btn.disabled = true; btn.textContent = 'Downloading...'; }
+        if (laterBtn) laterBtn.textContent = 'Cancel';
         window.AndroidBridge.downloadAndInstallApk(pendingApkDownloadUrl);
         return;
       }
@@ -3774,7 +3811,9 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      setTimeout(checkGithubAppUpdate, 1500);
+      lastUpdateCheckMs = Date.now();
+      setTimeout(checkGithubAppUpdate, 400);
+      setInterval(checkGithubAppUpdate, 60000);
     });
 
     // ========================================================
@@ -3845,6 +3884,13 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
               firstReady.album || '',
               firstReady.image || ''
             );
+          }
+          if (firstReady && window.vibetunesApi && window.vibetunesApi.getSyncedLyrics) {
+            window.vibetunesApi.getSyncedLyrics(
+              firstReady.title || firstReady.song || '',
+              firstReady.artist || firstReady.primary_artists || '',
+              parseInt(firstReady.duration || 0)
+            ).catch(() => {});
           }
         }
       } catch (e) {}

@@ -185,9 +185,17 @@ public class AndroidBridge {
         } catch (Exception ignored) {}
     }
 
+    private volatile boolean mUpdateDownloadCancelled = false;
+
+    @JavascriptInterface
+    public void cancelApkUpdateDownload() {
+        mUpdateDownloadCancelled = true;
+    }
+
     @JavascriptInterface
     public void downloadAndInstallApk(final String apkUrl) {
         if (apkUrl == null || apkUrl.isEmpty()) return;
+        mUpdateDownloadCancelled = false;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !mActivity.getPackageManager().canRequestPackageInstalls()) {
             mHandler.post(() -> {
                 Toast.makeText(mActivity, "Allow 'Install unknown apps' for VibeTunes, then tap Update Now", Toast.LENGTH_LONG).show();
@@ -240,6 +248,10 @@ public class AndroidBridge {
                     byte[] buf = new byte[16384];
                     int n;
                     while ((n = in.read(buf)) != -1) {
+                        if (mUpdateDownloadCancelled) {
+                            MainActivity.dispatchUpdateProgress(0, "cancelled");
+                            return;
+                        }
                         out.write(buf, 0, n);
                         downloaded += n;
                         if (total > 0) {
