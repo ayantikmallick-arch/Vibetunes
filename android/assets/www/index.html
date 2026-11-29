@@ -3525,6 +3525,13 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
         let cred;
         if (apkIsSignUp) {
           if (!apkOtpStep) {
+            btn.textContent = 'Checking email...';
+            try {
+              const methods = await firebase.auth().fetchSignInMethodsForEmail(email);
+              if (methods && methods.length > 0) throw new Error('This email is already signed up. Please Sign In instead.');
+            } catch (chkErr) {
+              if (chkErr && chkErr.message && chkErr.message.includes('already signed up')) throw chkErr;
+            }
             btn.textContent = 'Sending code...';
             const otpRes = await fetch(`${backend}/api/auth/send-otp`, {
               method: 'POST',
@@ -3568,7 +3575,10 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
           }
         }
       } catch (err) {
-        alertEl.textContent = err.message || 'Authentication failed.';
+        const msg = (err && err.code === 'auth/email-already-in-use')
+          ? 'This email is already signed up. Please Sign In instead.'
+          : (err.message || 'Authentication failed.');
+        alertEl.textContent = msg;
         alertEl.style.display = 'block';
       } finally {
         btn.disabled = false;

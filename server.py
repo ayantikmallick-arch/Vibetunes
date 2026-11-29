@@ -499,6 +499,7 @@ def get_firebase_config():
 
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
 OTP_STORE = {}
+REGISTERED_EMAILS = set()
 
 
 def _sign_otp_token(email: str, otp: str, exp: int) -> str:
@@ -531,6 +532,10 @@ def send_otp():
     if not email or "@" not in email:
         return jsonify({"status": False, "error": "Valid email is required"}), 400
 
+    sessions = load_user_sessions()
+    if email in REGISTERED_EMAILS or (email in sessions and sessions[email].get("verified")):
+        return jsonify({"status": False, "error": "This email is already signed up. Please sign in instead."}), 409
+
     otp = str(random.randint(100000, 999999))
     exp = int(time.time()) + 600
     OTP_STORE[email] = {"otp": otp, "exp": exp}
@@ -549,13 +554,13 @@ def send_otp():
                 json={
                     "from": "VibeTunes <onboarding@resend.dev>",
                     "to": [email],
-                    "subject": f"{otp} is your VibeTunes verification code",
+                    "subject": f"Your VibeTunes security code: {otp}",
                     "html": (
-                        f"<div style='font-family:sans-serif;background:#090a0d;color:#fff;padding:24px;border-radius:12px;'>"
-                        f"<h2 style='margin:0 0 8px;color:#1ed760;'>VibeTunes Verification</h2>"
-                        f"<p style='color:#d4d4d8;'>Use the 6-digit code below to verify your account:</p>"
-                        f"<div style='font-size:32px;font-weight:800;letter-spacing:6px;color:#fff;background:#18181b;padding:14px 20px;border-radius:10px;display:inline-block;'>{otp}</div>"
-                        f"<p style='color:#a1a1aa;font-size:12px;margin-top:16px;'>Expires in 10 minutes.</p></div>"
+                        f"<div style='font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;max-width:460px;padding:24px;color:#111827;'>"
+                        f"<p style='font-size:15px;line-height:1.5;margin:0 0 16px;'>We received a request to verify your VibeTunes account. Use this code:</p>"
+                        f"<div style='font-size:28px;font-weight:700;letter-spacing:4px;margin:0 0 16px;color:#000;'>{otp}</div>"
+                        f"<p style='font-size:13px;color:#6b7280;margin:0;'>This code expires in 10 minutes. If you did not request it, you can safely ignore this email.</p>"
+                        f"</div>"
                     ),
                 },
                 timeout=8,
@@ -600,6 +605,12 @@ def verify_otp():
 
     if valid:
         OTP_STORE.pop(email, None)
+        REGISTERED_EMAILS.add(email)
+        sessions = load_user_sessions()
+        entry = sessions.get(email, {})
+        entry["verified"] = True
+        sessions[email] = entry
+        save_user_sessions(sessions)
         name = email.split("@")[0].capitalize()
         return jsonify({
             "status": True,
