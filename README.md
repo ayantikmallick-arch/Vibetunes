@@ -19,14 +19,16 @@ VibeTunes is an open-source music player for web and Android, with multi-provide
 
 ---
 
-## What's New in v1.1.0
+## What's New in v1.0.9
 
-- **Live horizontal song suggestions:** Matching rows appear below the search field and refresh for the current query. Selecting a row searches for that song; its play button resolves a playable stream and starts playback.
-- **Mobile search controls:** The Search button aligns at the right edge when the field is empty, then shifts to make room for the clear button after text is entered.
-- **Phone layouts:** Web and APK use compact touch-friendly suggestion rows and horizontal search results on narrow screens.
-- **Multi-provider catalog:** Song search combines JioSaavn, Gaana, YouTube Music, and MusicBrainz results. LRCLIB supplies lyrics.
-- **Optional Gemini features:** `GEMINI_API_KEY` enables typo correction for submitted searches, vibe recommendations, and playlist generation. Live typeahead skips AI correction to keep typing responsive.
-- **Core app features:** Curated genre playlists, synced lyrics, Firebase sign-in, Vercel routing, and the MIT license remain included.
+- **Native Android Foreground Audio Engine:** Plays direct audio streams natively via `MediaPlayer` inside a foreground service with Wi-Fi lock and partial wake-lock support — zero stuttering or cutting when switching apps, changing tabs, or typing.
+- **Persistent Notification & Lock-Screen Controls:** Live song artwork, duration/progress scrubber, and working Previous / Play-Pause / Next buttons synced with the fullscreen Now Playing screen.
+- **Spotify-Style `+` FIFO Queue & Save to Play Later:** Tap `+` on any song row or card to queue tracks in exact order right after the current song, open the **Queue & Play Later** modal anytime, or save tracks for later listening.
+- **Google Login, Account Dashboard & Custom Playlists:** Sign in with Google (or Email + Password with OTP verification) to unlock your **Account** tab, create custom playlists with uploaded cover images, view Recently Played, and sync your library.
+- **In-App Auto-Update:** Checks GitHub Releases by semantic version and downloads & installs updates directly inside the app (with background download and Cancel support).
+- **Gemini + Acoustic/Mood Vibe Engine:** Combines Gemini AI, radio co-occurrence, and weighted cosine similarity (energy, happiness, rhythm, acousticness, tempo) with pre-fetched next tracks for instant switching.
+- **Mobile & Desktop Web Optimizations:** Pinned horizontal playback bar, modern 5-bar green spectrum visualizer (`#1ed760`), `MediaSession` lock-screen controls, and resilient HLS playback.
+
 ---
 
 ## Core Features
@@ -51,7 +53,7 @@ VibeTunes is an open-source music player for web and Android, with multi-provide
 | **Package Name** | `Vibetunes.music` |
 | **Target SDK** | Android 14 (API 34) |
 | **Minimum SDK** | Android 7.0 (API 24) |
-| **APK Size** | ~762 KiB |
+| **APK Size** | ~913 KiB (v1.0.9) |
 | **Architecture** | Universal (ARM, ARM64, x86, x86_64) |
 | **Signing** | APK Signature Scheme v2 and v3 |
 
@@ -95,20 +97,19 @@ VibeTunes is an open-source music player for web and Android, with multi-provide
 
 ## Deployment (Vercel)
 
-Deploy the **VibeTunes repository** as one Flask application. Its backend calls
-JioSaavn, Gaana, YouTube Music, MusicBrainz, and LRCLIB; those provider APIs do
-not need separate Vercel projects. The ytmusicapi dependency is installed from
-the root requirements.txt and runs inside the Flask function.
+Deploy the **VibeTunes repository** as one Flask application. Its backend
+aggregates multiple music and synced-lyrics sources inside the Flask function
+without needing separate Vercel projects.
 
-1. Import ayantikmallick-arch/Vibetunes into Vercel and keep the project root
+1. Import `ayantikmallick-arch/Vibetunes` into Vercel and keep the project root
    at the repository root.
-2. Select the **Flask** framework preset, or let Vercel detect server.py and
-   the root requirements.txt.
-3. Add a strong random SECRET value as a Vercel environment variable. Add
-   GEMINI_API_KEY for typo correction on submitted searches, vibe recommendations,
-   and playlist generation. Live typeahead intentionally bypasses Gemini.
-4. Deploy, then check /api/health, /app, /login, /song/?query=Arijit%20Singh,
-   and /static/fallback_cover.svg.
+2. Select the **Flask** framework preset, or let Vercel detect `server.py` and
+   the root `requirements.txt`.
+3. Add Vercel environment variables (**Production**):
+   - `SECRET`: strong random session secret
+   - `GEMINI_API_KEY`: enables search typo correction, vibe recommendations, and playlist generation
+   - `RESEND_API_KEY`: enables 6-digit email OTP verification for Email + Password sign-up
+4. Deploy, then check `/api/health`, `/app`, `/login`, `/apk-google-auth`, and `/static/fallback_cover.svg`.
 
 Static files used by Vercel live in public/static/; the same files are copied
 there from static/ so python server.py continues to work locally.
