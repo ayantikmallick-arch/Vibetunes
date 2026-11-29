@@ -3409,27 +3409,22 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
       const btn = document.getElementById('authBtn');
       if (!btn) return;
       if (apkCurrentUser && apkCurrentUser.name) {
-        btn.textContent = apkCurrentUser.name + ' (Sign Out)';
-        btn.style.background = '#27272a';
-        btn.style.color = '#fff';
+        const firstName = String(apkCurrentUser.name).trim().split(/\s+/)[0] || apkCurrentUser.name;
+        const initial = firstName.charAt(0).toUpperCase();
+        const avatarHtml = apkCurrentUser.photo
+          ? `<img src="${escapeHtml(apkCurrentUser.photo)}" style="width:26px;height:26px;border-radius:50%;object-fit:cover;border:1.5px solid #1ed760;flex-shrink:0;" onerror="this.style.display='none';" />`
+          : `<span style="width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#1ed760,#10b981);color:#000;font-weight:900;font-size:0.78rem;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">${escapeHtml(initial)}</span>`;
+        btn.innerHTML = `${avatarHtml}<span style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(firstName)}</span>`;
+        btn.style.cssText = 'display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 5px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);border-radius:999px;color:#fff;font-weight:700;font-size:0.84rem;';
       } else {
         btn.textContent = 'Sign In';
-        btn.style.background = '';
-        btn.style.color = '';
+        btn.style.cssText = '';
       }
     }
 
     function handleAuthClick() {
       if (apkCurrentUser) {
-        if (apkFirebaseReady && window.firebase) {
-          firebase.auth().signOut();
-        }
-        apkCurrentUser = null;
-        localStorage.removeItem('vibetunes_apk_user');
-        updateApkAuthButton();
-        if (window.AndroidBridge && window.AndroidBridge.showToast) {
-          window.AndroidBridge.showToast('Signed out');
-        }
+        switchTab('account');
         return;
       }
       const alertEl = document.getElementById('apkAuthAlert');
@@ -3694,7 +3689,7 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     // ========================================================
     // IN-APP GITHUB AUTO-UPDATE CHECKER
     // ========================================================
-    const APK_BUILD_TS = 1795934763;
+    const APK_BUILD_TS = 1795935089;
     let pendingApkDownloadUrl = 'https://github.com/ayantikmallick-arch/Vibetunes/releases/latest';
 
     async function checkGithubAppUpdate() {
@@ -3929,8 +3924,18 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     }
 
     function handleAccountAuthAction() {
+      if (apkCurrentUser) {
+        if (apkFirebaseReady && window.firebase) {
+          try { firebase.auth().signOut(); } catch (e) {}
+        }
+        apkCurrentUser = null;
+        localStorage.removeItem('vibetunes_apk_user');
+        updateApkAuthButton();
+        renderAccountView();
+        if (window.AndroidBridge && window.AndroidBridge.showToast) window.AndroidBridge.showToast('Signed out');
+        return;
+      }
       handleAuthClick();
-      renderAccountView();
     }
 
     function renderAccountView() {
