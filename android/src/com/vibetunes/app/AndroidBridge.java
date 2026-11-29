@@ -188,6 +188,28 @@ public class AndroidBridge {
     private volatile boolean mUpdateDownloadCancelled = false;
 
     @JavascriptInterface
+    public void savePersistentValue(String key, String val) {
+        if (key == null || key.isEmpty()) return;
+        try {
+            mActivity.getSharedPreferences("vibetunes_prefs", Context.MODE_PRIVATE)
+                    .edit()
+                    .putString("persist_" + key, val != null ? val : "")
+                    .apply();
+        } catch (Exception ignored) {}
+    }
+
+    @JavascriptInterface
+    public String getPersistentValue(String key) {
+        if (key == null || key.isEmpty()) return "";
+        try {
+            return mActivity.getSharedPreferences("vibetunes_prefs", Context.MODE_PRIVATE)
+                    .getString("persist_" + key, "");
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    @JavascriptInterface
     public void cancelApkUpdateDownload() {
         mUpdateDownloadCancelled = true;
     }

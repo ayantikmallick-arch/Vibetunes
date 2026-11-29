@@ -572,6 +572,8 @@ def send_otp():
         except Exception as e:
             resend_err = str(e)
 
+    if not RESEND_API_KEY:
+        return jsonify({"status": False, "error": "Email OTP requires RESEND_API_KEY in Vercel Environment Variables."}), 503
     if not email_sent:
         return jsonify({
             "status": False,
