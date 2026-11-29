@@ -3611,7 +3611,7 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
         const cTitle = cTitleEl ? cTitleEl.textContent.toLowerCase().trim() : '';
         const cArtist = cArtistEl ? cArtistEl.textContent.toLowerCase().trim() : '';
         const idMatch = Boolean(activeId && cid && cid === activeId);
-        const metaMatch = Boolean(!activeId && activeTitle && cTitle === activeTitle && activeArtist && cArtist === activeArtist);
+        const metaMatch = Boolean(activeTitle && cTitle === activeTitle && activeArtist && cArtist && (cArtist === activeArtist || cArtist.includes(activeArtist) || activeArtist.includes(cArtist)));
         const isMatch = idMatch || metaMatch;
         card.classList.toggle('is-playing-now', isMatch);
         const btn = card.querySelector('.song-card-play-btn');
@@ -3689,7 +3689,7 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     // ========================================================
     // IN-APP GITHUB AUTO-UPDATE CHECKER
     // ========================================================
-    const APK_BUILD_TS = 1795935089;
+    const APK_BUILD_TS = 1795935181;
     let pendingApkDownloadUrl = 'https://github.com/ayantikmallick-arch/Vibetunes/releases/latest';
 
     async function checkGithubAppUpdate() {
