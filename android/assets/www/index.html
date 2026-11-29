@@ -2567,10 +2567,31 @@
       return `${m}:${r < 10 ? '0' : ''}${r}`;
     }
 
+    // Safe In-Memory Track Registry (prevents quotes/special chars in song titles from breaking onclick)
+    window.__songRegistry = window.__songRegistry || [];
+    function registerTrackObj(song) {
+      if (window.__songRegistry.length > 600) window.__songRegistry = window.__songRegistry.slice(-200);
+      window.__songRegistry.push(song);
+      return window.__songRegistry.length - 1;
+    }
+    function playRegisteredTrack(regIdx) {
+      const tr = window.__songRegistry[regIdx];
+      if (tr) playSingleTrack(tr);
+    }
+    function addRegisteredToPlaylist(regIdx) {
+      const tr = window.__songRegistry[regIdx];
+      if (tr) openAddToPlaylistModal(tr);
+    }
+    function toggleLikeRegistered(regIdx, btnEl) {
+      const tr = window.__songRegistry[regIdx];
+      if (tr) toggleLikeTrack(tr, btnEl);
+    }
+
     // Reusable Song Grid Renderer
     function renderSongGrid(songs, container) {
       let html = '';
       songs.forEach((song, idx) => {
+        const regIdx = registerTrackObj(song);
         const isLiked = userLikedList.some(s => s.id === song.id);
         const title = song.title || song.song || 'Untitled';
         const artist = song.artist || song.primary_artists || 'Artist';
@@ -2585,10 +2606,10 @@
         const detailStr = detailParts.join(' · ');
 
         html += `
-          <div class="song-card" data-track-id="${escapeHtml(song.id || '')}" onclick="playSingleTrack(${JSON.stringify(song).replace(/"/g, '&quot;')})">
+          <div class="song-card" data-track-id="${escapeHtml(song.id || '')}" onclick="playRegisteredTrack(${regIdx})">
             <div class="song-art-wrap">
               <img src="${cover}" class="song-art-img" alt="${escapeHtml(title)}" loading="lazy" onerror="this.src='./static/fallback_cover.svg';">
-              <button class="song-card-play-btn" title="Play">
+              <button type="button" class="song-card-play-btn" title="Play" onclick="event.stopPropagation(); playRegisteredTrack(${regIdx})">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
               </button>
             </div>
@@ -2599,13 +2620,13 @@
             </div>
             <div class="song-card-footer" onclick="event.stopPropagation()">
               ${durStr ? `<span class="song-dur-text">${durStr}</span>` : `<span>VibeTunes</span>`}
-              <button class="btn-card-heart" title="Add to Playlist" onclick="event.stopPropagation(); openAddToPlaylistModal(${JSON.stringify(song).replace(/"/g, '&quot;')})">
+              <button type="button" class="btn-card-heart" title="Add to Playlist" onclick="event.stopPropagation(); addRegisteredToPlaylist(${regIdx})">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
               </button>
-              <button class="btn-card-heart ${isLiked ? 'liked' : ''}" onclick="toggleLikeTrack(${JSON.stringify(song).replace(/"/g, '&quot;')}, this)">
+              <button type="button" class="btn-card-heart ${isLiked ? 'liked' : ''}" onclick="event.stopPropagation(); toggleLikeRegistered(${regIdx}, this)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="${isLiked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
               </button>
-              <button type="button" class="mobile-row-play-btn" onclick="playSingleTrack(${JSON.stringify(song).replace(/"/g, '&quot;')})" title="Play">
+              <button type="button" class="mobile-row-play-btn" onclick="event.stopPropagation(); playRegisteredTrack(${regIdx})" title="Play">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
               </button>
             </div>

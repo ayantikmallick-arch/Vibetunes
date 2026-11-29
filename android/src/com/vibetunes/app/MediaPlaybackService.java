@@ -48,6 +48,8 @@ public class MediaPlaybackService extends Service {
     private MediaPlayer mediaPlayer;
     private boolean usingNativePlayer = false;
     private boolean nativePrepared = false;
+    private boolean pendingPauseBeforePrepared = false;
+    private String lastStreamUrl = "";
 
     private PowerManager.WakeLock wakeLock;
     private WifiManager.WifiLock wifiLock;
@@ -245,8 +247,10 @@ public class MediaPlaybackService extends Service {
     }
 
     private void startNativePlayback(final String streamUrl) {
+        lastStreamUrl = streamUrl != null ? streamUrl : "";
         usingNativePlayer = true;
         nativePrepared = false;
+        pendingPauseBeforePrepared = false;
         currentIsPlaying = true;
         currentPositionMs = 0;
         currentDurationMs = 0;
@@ -273,6 +277,13 @@ public class MediaPlaybackService extends Service {
                 nativePrepared = true;
                 currentDurationMs = Math.max(0, mp.getDuration());
                 currentPositionMs = 0;
+                if (pendingPauseBeforePrepared) {
+                    pendingPauseBeforePrepared = false;
+                    currentIsPlaying = false;
+                    updateSessionAndNotification();
+                    MainActivity.dispatchNativePlaybackState(false, 0, currentDurationMs / 1000.0);
+                    return;
+                }
                 currentIsPlaying = true;
                 mp.start();
                 updateSessionAndNotification();
@@ -317,7 +328,18 @@ public class MediaPlaybackService extends Service {
     }
 
     private void toggleNative() {
-        if (!usingNativePlayer || !nativePrepared || mediaPlayer == null) return;
+        if (!usingNativePlayer) return;
+        if (!nativePrepared || mediaPlayer == null) {
+            if (!lastStreamUrl.isEmpty() && !currentIsPlaying) {
+                startNativePlayback(lastStreamUrl);
+            } else {
+                pendingPauseBeforePrepared = !pendingPauseBeforePrepared;
+                currentIsPlaying = !pendingPauseBeforePrepared;
+                updateSessionAndNotification();
+                MainActivity.dispatchNativePlaybackState(currentIsPlaying, currentPositionMs / 1000.0, currentDurationMs / 1000.0);
+            }
+            return;
+        }
         try {
             if (mediaPlayer.isPlaying()) {
                 mediaPlayer.pause();
