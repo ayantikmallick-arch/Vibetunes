@@ -121,6 +121,20 @@ public class AndroidBridge {
     }
 
     @JavascriptInterface
+    public void preloadNextNativeTrack(String url, String title, String artist, String album, String imageUrl) {
+        try {
+            Intent intent = new Intent(mActivity, MediaPlaybackService.class);
+            intent.setAction(MediaPlaybackService.ACTION_PRELOAD_NEXT);
+            intent.putExtra("url", url != null ? url : "");
+            intent.putExtra("title", title != null ? title : "");
+            intent.putExtra("artist", artist != null ? artist : "");
+            intent.putExtra("album", album != null ? album : "");
+            intent.putExtra("imageUrl", imageUrl != null ? imageUrl : "");
+            mActivity.startService(intent);
+        } catch (Exception ignored) {}
+    }
+
+    @JavascriptInterface
     public void toggleNativePlayPause() {
         try {
             Intent intent = new Intent(mActivity, MediaPlaybackService.class);

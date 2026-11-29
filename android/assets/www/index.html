@@ -699,6 +699,92 @@
       color: #fff;
     }
 
+    /* ACCOUNT & CUSTOM PLAYLISTS */
+    .account-profile-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(30, 215, 96, 0.14), rgba(255, 255, 255, 0.04));
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      margin-bottom: 18px;
+    }
+    .account-avatar {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #27272a;
+      border: 2px solid #1ed760;
+      flex-shrink: 0;
+    }
+    .account-meta { flex: 1; min-width: 0; }
+    .account-name { font-size: 1.05rem; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .account-email { font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .account-stats { display: flex; gap: 10px; margin-top: 8px; font-size: 0.75rem; color: #1ed760; font-weight: 700; }
+    .user-playlist-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .user-pl-card {
+      background: #14161c;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .user-pl-cover {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #22252f;
+    }
+    .user-pl-title { font-weight: 700; font-size: 0.9rem; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-pl-sub { font-size: 0.76rem; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; }
+    .btn-pill-green {
+      background: #1ed760;
+      color: #000;
+      border: none;
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .btn-pill-dark {
+      background: #23262f;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .btn-google-signin {
+      width: 100%;
+      border: none;
+      border-radius: 999px;
+      padding: 11px 14px;
+      background: #fff;
+      color: #111;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      margin-bottom: 12px;
+    }
+
     /* MOBILE BOTTOM DOCK (HOME / SEARCH / LIKED) */
     .mobile-bottom-dock {
       position: fixed;
@@ -1735,6 +1821,48 @@
       <div class="discovery-grid" id="likedGrid"></div>
     </div>
 
+    <!-- TAB 4: USER ACCOUNT & CUSTOM PLAYLISTS -->
+    <div class="tab-view" id="viewAccount">
+      <div class="account-profile-card">
+        <img id="accountAvatarImg" src="./static/fallback_cover.svg" class="account-avatar" alt="Avatar" />
+        <div class="account-meta">
+          <div class="account-name" id="accountDisplayName">Guest Listener</div>
+          <div class="account-email" id="accountDisplayEmail">Sign in with Google to sync your playlists</div>
+          <div class="account-stats">
+            <span id="accountStatLiked">0 Liked</span>
+            <span>&bull;</span>
+            <span id="accountStatPlaylists">0 Playlists</span>
+          </div>
+        </div>
+        <button type="button" id="accountAuthActionBtn" class="btn-pill-green" onclick="handleAccountAuthAction()">Sign In</button>
+      </div>
+
+      <div id="accountPlaylistsListSection">
+        <div class="section-header-title" style="display:flex;align-items:center;justify-content:space-between;">
+          <span>Your Playlists</span>
+          <button type="button" class="btn-pill-green" onclick="openCreatePlaylistModal()">+ New Playlist</button>
+        </div>
+        <div class="user-playlist-grid" id="userPlaylistsGrid"></div>
+      </div>
+
+      <div id="accountPlaylistDetailSection" style="display:none;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+          <button type="button" class="btn-pill-dark" onclick="closeUserPlaylistDetail()">&larr; Back</button>
+          <button type="button" class="btn-pill-green" onclick="playActiveUserPlaylist()">Play All</button>
+          <button type="button" class="btn-pill-dark" onclick="openEditActiveUserPlaylist()">Edit</button>
+          <button type="button" class="btn-pill-dark" style="color:#f87171;" onclick="deleteActiveUserPlaylist()">Delete</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
+          <img id="userPlDetailCover" src="./static/fallback_cover.svg" style="width:78px;height:78px;border-radius:12px;object-fit:cover;background:#222;" alt="Cover" />
+          <div>
+            <div id="userPlDetailName" style="font-size:1.15rem;font-weight:800;color:#fff;">Playlist</div>
+            <div id="userPlDetailCount" style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;">0 songs</div>
+          </div>
+        </div>
+        <div class="discovery-grid" id="userPlDetailTracksGrid"></div>
+      </div>
+    </div>
+
   </main>
 
   <!-- Bottom Floating Audio Player Bar -->
@@ -1774,6 +1902,10 @@
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
       <span>Liked</span>
     </button>
+    <button class="dock-tab-btn" id="dockBtnAccount" onclick="switchTab('account')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>Account</span>
+    </button>
   </nav>
 
   <!-- Spotify-Style Fullscreen Now-Playing & Synced Lyrics Screen -->
@@ -1789,6 +1921,9 @@
           <div class="np-top-kicker">Now Playing</div>
           <div class="np-top-album" id="npAlbumLabel">VibeTunes</div>
         </div>
+        <button type="button" class="np-chevron-btn" onclick="openAddCurrentTrackToPlaylist()" title="Add to Playlist" style="margin-right:6px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        </button>
         <button type="button" class="np-chevron-btn" onclick="toggleCurrentTrackLike()" title="Like">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
         </button>
@@ -1883,6 +2018,11 @@
         <button class="btn-header-pill" onclick="closeAuthModal()">&times;</button>
       </div>
       <div id="apkAuthAlert" style="display:none; background:rgba(239,68,68,0.15); border:1px solid #ef4444; color:#fca5a5; padding:8px 12px; border-radius:6px; font-size:0.8rem; margin-bottom:12px;"></div>
+      <button type="button" class="btn-google-signin" onclick="startApkGoogleSignIn()">
+        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        Continue with Google
+      </button>
+      <div style="text-align:center;font-size:0.75rem;color:var(--text-muted);margin-bottom:10px;">or use email</div>
       <form onsubmit="event.preventDefault(); submitApkEmailAuth();" style="display:flex; flex-direction:column; gap:10px;">
         <input type="email" id="apkAuthEmail" placeholder="Email address" required style="background:#121212; border:1px solid #3f3f46; border-radius:8px; padding:11px 12px; color:#fff; font-size:0.9rem; outline:none;">
         <input type="password" id="apkAuthPassword" placeholder="Password (min 6 chars)" minlength="6" required style="background:#121212; border:1px solid #3f3f46; border-radius:8px; padding:11px 12px; color:#fff; font-size:0.9rem; outline:none;">
@@ -1892,6 +2032,41 @@
         <span id="apkAuthToggleText">Don't have an account?</span>
         <a href="javascript:void(0)" onclick="toggleApkAuthMode()" style="color:#fff; font-weight:700; text-decoration:underline; margin-left:4px;" id="apkAuthToggleLink">Sign Up</a>
       </div>
+    </div>
+  </div>
+
+  <!-- Create / Edit Playlist Modal -->
+  <div class="legal-modal-backdrop" id="createPlaylistModal" onclick="if(event.target.id==='createPlaylistModal') closeCreatePlaylistModal()">
+    <div class="legal-card" onclick="event.stopPropagation()" style="max-width:380px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <h3 id="plModalHeading">Create Playlist</h3>
+        <button type="button" class="btn-header-pill" onclick="closeCreatePlaylistModal()">&times;</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <img id="plModalCoverPreview" src="./static/fallback_cover.svg" style="width:68px;height:68px;border-radius:12px;object-fit:cover;background:#222;border:1px solid rgba(255,255,255,0.12);" alt="Preview" />
+          <label class="btn-pill-dark" style="cursor:pointer;">
+            Choose Cover Image
+            <input type="file" id="plCoverFileInput" accept="image/*" style="display:none;" onchange="handlePlaylistCoverFile(this)" />
+          </label>
+        </div>
+        <input type="text" id="plNameInput" placeholder="Playlist name (e.g. Late Night Vibes)" style="background:#121212;border:1px solid #3f3f46;border-radius:8px;padding:11px 12px;color:#fff;font-size:0.9rem;outline:none;" />
+        <input type="url" id="plCoverUrlInput" placeholder="Or paste cover image URL (optional)" oninput="previewPlaylistUrl(this.value)" style="background:#121212;border:1px solid #3f3f46;border-radius:8px;padding:10px 12px;color:#fff;font-size:0.84rem;outline:none;" />
+        <button type="button" class="btn-pill-green" style="width:100%;padding:12px;" onclick="saveUserPlaylistFromModal()">Save Playlist</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Song to Playlist Modal -->
+  <div class="legal-modal-backdrop" id="addToPlaylistModal" onclick="if(event.target.id==='addToPlaylistModal') closeAddToPlaylistModal()">
+    <div class="legal-card" onclick="event.stopPropagation()" style="max-width:380px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <h3>Add to Playlist</h3>
+        <button type="button" class="btn-header-pill" onclick="closeAddToPlaylistModal()">&times;</button>
+      </div>
+      <div id="addToPlaylistTrackLabel" style="font-size:0.82rem;color:#1ed760;font-weight:700;margin-bottom:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+      <div id="addToPlaylistOptions" style="display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto;"></div>
+      <button type="button" class="btn-pill-dark" style="width:100%;margin-top:12px;" onclick="closeAddToPlaylistModal(); switchTab('account'); openCreatePlaylistModal();">+ Create New Playlist</button>
     </div>
   </div>
 
@@ -2182,6 +2357,10 @@
         document.getElementById('viewLiked').classList.add('active');
         document.getElementById('dockBtnLiked').classList.add('active');
         renderLikedSongs();
+      } else if (tab === 'account') {
+        document.getElementById('viewAccount').classList.add('active');
+        document.getElementById('dockBtnAccount').classList.add('active');
+        renderAccountView();
       }
       const arena = document.getElementById('mainArena');
       if (arena) arena.scrollTop = 0;
@@ -2319,6 +2498,9 @@
             </div>
             <div class="song-card-footer" onclick="event.stopPropagation()">
               ${durStr ? `<span class="song-dur-text">${durStr}</span>` : `<span>VibeTunes</span>`}
+              <button class="btn-card-heart" title="Add to Playlist" onclick="event.stopPropagation(); openAddToPlaylistModal(${JSON.stringify(song).replace(/"/g, '&quot;')})">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              </button>
               <button class="btn-card-heart ${isLiked ? 'liked' : ''}" onclick="toggleLikeTrack(${JSON.stringify(song).replace(/"/g, '&quot;')}, this)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="${isLiked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
               </button>
@@ -2349,6 +2531,10 @@
       const a2 = (track.artist || track.primary_artists || '').toLowerCase().trim();
       const sameTitleAndArtist = t1 && t2 && t1 === t2 && a1 && a2 && (a1 === a2 || a1.includes(a2) || a2.includes(a1));
       if (!sameId && !sameTitleAndArtist) return false;
+      const playingNow = apkUsingNativePlayer ? apkNativeIsPlaying : (apkUsingYtPlayer ? apkYtIsPlaying : (audioEl && !audioEl.paused && !!audioEl.src));
+      return playingNow;
+    }
+
     let apkUsingNativePlayer = false;
     let apkNativeIsPlaying = false;
     let apkNativeDuration = 0;
@@ -2362,9 +2548,7 @@
       isPlaying = apkNativeIsPlaying;
       updatePlayPauseIcons();
       syncApkPlayingIndicators();
-      if (window.__onNativeTimeUpdate) window.__onNativeTimeUpdate(apkNativePosition, apkNativeDuration);
-      updatePlayPauseIcons();
-      syncApkPlayingIndicators();
+      window.__onNativeTimeUpdate(apkNativePosition, apkNativeDuration);
     };
 
     window.__onNativeTimeUpdate = function(posSec, durSec) {
@@ -2390,6 +2574,41 @@
       playNextTrack();
     };
 
+    window.__onNativeTrackAutoAdvanced = function() {
+      const nextSong = upcomingQueue.length > 0 ? upcomingQueue.shift() : null;
+      if (!nextSong) return;
+      if (currentTrack) {
+        playHistoryStack.push(currentTrack);
+        if (playHistoryStack.length > 50) playHistoryStack.shift();
+      }
+      currentTrack = nextSong;
+      apkUsingNativePlayer = true;
+      apkNativeIsPlaying = true;
+      apkNativePosition = 0;
+      apkNativeDuration = parseInt(nextSong.duration || 0) || 0;
+      isPlaying = true;
+      const bar = document.getElementById('playerBar');
+      if (bar) bar.classList.add('active');
+      document.getElementById('playerTitle').textContent = nextSong.title || nextSong.song || 'Untitled';
+      document.getElementById('playerArtist').textContent = nextSong.artist || nextSong.primary_artists || nextSong.singers || 'Artist';
+      document.getElementById('playerCover').src = nextSong.image || './static/fallback_cover.svg';
+      const npT = document.getElementById('lyricsTitle');
+      const npA = document.getElementById('lyricsArtist');
+      const npAlb = document.getElementById('npAlbumLabel');
+      const npArt = document.getElementById('npHeroArt');
+      const npBg = document.getElementById('npBackdropBg');
+      if (npT) npT.textContent = nextSong.title || nextSong.song || 'Song';
+      if (npA) npA.textContent = nextSong.artist || nextSong.primary_artists || 'Artist';
+      if (npAlb) npAlb.textContent = nextSong.album || 'VibeTunes';
+      if (npArt) npArt.src = nextSong.image || './static/fallback_cover.svg';
+      if (npBg) npBg.style.backgroundImage = `url('${nextSong.image || './static/fallback_cover.svg'}')`;
+      updateHeartButtonState();
+      updatePlayPauseIcons();
+      syncApkPlayingIndicators();
+      loadApkLyrics(nextSong);
+      prefetchUpcomingQueue(nextSong);
+    };
+
     window.__onNativePlaybackError = function() {
       apkUsingNativePlayer = false;
       apkNativeIsPlaying = false;
@@ -2406,10 +2625,6 @@
         }).catch(() => {});
       }
     };
-
-      const playingNow = apkUsingNativePlayer ? apkNativeIsPlaying : (apkUsingYtPlayer ? apkYtIsPlaying : (audioEl && !audioEl.paused && !!audioEl.src));
-      return playingNow;
-    }
 
     function playSingleTrack(track) {
       if (isTrackCurrentlyPlaying(track)) return false;
@@ -2445,7 +2660,18 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
       }
       isNavigatingHistory = false;
       currentTrack = track;
-      setTimeout(() => prefetchUpcomingQueue(track), 80);
+      // Seed instant local next track immediately so Next button is 0ms
+      if (upcomingQueue.length === 0 && Array.isArray(playlistQueue) && playlistQueue.length > 1) {
+        for (let off = 1; off <= 2; off++) {
+          const cand = playlistQueue[(currentQueueIndex + off) % playlistQueue.length];
+          if (cand && String(cand.id || '') !== String(track.id || '')) upcomingQueue.push(cand);
+        }
+      }
+      if (upcomingQueue[0] && upcomingQueue[0].media_url && window.AndroidBridge && window.AndroidBridge.preloadNextNativeTrack) {
+        const nx = upcomingQueue[0];
+        window.AndroidBridge.preloadNextNativeTrack(nx.media_url, nx.title || nx.song || '', nx.artist || nx.primary_artists || '', nx.album || '', nx.image || '');
+      }
+      prefetchUpcomingQueue(track);
       setTimeout(syncApkPlayingIndicators, 20);
       loadApkLyrics(track);
       syncApkMediaNotification();
@@ -3462,7 +3688,7 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     // ========================================================
     // IN-APP GITHUB AUTO-UPDATE CHECKER
     // ========================================================
-    const APK_BUILD_TS = 1795895562;
+    const APK_BUILD_TS = 1795934011;
     let pendingApkDownloadUrl = 'https://github.com/ayantikmallick-arch/Vibetunes/releases/latest';
 
     async function checkGithubAppUpdate() {
@@ -3574,10 +3800,295 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
         }
 
         if (picks.length > 0) {
-          upcomingQueue = [...upcomingQueue, ...picks].slice(0, 4);
+          upcomingQueue = [...picks, ...upcomingQueue].slice(0, 4);
+          const firstReady = upcomingQueue.find(x => x && x.media_url);
+          if (firstReady && window.AndroidBridge && window.AndroidBridge.preloadNextNativeTrack) {
+            window.AndroidBridge.preloadNextNativeTrack(
+              firstReady.media_url,
+              firstReady.title || firstReady.song || '',
+              firstReady.artist || firstReady.primary_artists || '',
+              firstReady.album || '',
+              firstReady.image || ''
+            );
+          }
         }
       } catch (e) {}
     }
+
+    // ========================================================
+    // GOOGLE SIGN-IN + USER ACCOUNT & CUSTOM PLAYLISTS
+    // ========================================================
+    let userCustomPlaylists = JSON.parse(localStorage.getItem('vibetunes_user_playlists') || '[]');
+    let activeUserPlaylistId = null;
+    let editingUserPlaylistId = null;
+    let pendingAddTrackObj = null;
+
+    function startApkGoogleSignIn() {
+      const url = 'https://vibetunes-six.vercel.app/apk-google-auth';
+      if (window.AndroidBridge && window.AndroidBridge.openExternalUrl) {
+        window.AndroidBridge.openExternalUrl(url);
+      } else {
+        window.open(url, '_blank');
+      }
+    }
+
+    window.__onGoogleAuthDeepLink = function(uid, name, email, photo) {
+      apkCurrentUser = {
+        uid: uid,
+        name: name || (email ? email.split('@')[0] : 'Listener'),
+        email: email || '',
+        photo: photo || ''
+      };
+      localStorage.setItem('vibetunes_apk_user', JSON.stringify(apkCurrentUser));
+      closeAuthModal();
+      updateApkAuthButton();
+      renderAccountView();
+      syncUserCloudState(false);
+      if (window.AndroidBridge && window.AndroidBridge.showToast) {
+        window.AndroidBridge.showToast('Signed in as ' + apkCurrentUser.name);
+      }
+    };
+
+    async function syncUserCloudState(pushOnly) {
+      if (!apkCurrentUser || !apkCurrentUser.uid) return;
+      const base = 'https://vibetunes-six.vercel.app';
+      try {
+        if (!pushOnly) {
+          const r = await fetch(`${base}/api/user/get-state?uid=${encodeURIComponent(apkCurrentUser.uid)}`);
+          if (r.ok) {
+            const d = await r.json();
+            if (d && d.status && d.state) {
+              if (Array.isArray(d.state.liked) && d.state.liked.length > userLikedList.length) {
+                userLikedList = d.state.liked;
+                localStorage.setItem('vibetunes_liked', JSON.stringify(userLikedList));
+              }
+              if (Array.isArray(d.state.playlists) && d.state.playlists.length > userCustomPlaylists.length) {
+                userCustomPlaylists = d.state.playlists;
+                localStorage.setItem('vibetunes_user_playlists', JSON.stringify(userCustomPlaylists));
+              }
+              renderAccountView();
+            }
+          }
+        }
+        await fetch(`${base}/api/user/save-state`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            uid: apkCurrentUser.uid,
+            liked: userLikedList,
+            playlists: userCustomPlaylists
+          })
+        });
+      } catch (e) {}
+    }
+
+    function saveUserPlaylistsLocal() {
+      localStorage.setItem('vibetunes_user_playlists', JSON.stringify(userCustomPlaylists));
+      renderAccountView();
+      syncUserCloudState(true);
+    }
+
+    function handleAccountAuthAction() {
+      handleAuthClick();
+      renderAccountView();
+    }
+
+    function renderAccountView() {
+      const avatarEl = document.getElementById('accountAvatarImg');
+      const nameEl = document.getElementById('accountDisplayName');
+      const emailEl = document.getElementById('accountDisplayEmail');
+      const authBtnEl = document.getElementById('accountAuthActionBtn');
+      const statLiked = document.getElementById('accountStatLiked');
+      const statPl = document.getElementById('accountStatPlaylists');
+
+      if (apkCurrentUser) {
+        if (nameEl) nameEl.textContent = apkCurrentUser.name || 'VibeTunes User';
+        if (emailEl) emailEl.textContent = apkCurrentUser.email || 'Google Account Connected';
+        if (avatarEl) avatarEl.src = apkCurrentUser.photo || './static/fallback_cover.svg';
+        if (authBtnEl) { authBtnEl.textContent = 'Sign Out'; authBtnEl.className = 'btn-pill-dark'; }
+      } else {
+        if (nameEl) nameEl.textContent = 'Guest Listener';
+        if (emailEl) emailEl.textContent = 'Sign in with Google to save your profile & playlists';
+        if (avatarEl) avatarEl.src = './static/fallback_cover.svg';
+        if (authBtnEl) { authBtnEl.textContent = 'Sign In'; authBtnEl.className = 'btn-pill-green'; }
+      }
+      if (statLiked) statLiked.textContent = `${userLikedList.length} Liked`;
+      if (statPl) statPl.textContent = `${userCustomPlaylists.length} Playlists`;
+
+      const grid = document.getElementById('userPlaylistsGrid');
+      if (!grid) return;
+      if (userCustomPlaylists.length === 0) {
+        grid.innerHTML = '<div style="grid-column:1/-1;color:var(--text-muted);font-size:0.86rem;padding:24px 0;text-align:center;">No playlists yet. Tap <b>+ New Playlist</b> to create one with a custom name &amp; cover image!</div>';
+        return;
+      }
+      grid.innerHTML = userCustomPlaylists.map(pl => `
+        <div class="user-pl-card" onclick="openUserPlaylistDetail('${pl.id}')">
+          <img src="${pl.image || './static/fallback_cover.svg'}" class="user-pl-cover" onerror="this.src='./static/fallback_cover.svg';" />
+          <div class="user-pl-title">${(pl.name || 'Playlist').replace(/</g, '&lt;')}</div>
+          <div class="user-pl-sub">
+            <span>${(pl.tracks || []).length} songs</span>
+            <span style="color:#1ed760;font-weight:700;">Open</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openCreatePlaylistModal(editId) {
+      editingUserPlaylistId = editId || null;
+      const pl = editId ? userCustomPlaylists.find(p => p.id === editId) : null;
+      document.getElementById('plModalHeading').textContent = pl ? 'Edit Playlist' : 'Create Playlist';
+      document.getElementById('plNameInput').value = pl ? pl.name : '';
+      document.getElementById('plCoverUrlInput').value = (pl && pl.image && !pl.image.startsWith('data:')) ? pl.image : '';
+      document.getElementById('plModalCoverPreview').src = (pl && pl.image) ? pl.image : './static/fallback_cover.svg';
+      document.getElementById('plCoverFileInput').value = '';
+      document.getElementById('createPlaylistModal').classList.add('open');
+    }
+
+    function closeCreatePlaylistModal() {
+      document.getElementById('createPlaylistModal').classList.remove('open');
+    }
+
+    function previewPlaylistUrl(val) {
+      const prev = document.getElementById('plModalCoverPreview');
+      if (prev && val && val.trim().startsWith('http')) prev.src = val.trim();
+    }
+
+    function handlePlaylistCoverFile(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const size = 256;
+          canvas.width = size; canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, size, size);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          document.getElementById('plModalCoverPreview').src = dataUrl;
+          document.getElementById('plCoverUrlInput').value = '';
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveUserPlaylistFromModal() {
+      const name = (document.getElementById('plNameInput').value || '').trim();
+      if (!name) {
+        if (window.AndroidBridge && window.AndroidBridge.showToast) window.AndroidBridge.showToast('Please enter a playlist name');
+        return;
+      }
+      const urlVal = (document.getElementById('plCoverUrlInput').value || '').trim();
+      const prevSrc = document.getElementById('plModalCoverPreview').src || '';
+      const cover = urlVal || (prevSrc.startsWith('data:') ? prevSrc : './static/fallback_cover.svg');
+
+      if (editingUserPlaylistId) {
+        const pl = userCustomPlaylists.find(p => p.id === editingUserPlaylistId);
+        if (pl) { pl.name = name; pl.image = cover; }
+      } else {
+        userCustomPlaylists.unshift({
+          id: 'pl_' + Date.now(),
+          name: name,
+          image: cover,
+          tracks: []
+        });
+      }
+      closeCreatePlaylistModal();
+      saveUserPlaylistsLocal();
+      if (activeUserPlaylistId) openUserPlaylistDetail(activeUserPlaylistId);
+    }
+
+    function openUserPlaylistDetail(plId) {
+      const pl = userCustomPlaylists.find(p => p.id === plId);
+      if (!pl) return;
+      activeUserPlaylistId = plId;
+      document.getElementById('accountPlaylistsListSection').style.display = 'none';
+      document.getElementById('accountPlaylistDetailSection').style.display = 'block';
+      document.getElementById('userPlDetailCover').src = pl.image || './static/fallback_cover.svg';
+      document.getElementById('userPlDetailName').textContent = pl.name;
+      const tracks = pl.tracks || [];
+      document.getElementById('userPlDetailCount').textContent = `${tracks.length} songs`;
+      const grid = document.getElementById('userPlDetailTracksGrid');
+      if (tracks.length === 0) {
+        grid.innerHTML = '<div style="grid-column:1/-1;color:var(--text-muted);font-size:0.85rem;padding:20px 0;">No songs yet. Tap the <b>+</b> button on any song to add it here!</div>';
+      } else {
+        renderSongGrid(tracks, grid);
+      }
+    }
+
+    function closeUserPlaylistDetail() {
+      activeUserPlaylistId = null;
+      document.getElementById('accountPlaylistDetailSection').style.display = 'none';
+      document.getElementById('accountPlaylistsListSection').style.display = 'block';
+      renderAccountView();
+    }
+
+    function playActiveUserPlaylist() {
+      const pl = userCustomPlaylists.find(p => p.id === activeUserPlaylistId);
+      if (pl && pl.tracks && pl.tracks.length > 0) {
+        playlistQueue = pl.tracks;
+        currentQueueIndex = 0;
+        playTrack(pl.tracks[0]);
+      }
+    }
+
+    function openEditActiveUserPlaylist() {
+      if (activeUserPlaylistId) openCreatePlaylistModal(activeUserPlaylistId);
+    }
+
+    function deleteActiveUserPlaylist() {
+      if (!activeUserPlaylistId) return;
+      userCustomPlaylists = userCustomPlaylists.filter(p => p.id !== activeUserPlaylistId);
+      closeUserPlaylistDetail();
+      saveUserPlaylistsLocal();
+    }
+
+    function openAddCurrentTrackToPlaylist() {
+      if (currentTrack) openAddToPlaylistModal(currentTrack);
+    }
+
+    function openAddToPlaylistModal(track) {
+      pendingAddTrackObj = track;
+      document.getElementById('addToPlaylistTrackLabel').textContent = `${track.title || track.song || 'Song'} — ${track.artist || track.primary_artists || ''}`;
+      const list = document.getElementById('addToPlaylistOptions');
+      if (userCustomPlaylists.length === 0) {
+        list.innerHTML = '<div style="color:var(--text-muted);font-size:0.85rem;">No playlists yet. Create one below!</div>';
+      } else {
+        list.innerHTML = userCustomPlaylists.map(pl => `
+          <button type="button" class="btn-pill-dark" style="display:flex;align-items:center;gap:10px;text-align:left;border-radius:10px;padding:8px 10px;" onclick="addPendingTrackToPlaylist('${pl.id}')">
+            <img src="${pl.image || './static/fallback_cover.svg'}" style="width:36px;height:36px;border-radius:6px;object-fit:cover;" />
+            <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${(pl.name || 'Playlist').replace(/</g, '&lt;')}</span>
+            <span style="color:#1ed760;font-size:0.78rem;">+ Add</span>
+          </button>
+        `).join('');
+      }
+      document.getElementById('addToPlaylistModal').classList.add('open');
+    }
+
+    function closeAddToPlaylistModal() {
+      document.getElementById('addToPlaylistModal').classList.remove('open');
+    }
+
+    function addPendingTrackToPlaylist(plId) {
+      const pl = userCustomPlaylists.find(p => p.id === plId);
+      if (pl && pendingAddTrackObj) {
+        pl.tracks = pl.tracks || [];
+        if (!pl.tracks.some(t => String(t.id || t.title) === String(pendingAddTrackObj.id || pendingAddTrackObj.title))) {
+          pl.tracks.push(pendingAddTrackObj);
+          saveUserPlaylistsLocal();
+        }
+        if (window.AndroidBridge && window.AndroidBridge.showToast) {
+          window.AndroidBridge.showToast(`Added to "${pl.name}"`);
+        }
+      }
+      closeAddToPlaylistModal();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAccountView();
+    });
 
 </script>
 </body>

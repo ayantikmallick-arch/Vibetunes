@@ -93,6 +93,35 @@ public class MainActivity extends Activity {
         mWebView.loadUrl("file:///android_asset/www/index.html");
 
         promptBackgroundPlayPermission(false);
+        handleDeepLinkIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleDeepLinkIntent(intent);
+    }
+
+    private void handleDeepLinkIntent(Intent intent) {
+        if (intent == null || intent.getData() == null) return;
+        Uri data = intent.getData();
+        if ("vibetunes".equals(data.getScheme()) && "auth".equals(data.getHost())) {
+            String uid = data.getQueryParameter("uid");
+            String name = data.getQueryParameter("name");
+            String email = data.getQueryParameter("email");
+            String photo = data.getQueryParameter("photo");
+            if (uid != null && !uid.isEmpty() && mWebView != null) {
+                final String js = String.format(
+                        "if(window.__onGoogleAuthDeepLink) window.__onGoogleAuthDeepLink(%s,%s,%s,%s);",
+                        org.json.JSONObject.quote(uid),
+                        org.json.JSONObject.quote(name != null ? name : ""),
+                        org.json.JSONObject.quote(email != null ? email : ""),
+                        org.json.JSONObject.quote(photo != null ? photo : "")
+                );
+                mWebView.postDelayed(() -> mWebView.evaluateJavascript(js, null), 350);
+            }
+        }
     }
 
     public static boolean isBackgroundPlayAllowed(Context ctx) {
@@ -202,6 +231,14 @@ public class MainActivity extends Activity {
         if (act == null || act.mWebView == null) return;
         act.runOnUiThread(() -> {
             act.mWebView.evaluateJavascript("if(window.__onNativeTrackEnded) window.__onNativeTrackEnded();", null);
+        });
+    }
+
+    public static void dispatchNativeTrackAutoAdvanced() {
+        final MainActivity act = sInstance;
+        if (act == null || act.mWebView == null) return;
+        act.runOnUiThread(() -> {
+            act.mWebView.evaluateJavascript("if(window.__onNativeTrackAutoAdvanced) window.__onNativeTrackAutoAdvanced();", null);
         });
     }
 

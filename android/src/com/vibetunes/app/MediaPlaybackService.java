@@ -35,6 +35,7 @@ public class MediaPlaybackService extends Service {
 
     public static final String ACTION_UPDATE = "com.vibetunes.app.ACTION_UPDATE";
     public static final String ACTION_PLAY_URL = "com.vibetunes.app.ACTION_PLAY_URL";
+    public static final String ACTION_PRELOAD_NEXT = "com.vibetunes.app.ACTION_PRELOAD_NEXT";
     public static final String ACTION_TOGGLE_NATIVE = "com.vibetunes.app.ACTION_TOGGLE_NATIVE";
     public static final String ACTION_SEEK_NATIVE = "com.vibetunes.app.ACTION_SEEK_NATIVE";
     public static final String ACTION_STOP_NATIVE = "com.vibetunes.app.ACTION_STOP_NATIVE";
@@ -64,6 +65,12 @@ public class MediaPlaybackService extends Service {
     private long currentPositionMs = 0;
     private String lastNotifSignature = "";
     private boolean isForegroundStarted = false;
+
+    private String nextUrl = "";
+    private String nextTitle = "";
+    private String nextArtist = "";
+    private String nextAlbum = "";
+    private String nextImageUrl = "";
 
     private final Runnable progressTicker = new Runnable() {
         @Override
@@ -174,6 +181,13 @@ public class MediaPlaybackService extends Service {
         } else if (ACTION_STOP_NATIVE.equals(action)) {
             releaseNativePlayer();
             return START_STICKY;
+        } else if (ACTION_PRELOAD_NEXT.equals(action)) {
+            nextUrl = intent.getStringExtra("url") != null ? intent.getStringExtra("url") : "";
+            nextTitle = intent.getStringExtra("title") != null ? intent.getStringExtra("title") : "";
+            nextArtist = intent.getStringExtra("artist") != null ? intent.getStringExtra("artist") : "";
+            nextAlbum = intent.getStringExtra("album") != null ? intent.getStringExtra("album") : "";
+            nextImageUrl = intent.getStringExtra("imageUrl") != null ? intent.getStringExtra("imageUrl") : "";
+            return START_STICKY;
         } else if (ACTION_PLAY_URL.equals(action)) {
             String url = intent.getStringExtra("url");
             applyTrackMetadataFromIntent(intent);
@@ -269,8 +283,23 @@ public class MediaPlaybackService extends Service {
             mediaPlayer.setOnCompletionListener(mp -> {
                 currentIsPlaying = false;
                 mainHandler.removeCallbacks(progressTicker);
-                updateSessionAndNotification();
-                MainActivity.dispatchNativeTrackEnded();
+                if (nextUrl != null && !nextUrl.isEmpty()) {
+                    String u = nextUrl;
+                    currentTitle = nextTitle.isEmpty() ? currentTitle : nextTitle;
+                    currentArtist = nextArtist.isEmpty() ? currentArtist : nextArtist;
+                    currentAlbum = nextAlbum;
+                    if (!nextImageUrl.isEmpty() && !nextImageUrl.equals(currentImageUrl)) {
+                        currentArtBitmap = null;
+                        currentImageUrl = nextImageUrl;
+                        if (nextImageUrl.startsWith("http")) fetchAlbumArtAsync(nextImageUrl);
+                    }
+                    nextUrl = "";
+                    startNativePlayback(u);
+                    MainActivity.dispatchNativeTrackAutoAdvanced();
+                } else {
+                    updateSessionAndNotification();
+                    MainActivity.dispatchNativeTrackEnded();
+                }
             });
             mediaPlayer.setOnErrorListener((mp, what, extra) -> {
                 nativePrepared = false;

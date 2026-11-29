@@ -231,6 +231,12 @@ def landing():
     return render_template("landing.html")
 
 
+@app.route("/apk-google-auth")
+def apk_google_auth_page():
+    """Google OAuth Bridge Page for Android APK"""
+    return render_template("apk_google_auth.html")
+
+
 @app.route("/login")
 def login_page():
     """Sign In & Registration Page"""

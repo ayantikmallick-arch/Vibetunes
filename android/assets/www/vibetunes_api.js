@@ -442,13 +442,17 @@ class VibeTunesAPI {
 
   // LRCLIB Dynamic Synced Lyrics Service
   async getSyncedLyrics(title, artist, duration = 0) {
+    title = String(title || '').trim();
+    artist = String(artist || '').trim();
+    if (!title) return { synced: false, lines: [] };
     const key = `${title.toLowerCase()}_${artist.toLowerCase()}`;
     if (CLIENT_LYRICS_CACHE.has(key)) {
       return CLIENT_LYRICS_CACHE.get(key);
     }
 
     const cleanTitle = title.replace(/\(From\s+[^)]+\)/gi, '').replace(/\[From\s+[^\]]+\]/gi, '').trim();
-    const firstArtist = artist.split(',')[0].trim();
+    const cleanArtist = artist.replace(/\s*\([^)]*\)/g, '').trim();
+    const firstArtist = cleanArtist.split(/,|&| feat\.? | ft\.? /i)[0].trim();
 
     try {
       // 1. Exact LRCLIB query
@@ -464,6 +468,14 @@ class VibeTunesAPI {
           const parsed = this._parseLrc(data.syncedLyrics);
           if (parsed.length > 0) {
             const res = { synced: true, lines: parsed };
+            CLIENT_LYRICS_CACHE.set(key, res);
+            return res;
+          }
+        }
+        if (data && data.plainLyrics) {
+          const plainLines = String(data.plainLyrics).split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(text => ({ time: -1, text }));
+          if (plainLines.length) {
+            const res = { synced: false, lines: plainLines };
             CLIENT_LYRICS_CACHE.set(key, res);
             return res;
           }
