@@ -58,11 +58,12 @@ jobs:
       - name: Publish separate iOS GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.9-ios
-          name: VibeTunes iOS v1.0.9
+          tag_name: v1.1.0-ios
+          name: VibeTunes iOS v1.1.0
           make_latest: "false"
           body: |
-            VibeTunes for iOS (v1.0.9) — Sideloadable IPA (AltStore / Sideloadly / TrollStore / ESign)
+            VibeTunes for iOS (v1.1.0) — Sideloadable IPA (AltStore / Sideloadly / TrollStore / ESign)
+            - Added Login with Mobile Number (Phone.Email OTP verification) alongside Google & Email login
             - 100% feature parity with VibeTunes Android v1.0.9
             - Native AVPlayer background & lock-screen audio + Control Center controls
             - Google Login (vibetunes://auth), Account dashboard, custom playlists, + FIFO Queue, Play Later, and synced lyrics

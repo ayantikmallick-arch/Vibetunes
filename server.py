@@ -63,6 +63,7 @@ def ensure_universal_cors(response):
     response.headers["Access-Control-Allow-Origin"] = "*"
     response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
     response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
     return response
 
 # Gemini API configuration (kept securely in backend)
@@ -236,6 +237,12 @@ def get_reccobeats_recommendations(title: str):
 def landing():
     """Landing Page for VibeTunes"""
     return render_template("landing.html")
+
+
+@app.route("/apk-phone-auth")
+def apk_phone_auth_page():
+    """Phone.Email Mobile OTP Bridge Page for Android APK & iOS IPA"""
+    return render_template("apk_phone_auth.html")
 
 
 @app.route("/apk-google-auth")
@@ -620,6 +627,52 @@ def verify_otp():
         })
 
     return jsonify({"status": False, "error": "Invalid or expired verification code."}), 400
+
+
+@app.route("/api/auth/phone-email-verify", methods=["POST"])
+def verify_phone_email():
+    data = request.get_json() or {}
+    user_json_url = (data.get("user_json_url") or "").strip()
+    if not user_json_url.startswith("https://user.phone.email/"):
+        return jsonify({"status": False, "error": "Invalid Phone.Email verification URL"}), 400
+
+    try:
+        r = requests.get(user_json_url, timeout=8)
+        if r.status_code != 200:
+            return jsonify({"status": False, "error": "Failed to fetch verified phone details"}), 502
+        info = r.json()
+    except Exception as e:
+        return jsonify({"status": False, "error": f"Phone verification lookup failed: {e}"}), 502
+
+    cc = str(info.get("user_country_code") or "").strip()
+    num = str(info.get("user_phone_number") or "").strip()
+    if not num:
+        return jsonify({"status": False, "error": "Verified phone number missing in response"}), 400
+
+    full_phone = f"{cc}{num}"
+    first_name = str(info.get("user_first_name") or "").strip()
+    last_name = str(info.get("user_last_name") or "").strip()
+    display_name = f"{first_name} {last_name}".strip() or f"User {num[-4:]}"
+    uid = f"phone_{re.sub(r'[^0-9]', '', full_phone)}"
+
+    sessions = load_user_sessions()
+    entry = sessions.get(uid, {})
+    entry["verified"] = True
+    entry["phone"] = full_phone
+    entry["name"] = display_name
+    sessions[uid] = entry
+    save_user_sessions(sessions)
+
+    return jsonify({
+        "status": True,
+        "user": {
+            "uid": uid,
+            "phone": full_phone,
+            "email": full_phone,
+            "name": display_name,
+            "loggedIn": True
+        }
+    })
 
 
 @app.route("/api/user/save-state", methods=["POST"])

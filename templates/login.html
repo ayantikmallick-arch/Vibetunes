@@ -238,6 +238,15 @@
       Continue with Google
     </button>
 
+    <!-- Mobile Number OTP Button (Phone.Email) -->
+    <button type="button" class="btn-oauth-google" style="margin-top: 10px;" onclick="handleMobileOtpSignIn()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1ed760" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+      Login with Mobile Number
+    </button>
+    <div style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0.001;pointer-events:none;">
+      <div class="pe_signin_button" data-client-id="11558297534828823681"><script src="https://www.phone.email/sign_in_button_v1.js" async></script></div>
+    </div>
+
     <div class="divider">
       <div class="divider-line"></div>
       <span class="divider-text">or</span>
@@ -340,6 +349,40 @@
       document.getElementById('authFooter').innerHTML = isSignUp 
         ? 'Already have an account? <a onclick="toggleAuthMode()">Log in</a>'
         : "Don't have an account? <a onclick=\"toggleAuthMode()\">Sign up for VibeTunes</a>";
+    }
+
+    function handleMobileOtpSignIn() {
+      hideAlert();
+      const peBtn = document.querySelector('.pe_signin_button button, .pe_signin_button a, .pe_signin_button [role="button"]');
+      if (peBtn) {
+        peBtn.click();
+      } else {
+        showAlert('Mobile OTP service is still loading, please try again in a second.');
+      }
+    }
+
+    async function phoneEmailListener(userObj) {
+      const userJsonUrl = userObj && userObj.user_json_url ? userObj.user_json_url : '';
+      if (!userJsonUrl) return;
+      try {
+        const res = await fetch('/api/auth/phone-email-verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_json_url: userJsonUrl })
+        });
+        const data = await res.json();
+        if (!data.status || !data.user) {
+          showAlert(data.error || 'Mobile verification failed.');
+          return;
+        }
+        saveUserAndRedirect({
+          uid: data.user.uid,
+          email: data.user.phone || data.user.email,
+          displayName: data.user.name
+        });
+      } catch (err) {
+        showAlert(err.message || 'Mobile verification failed.');
+      }
     }
 
     async function handleGoogleSignIn() {
