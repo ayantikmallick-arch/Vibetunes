@@ -107,7 +107,11 @@ public class MainActivity extends Activity {
 
     private void handleDeepLinkIntent(Intent intent) {
         if (intent == null || intent.getData() == null) return;
-        Uri data = intent.getData();
+        handleAuthUri(intent.getData());
+    }
+
+    public boolean handleAuthUri(Uri data) {
+        if (data == null) return false;
         if ("vibetunes".equals(data.getScheme()) && "auth".equals(data.getHost())) {
             String uid = data.getQueryParameter("uid");
             String name = data.getQueryParameter("name");
@@ -121,9 +125,121 @@ public class MainActivity extends Activity {
                         org.json.JSONObject.quote(email != null ? email : ""),
                         org.json.JSONObject.quote(photo != null ? photo : "")
                 );
-                mWebView.postDelayed(() -> mWebView.evaluateJavascript(js, null), 350);
+                mWebView.postDelayed(() -> mWebView.evaluateJavascript(js, null), 150);
             }
+            return true;
         }
+        return false;
+    }
+
+    public void openInAppAuthDialog(final String authUrl) {
+        runOnUiThread(() -> {
+            final android.app.Dialog dialog = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+            android.widget.LinearLayout root = new android.widget.LinearLayout(this);
+            root.setOrientation(android.widget.LinearLayout.VERTICAL);
+            root.setBackgroundColor(Color.parseColor("#090A0D"));
+
+            android.widget.LinearLayout topBar = new android.widget.LinearLayout(this);
+            topBar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            topBar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            topBar.setPadding(36, 24, 24, 24);
+            topBar.setBackgroundColor(Color.parseColor("#12141A"));
+
+            android.widget.TextView titleTv = new android.widget.TextView(this);
+            titleTv.setText("VibeTunes Sign In");
+            titleTv.setTextColor(Color.WHITE);
+            titleTv.setTextSize(16);
+            titleTv.setTypeface(null, android.graphics.Typeface.BOLD);
+            android.widget.LinearLayout.LayoutParams lpTitle = new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            topBar.addView(titleTv, lpTitle);
+
+            android.widget.Button closeBtn = new android.widget.Button(this);
+            closeBtn.setText("✕");
+            closeBtn.setTextColor(Color.WHITE);
+            closeBtn.setBackgroundColor(Color.TRANSPARENT);
+            closeBtn.setTextSize(18);
+            closeBtn.setOnClickListener(v -> dialog.dismiss());
+            topBar.addView(closeBtn);
+
+            root.addView(topBar, new android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT));
+
+            final FrameLayout webContainer = new FrameLayout(this);
+            root.addView(webContainer, new android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+            final String mobileChromeUa = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36";
+            final WebView authWv = new WebView(this);
+            authWv.setBackgroundColor(Color.parseColor("#090A0D"));
+            WebSettings ws = authWv.getSettings();
+            ws.setJavaScriptEnabled(true);
+            ws.setDomStorageEnabled(true);
+            ws.setDatabaseEnabled(true);
+            ws.setSupportMultipleWindows(true);
+            ws.setJavaScriptCanOpenWindowsAutomatically(true);
+            ws.setUserAgentString(mobileChromeUa);
+            android.webkit.CookieManager.getInstance().setAcceptCookie(true);
+            android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(authWv, true);
+
+            authWv.setWebViewClient(new WebViewClient() {
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    Uri u = request.getUrl();
+                    if (handleAuthUri(u)) {
+                        dialog.dismiss();
+                        return true;
+                    }
+                    return false;
+                }
+            });
+
+            authWv.setWebChromeClient(new WebChromeClient() {
+                @Override
+                public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, android.os.Message resultMsg) {
+                    final WebView popupWv = new WebView(MainActivity.this);
+                    WebSettings pws = popupWv.getSettings();
+                    pws.setJavaScriptEnabled(true);
+                    pws.setDomStorageEnabled(true);
+                    pws.setJavaScriptCanOpenWindowsAutomatically(true);
+                    pws.setUserAgentString(mobileChromeUa);
+                    android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(popupWv, true);
+                    popupWv.setWebViewClient(new WebViewClient() {
+                        @Override
+                        public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+                            Uri u = req.getUrl();
+                            if (handleAuthUri(u)) {
+                                dialog.dismiss();
+                                return true;
+                            }
+                            return false;
+                        }
+                    });
+                    popupWv.setWebChromeClient(new WebChromeClient() {
+                        @Override
+                        public void onCloseWindow(WebView window) {
+                            webContainer.removeView(popupWv);
+                            popupWv.destroy();
+                        }
+                    });
+                    webContainer.addView(popupWv, new FrameLayout.LayoutParams(
+                            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+                    WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
+                    transport.setWebView(popupWv);
+                    resultMsg.sendToTarget();
+                    return true;
+                }
+            });
+
+            webContainer.addView(authWv, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            dialog.setContentView(root);
+            dialog.setOnDismissListener(d -> {
+                try { authWv.destroy(); } catch (Exception ignored) {}
+            });
+            dialog.show();
+            authWv.loadUrl(authUrl);
+        });
     }
 
     public static boolean isBackgroundPlayAllowed(Context ctx) {

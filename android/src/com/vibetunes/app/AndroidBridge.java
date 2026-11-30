@@ -55,7 +55,18 @@ public class AndroidBridge {
     }
 
     @JavascriptInterface
+    public void openInAppAuth(String url) {
+        if (mActivity instanceof MainActivity && url != null && !url.isEmpty()) {
+            ((MainActivity) mActivity).openInAppAuthDialog(url);
+        }
+    }
+
+    @JavascriptInterface
     public void openExternalUrl(String url) {
+        if (mActivity instanceof MainActivity && url != null && (url.contains("/apk-google-auth") || url.contains("/apk-phone-auth"))) {
+            ((MainActivity) mActivity).openInAppAuthDialog(url);
+            return;
+        }
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
             mActivity.startActivity(intent);
