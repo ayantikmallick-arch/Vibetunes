@@ -4,6 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 [![Python: 3.10+](https://img.shields.io/badge/Python-3.10+-3776ab.svg?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![Android: 7.0+](https://img.shields.io/badge/Android-7.0+-3ddc84.svg?style=flat-square&logo=android&logoColor=white)](https://github.com/ayantikmallick-arch/Vibetunes/releases/latest)
+[![iOS: 14.0+](https://img.shields.io/badge/iOS-14.0+-000000.svg?style=flat-square&logo=apple&logoColor=white)](https://github.com/ayantikmallick-arch/Vibetunes/releases/tag/v1.0.9-ios)
 [![Deployment: Vercel](https://img.shields.io/badge/Vercel-Deployed-000000.svg?style=flat-square&logo=vercel&logoColor=white)](https://vibetunes-six.vercel.app/)
 
 VibeTunes is an open-source music player for web and Android, with multi-provider search, live song suggestions, synced lyrics, curated playlists, Firebase sign-in, and background playback.
@@ -15,6 +16,7 @@ VibeTunes is an open-source music player for web and Android, with multi-provide
 * **Live Web App:** [https://vibetunes-six.vercel.app/](https://vibetunes-six.vercel.app/)
 * **Web Music Player:** [https://vibetunes-six.vercel.app/app](https://vibetunes-six.vercel.app/app)
 * **Direct Android APK Download (Latest v1.0.9):** [Download `vibetunes.apk`](https://github.com/ayantikmallick-arch/Vibetunes/releases/latest/download/vibetunes.apk)
+* **Direct iOS IPA Download (Separate Release v1.0.9-ios):** [Download `VibeTunes.ipa`](https://github.com/ayantikmallick-arch/Vibetunes/releases/download/v1.0.9-ios/VibeTunes.ipa) *(sideload via AltStore / Sideloadly / TrollStore)*
 * **GitHub Releases:** [View All Releases](https://github.com/ayantikmallick-arch/Vibetunes/releases)
 
 ---
