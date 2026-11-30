@@ -11,9 +11,12 @@ targets:
       - path: VibeTunes
         excludes:
           - Info.plist
-    resources:
+          - ios_bridge.js
+      - path: VibeTunes/ios_bridge.js
+        buildPhase: resources
       - path: www
         type: folder
+        buildPhase: resources
     settings:
       base:
         INFOPLIST_FILE: VibeTunes/Info.plist

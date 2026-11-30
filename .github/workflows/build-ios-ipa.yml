@@ -47,6 +47,8 @@ jobs:
 
       - name: Package VibeTunes.ipa
         run: |
+          test -f ios/build/Build/Products/Release-iphoneos/VibeTunes.app/www/index.html
+          test -f ios/build/Build/Products/Release-iphoneos/VibeTunes.app/ios_bridge.js
           mkdir -p dist/Payload
           cp -R ios/build/Build/Products/Release-iphoneos/VibeTunes.app dist/Payload/
           cd dist
