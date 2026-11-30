@@ -172,6 +172,9 @@ public class MainActivity extends Activity {
             final String mobileChromeUa = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36";
             final WebView authWv = new WebView(this);
             authWv.setBackgroundColor(Color.parseColor("#090A0D"));
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                authWv.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_YES);
+            }
             WebSettings ws = authWv.getSettings();
             ws.setJavaScriptEnabled(true);
             ws.setDomStorageEnabled(true);
@@ -198,6 +201,9 @@ public class MainActivity extends Activity {
                 @Override
                 public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, android.os.Message resultMsg) {
                     final WebView popupWv = new WebView(MainActivity.this);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        popupWv.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_YES);
+                    }
                     WebSettings pws = popupWv.getSettings();
                     pws.setJavaScriptEnabled(true);
                     pws.setDomStorageEnabled(true);

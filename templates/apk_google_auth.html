@@ -93,7 +93,8 @@
         email: user.email || '',
         photo: user.photoURL || ''
       });
-      window.location.href = 'vibetunes://auth?' + params.toString();
+      const deepLink = 'vibetunes://auth?' + params.toString();
+      window.location.replace(deepLink);
     }
 
     async function startGoogleLogin() {

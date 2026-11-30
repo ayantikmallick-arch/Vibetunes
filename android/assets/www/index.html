@@ -1948,7 +1948,7 @@
             </span>
             <span style="min-width:0;">
               <div style="font-size:0.84rem;font-weight:700;">App Updates</div>
-              <div id="accountVerBadge" style="font-size:0.7rem;color:#60a5fa;margin-top:2px;font-weight:700;">v1.1.1</div>
+              <div id="accountVerBadge" style="font-size:0.7rem;color:#60a5fa;margin-top:2px;font-weight:700;">v1.1.2</div>
             </span>
           </button>
 
@@ -2170,7 +2170,7 @@
       <form onsubmit="event.preventDefault(); submitApkEmailAuth();" style="display:flex; flex-direction:column; gap:10px;">
         <input type="email" id="apkAuthEmail" placeholder="Email address" required style="background:#121212; border:1px solid #3f3f46; border-radius:8px; padding:11px 12px; color:#fff; font-size:0.9rem; outline:none;">
         <input type="password" id="apkAuthPassword" placeholder="Password (min 6 chars)" minlength="6" required style="background:#121212; border:1px solid #3f3f46; border-radius:8px; padding:11px 12px; color:#fff; font-size:0.9rem; outline:none;">
-        <input type="text" id="apkAuthOtpInput" inputmode="numeric" maxlength="6" placeholder="6-digit Email Verification Code" style="display:none; background:#121212; border:1px solid #1ed760; border-radius:8px; padding:11px 12px; color:#fff; font-size:0.95rem; letter-spacing:3px; text-align:center; outline:none;">
+        <input type="text" id="apkAuthOtpInput" name="otp" autocomplete="one-time-code" inputmode="numeric" maxlength="6" placeholder="6-digit Verification Code" oninput="const d=this.value.replace(/\D/g,''); if(d!==this.value) this.value=d; if(d.length===6 && typeof apkOtpStep!=='undefined' && apkOtpStep) submitApkEmailAuth();" style="display:none; background:#121212; border:1px solid #1ed760; border-radius:8px; padding:11px 12px; color:#fff; font-size:0.95rem; letter-spacing:3px; text-align:center; outline:none;">
         <button type="submit" id="apkAuthSubmitBtn" class="btn-login" style="width:100%; padding:11px; margin-top:4px;">Sign In</button>
       </form>
       <div style="text-align:center; margin-top:14px; font-size:0.82rem; color:var(--text-muted);">
