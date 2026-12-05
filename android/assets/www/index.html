@@ -1845,50 +1845,370 @@
       .np-btn-row { gap: 18px !important; }
     }
 
+
+    /* === Account & Settings Overhaul (#09090D / #A855F7) === */
+    :root {
+      --vt-accent: #A855F7;
+      --vt-surface: #12131A;
+      --vt-surface-2: #181922;
+      --vt-border-subtle: rgba(255, 255, 255, 0.08);
+    }
+    .vt-icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--vt-border-subtle);
+      background: var(--vt-surface);
+      color: #f4f5f8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: background-color 0.15s ease-out, border-color 0.15s ease-out, transform 0.15s ease-out;
+    }
+    .vt-icon-btn:hover { background: var(--vt-surface-2); }
+    .vt-notif-dot {
+      position: absolute;
+      top: 8px;
+      right: 9px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--vt-accent);
+    }
+    .vt-profile-hero {
+      background: linear-gradient(135deg, #14151e 0%, #191326 60%, #12131a 100%);
+      border: 1px solid var(--vt-border-subtle);
+      border-radius: 18px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .vt-profile-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+      cursor: pointer;
+    }
+    .vt-avatar-wrap {
+      position: relative;
+      width: 62px;
+      height: 62px;
+      flex-shrink: 0;
+    }
+    .vt-avatar-wrap img {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid rgba(168, 85, 247, 0.55);
+      background: #1a1b24;
+    }
+    .vt-avatar-edit-badge {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--vt-accent);
+      color: #fff;
+      border: 2px solid #12131A;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .vt-plan-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #e9d5ff;
+      background: rgba(168, 85, 247, 0.16);
+      border: 1px solid rgba(168, 85, 247, 0.32);
+    }
+    .vt-profile-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--vt-border-subtle);
+      background: rgba(9, 9, 13, 0.35);
+    }
+    .vt-stat-cell {
+      padding: 12px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      background: none;
+      border: none;
+      border-right: 1px solid var(--vt-border-subtle);
+      color: #f4f5f8;
+      cursor: pointer;
+    }
+    .vt-stat-cell:last-child { border-right: none; }
+    .vt-stat-val { font-size: 0.98rem; font-weight: 800; line-height: 1.1; }
+    .vt-stat-lbl { font-size: 0.68rem; color: var(--text-muted); white-space: nowrap; }
+    .vt-sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 18px 2px 9px;
+    }
+    .vt-sec-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: #f4f5f8;
+    }
+    .vt-sec-sub { font-size: 0.72rem; color: var(--text-muted); }
+    .vt-list-card {
+      background: var(--vt-surface);
+      border: 1px solid var(--vt-border-subtle);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .vt-list-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      color: #f4f5f8;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.15s ease-out;
+    }
+    .vt-list-row:last-child { border-bottom: none; }
+    .vt-list-row:hover { background: rgba(255, 255, 255, 0.03); }
+    .vt-row-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.05);
+      color: #d4d4d8;
+    }
+    .vt-row-body { flex: 1; min-width: 0; }
+    .vt-row-title { font-size: 0.88rem; font-weight: 700; color: #f4f5f8; line-height: 1.25; }
+    .vt-row-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .vt-row-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .vt-pill-tag {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      color: #d4d4d8;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+    .vt-switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      background: #2b2d3a;
+      border: 1px solid rgba(255,255,255,0.1);
+      transition: background-color 0.18s ease-out;
+      flex-shrink: 0;
+    }
+    .vt-switch::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.18s ease-out;
+    }
+    .vt-switch.on {
+      background: var(--vt-accent);
+      border-color: var(--vt-accent);
+    }
+    .vt-switch.on::after {
+      transform: translateX(20px);
+    }
+    .vt-signout-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 16px;
+      margin: 12px 0 22px;
+      border-radius: 14px;
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .vt-settings-topbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .vt-settings-search {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--vt-surface);
+      border: 1px solid var(--vt-border-subtle);
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+    }
+    .vt-settings-search input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #f4f5f8;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+    .vt-group-lbl {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--vt-accent);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 14px 4px 7px;
+    }
+    .vt-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 5, 9, 0.78);
+      backdrop-filter: blur(6px);
+      z-index: 450;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+    }
+    .vt-modal-backdrop.open { display: flex; }
+    @media (min-width: 641px) {
+      .vt-modal-backdrop { align-items: center; }
+    }
+    .vt-modal-sheet {
+      width: 100%;
+      max-width: 440px;
+      max-height: 84vh;
+      overflow-y: auto;
+      background: #15161f;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      padding: 18px;
+      color: #f4f5f8;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+    .vt-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .vt-modal-title { font-size: 1.05rem; font-weight: 800; }
+    .vt-field-label { font-size: 0.76rem; color: var(--text-muted); margin: 10px 0 5px; display: block; font-weight: 600; }
+    .vt-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #0d0e14;
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.88rem;
+    }
+    .vt-chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .vt-chip {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: #1b1d28;
+      color: #d4d4d8;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .vt-chip.active {
+      background: var(--vt-accent);
+      border-color: var(--vt-accent);
+      color: #fff;
+    }
+    .vt-btn-primary {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: none;
+      background: var(--vt-accent);
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 14px;
+    }
+    .vt-btn-danger {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(239,68,68,0.35);
+      background: rgba(239,68,68,0.12);
+      color: #fca5a5;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
 </style>
 </head>
 <body>
 
-  <!-- Top Navigation Header -->
+  <!-- Top Navigation Header (Account kept separate in bottom nav; Settings gear opens separate Settings screen) -->
   <header class="vibe-nav">
     <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-      <button class="btn-login" id="authBtn" onclick="handleAuthClick()">
-        Sign In
-      </button>
       <div class="brand-wrap" onclick="switchTab('home')">
         <img src="./static/logo.jpg" alt="VibeTunes" class="brand-logo-img" onerror="this.src='./static/fallback_cover.svg';">
         <span class="brand-title">VibeTunes</span>
       </div>
     </div>
 
-    <div class="header-ctrls">
-      <button class="btn-header-pill" onclick="openLegalModal()">
-        <span>Legal & DMCA</span>
+    <div class="header-ctrls" style="display:flex;align-items:center;gap:8px;">
+      <button type="button" class="vt-icon-btn" aria-label="Notifications" onclick="openNotificationsModal()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="vt-notif-dot" id="headerNotifDot"></span>
+      </button>
+      <button type="button" class="vt-icon-btn" aria-label="Settings" onclick="openSettingsView()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
     </div>
   </header>
-
-  <!-- Top-Left Profile Horizontal Quick Sheet (separate from bottom Account tab) -->
-  <div class="profile-quick-sheet" id="profileQuickSheet">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-        <img id="pqAvatarImg" src="./static/fallback_cover.svg" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:1.5px solid #1ed760;" />
-        <div style="min-width:0;">
-          <div id="pqUserName" style="font-size:0.92rem;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Listener</div>
-          <div id="pqUserSub" style="font-size:0.72rem;color:#a1a1aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Signed in</div>
-        </div>
-      </div>
-      <button type="button" class="btn-header-pill" onclick="closeProfileQuickSheet()">&times;</button>
-    </div>
-    <div class="profile-horiz-bars">
-      <button type="button" class="profile-hbar-btn" onclick="closeProfileQuickSheet(); switchTab('account');">View Profile</button>
-      <button type="button" class="profile-hbar-btn" onclick="closeProfileQuickSheet(); openRecentHistoryModal();">Recents</button>
-      <button type="button" class="profile-hbar-btn" onclick="closeProfileQuickSheet(); switchTab('liked');">Liked Songs</button>
-      <button type="button" class="profile-hbar-btn" onclick="closeProfileQuickSheet(); openQueueModal('queue');">Queue</button>
-      <button type="button" class="profile-hbar-btn" onclick="closeProfileQuickSheet(); manualCheckAppUpdate();">Updates</button>
-      <button type="button" class="profile-hbar-btn" style="color:#fca5a5;border-color:rgba(248,113,113,0.3);" onclick="closeProfileQuickSheet(); handleAccountAuthAction();">Sign Out</button>
-    </div>
-  </div>
 
   <!-- Main Scrollable Content Arena -->
   <main class="vibe-scroll-arena" id="mainArena">
@@ -2022,105 +2342,169 @@
         <button type="button" class="btn-pill-dark" style="width:100%;max-width:290px;padding:11px;" onclick="handleAuthClick()">Sign In / Sign Up with Email</button>
       </div>
 
-      <!-- Unlocked Account Dashboard -->
+      <!-- Unlocked Account Dashboard (Redesigned, no Linked Devices) -->
       <div id="accountUnlockedContent" style="display:none;">
-        <div class="account-profile-card">
-          <img id="accountAvatarImg" src="./static/fallback_cover.svg" class="account-avatar" alt="Avatar" />
-          <div class="account-meta">
-            <div class="account-name" id="accountDisplayName">Listener</div>
-            <div class="account-email" id="accountDisplayEmail">Connected</div>
-            <div class="account-stats">
-              <span id="accountStatLiked" onclick="switchTab('liked')" style="cursor:pointer;">0 Liked</span>
-              <span>&bull;</span>
-              <span id="accountStatPlaylists">0 Playlists</span>
-              <span>&bull;</span>
-              <span id="accountStatHistory" onclick="openRecentHistoryModal()" style="cursor:pointer;">0 Recent</span>
+        <!-- Profile Card -->
+        <div class="vt-profile-hero">
+          <div class="vt-profile-top" onclick="openProfileEditModal()">
+            <div class="vt-avatar-wrap">
+              <img id="accountAvatarImg" src="./static/fallback_cover.svg" alt="Avatar" />
+              <span class="vt-avatar-edit-badge" aria-label="Edit profile">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              </span>
             </div>
+            <div style="flex:1;min-width:0;">
+              <div class="account-name" id="accountDisplayName" style="font-size:1.05rem;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Listener</div>
+              <div class="account-email" id="accountDisplayEmail" style="font-size:0.78rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Connected</div>
+              <div class="vt-plan-pill" id="accountPlanBadge">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
+                <span>Free Plan</span>
+              </div>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ba1b0" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
           </div>
-          <button type="button" id="accountAuthActionBtn" class="btn-pill-dark" onclick="handleAccountAuthAction()">Sign Out</button>
+          <div class="vt-profile-stats">
+            <button type="button" class="vt-stat-cell" onclick="switchTab('liked')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9ba1b0" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              <span class="vt-stat-val" id="accountStatLiked">0</span>
+              <span class="vt-stat-lbl">Liked Songs</span>
+            </button>
+            <button type="button" class="vt-stat-cell" onclick="document.getElementById('accountPlaylistsListSection').scrollIntoView({behavior:'smooth'})">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9ba1b0" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/></svg>
+              <span class="vt-stat-val" id="accountStatPlaylists">0</span>
+              <span class="vt-stat-lbl">Playlists</span>
+            </button>
+            <button type="button" class="vt-stat-cell" onclick="openRecentHistoryModal()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9ba1b0" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span class="vt-stat-val" id="accountStatHistory">0</span>
+              <span class="vt-stat-lbl">Recent</span>
+            </button>
+            <button type="button" class="vt-stat-cell" onclick="openDownloadsModal()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9ba1b0" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span class="vt-stat-val" id="accountStatDownloads">0</span>
+              <span class="vt-stat-lbl">Downloads</span>
+            </button>
+          </div>
         </div>
 
-        <!-- Account Quick Functions Grid -->
-        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:20px;">
-          <button type="button" onclick="openQueueModal('later')" style="display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border-radius:14px;background:linear-gradient(145deg,#181b24,#12141b);border:1px solid rgba(255,255,255,0.08);color:#fff;cursor:pointer;">
-            <span style="width:36px;height:36px;border-radius:10px;background:rgba(250,204,21,0.16);color:#facc15;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-            </span>
-            <span style="min-width:0;">
-              <div style="font-size:0.84rem;font-weight:700;">Play Later</div>
-              <div id="accountPlayLaterSub" style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">0 saved</div>
-            </span>
+        <!-- 1. Library -->
+        <div class="vt-sec-head">
+          <span class="vt-sec-title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#A855F7" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>Library</span>
+          <span class="vt-sec-sub">Manage your music</span>
+        </div>
+        <div class="vt-list-card">
+          <button type="button" class="vt-list-row" onclick="openQueueModal('later')">
+            <span class="vt-row-icon" style="background:rgba(250,204,21,0.12);color:#facc15;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Play Later</div><div class="vt-row-sub" id="accountPlayLaterSub">0 saved songs</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
           </button>
-
-          <button type="button" onclick="openQueueModal('queue')" style="display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border-radius:14px;background:linear-gradient(145deg,#181b24,#12141b);border:1px solid rgba(255,255,255,0.08);color:#fff;cursor:pointer;">
-            <span style="width:36px;height:36px;border-radius:10px;background:rgba(20,184,166,0.16);color:#2dd4bf;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-            </span>
-            <span style="min-width:0;">
-              <div style="font-size:0.84rem;font-weight:700;">Up Next Queue</div>
-              <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">Manage queue</div>
-            </span>
+          <button type="button" class="vt-list-row" onclick="openQueueModal('queue')">
+            <span class="vt-row-icon" style="background:rgba(45,212,191,0.12);color:#2dd4bf;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Up Next Queue</div><div class="vt-row-sub">Manage your queue</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
           </button>
-          <button type="button" onclick="openRecentHistoryModal()" style="display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border-radius:14px;background:linear-gradient(145deg,#181b24,#12141b);border:1px solid rgba(255,255,255,0.08);color:#fff;cursor:pointer;">
-            <span style="width:36px;height:36px;border-radius:10px;background:rgba(56,189,248,0.16);color:#38bdf8;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            </span>
-            <span style="min-width:0;">
-              <div style="font-size:0.84rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Recently Played</div>
-              <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">Jump back in</div>
-            </span>
+          <button type="button" class="vt-list-row" onclick="openRecentHistoryModal()">
+            <span class="vt-row-icon" style="background:rgba(168,85,247,0.14);color:#c084fc;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Recently Played</div><div class="vt-row-sub">Jump back into your music</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
           </button>
-
-          <button type="button" onclick="switchTab('liked')" style="display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border-radius:14px;background:linear-gradient(145deg,#181b24,#12141b);border:1px solid rgba(255,255,255,0.08);color:#fff;cursor:pointer;">
-            <span style="width:36px;height:36px;border-radius:10px;background:rgba(236,72,153,0.16);color:#ec4899;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-            </span>
-            <span style="min-width:0;">
-              <div style="font-size:0.84rem;font-weight:700;">Liked Songs</div>
-              <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">Your favorites</div>
-            </span>
+          <button type="button" class="vt-list-row" onclick="switchTab('liked')">
+            <span class="vt-row-icon" style="background:rgba(236,72,153,0.14);color:#ec4899;"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Liked Songs</div><div class="vt-row-sub">Your favourite tracks</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
           </button>
-
-          <button type="button" onclick="toggleApkAutoplaySetting()" style="display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border-radius:14px;background:linear-gradient(145deg,#181b24,#12141b);border:1px solid rgba(255,255,255,0.08);color:#fff;cursor:pointer;">
-            <span style="width:36px;height:36px;border-radius:10px;background:rgba(30,215,96,0.16);color:#1ed760;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-            </span>
-            <span style="min-width:0;">
-              <div id="accountAutoplayLabel" style="font-size:0.84rem;font-weight:700;">Autoplay: ON</div>
-              <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">Smart queue</div>
-            </span>
+          <button type="button" class="vt-list-row" onclick="openDownloadsModal()">
+            <span class="vt-row-icon" style="background:rgba(99,102,241,0.14);color:#818cf8;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Downloads</div><div class="vt-row-sub">Listen offline</div></span>
+            <span class="vt-row-right"><span class="vt-pill-tag" id="accountDownloadsPill">0 songs</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
           </button>
-
-          <button type="button" onclick="requestApkBgPermissionFromAccount()" style="display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border-radius:14px;background:linear-gradient(145deg,#181b24,#12141b);border:1px solid rgba(255,255,255,0.08);color:#fff;cursor:pointer;">
-            <span style="width:36px;height:36px;border-radius:10px;background:rgba(168,85,247,0.16);color:#a855f7;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
-            </span>
-            <span style="min-width:0;">
-              <div style="font-size:0.84rem;font-weight:700;">Background</div>
-              <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">Lock screen play</div>
-            </span>
-          </button>
-
-          <button type="button" onclick="manualCheckAppUpdate()" style="display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border-radius:14px;background:linear-gradient(145deg,#181b24,#12141b);border:1px solid rgba(255,255,255,0.08);color:#fff;cursor:pointer;">
-            <span style="width:36px;height:36px;border-radius:10px;background:rgba(59,130,246,0.16);color:#60a5fa;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            </span>
-            <span style="min-width:0;">
-              <div style="font-size:0.84rem;font-weight:700;">App Updates</div>
-              <div id="accountVerBadge" style="font-size:0.7rem;color:#60a5fa;margin-top:2px;font-weight:700;">v1.1.3</div>
-            </span>
-          </button>
-
-          <button type="button" onclick="clearApkSearchAndHistory()" style="display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border-radius:14px;background:linear-gradient(145deg,#1c1619,#151216);border:1px solid rgba(248,113,113,0.18);color:#fff;cursor:pointer;">
-            <span style="width:36px;height:36px;border-radius:10px;background:rgba(248,113,113,0.16);color:#f87171;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-            </span>
-            <span style="min-width:0;">
-              <div style="font-size:0.84rem;font-weight:700;color:#fca5a5;">Clear History</div>
-              <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">Reset recent</div>
-            </span>
+          <button type="button" class="vt-list-row" onclick="document.getElementById('accountPlaylistsListSection').scrollIntoView({behavior:'smooth'})">
+            <span class="vt-row-icon" style="background:rgba(168,85,247,0.12);color:#a855f7;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Your Playlists</div><div class="vt-row-sub">Create and manage playlists</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
           </button>
         </div>
+
+        <!-- 2. Listening Experience -->
+        <div class="vt-sec-head">
+          <span class="vt-sec-title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#A855F7" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Listening Experience</span>
+          <span class="vt-sec-sub">Personalise VibeTunes</span>
+        </div>
+        <div class="vt-list-card">
+          <button type="button" class="vt-list-row" onclick="toggleApkAutoplaySetting()">
+            <span class="vt-row-icon" style="background:rgba(34,197,94,0.12);color:#22c55e;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Autoplay</div><div class="vt-row-sub">Keep the music going</div></span>
+            <span class="vt-switch on" id="accountAutoplaySwitch"></span>
+          </button>
+          <button type="button" class="vt-list-row" onclick="toggleBackgroundPlaySetting()">
+            <span class="vt-row-icon" style="background:rgba(59,130,246,0.12);color:#60a5fa;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Background Playback</div><div class="vt-row-sub">Play music with screen off</div></span>
+            <span class="vt-switch on" id="accountBgPlaySwitch"></span>
+          </button>
+          <button type="button" class="vt-list-row" onclick="openQualityPlaybackModal()">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Audio Quality</div><div class="vt-row-sub">Streaming &amp; download quality</div></span>
+            <span class="vt-row-right"><span id="accountQualityVal">High (320 kbps)</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+          <button type="button" class="vt-list-row" onclick="openEqualizerModal()">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Equalizer</div><div class="vt-row-sub">Customise your sound</div></span>
+            <span class="vt-row-right"><span id="accountEqVal">Flat</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+          <button type="button" class="vt-list-row" onclick="openSleepTimerModal()">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Sleep Timer</div><div class="vt-row-sub">Stop playback after a set time</div></span>
+            <span class="vt-row-right"><span id="accountSleepVal">Off</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+        </div>
+
+        <!-- 3. Account & App (No Linked Devices) -->
+        <div class="vt-sec-head">
+          <span class="vt-sec-title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#A855F7" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Account &amp; App</span>
+          <span class="vt-sec-sub">Manage your account and app</span>
+        </div>
+        <div class="vt-list-card">
+          <button type="button" class="vt-list-row" onclick="openSyncBackupModal()">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Sync &amp; Backup</div><div class="vt-row-sub">Keep your data safe across devices</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+          <button type="button" class="vt-list-row" onclick="openNotificationsModal()">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Notifications</div><div class="vt-row-sub">Manage app notifications</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+          <button type="button" class="vt-list-row" onclick="manualCheckAppUpdate()">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">App Updates</div><div class="vt-row-sub" id="accountVerBadge">v1.1.5 (Up to date)</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+          <button type="button" class="vt-list-row" onclick="openLanguageModal()">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Language</div><div class="vt-row-sub">Choose your preferred language</div></span>
+            <span class="vt-row-right"><span id="accountLangVal">English</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+          <button type="button" class="vt-list-row" onclick="openAppearanceModal()">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Appearance</div><div class="vt-row-sub">Theme, accent colour and more</div></span>
+            <span class="vt-row-right"><span id="accountAppearanceVal">Dark (Purple)</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+          <button type="button" class="vt-list-row" onclick="openAboutModal()">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">About VibeTunes</div><div class="vt-row-sub">Version, terms, privacy &amp; credits</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+          <button type="button" class="vt-list-row" onclick="confirmClearListeningHistory()">
+            <span class="vt-row-icon" style="background:rgba(239,68,68,0.12);color:#f87171;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title" style="color:#fca5a5;">Clear History</div><div class="vt-row-sub">Reset recently played items</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+        </div>
+
+        <button type="button" id="accountAuthActionBtn" class="vt-signout-btn" onclick="confirmSignOut()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Sign Out</span>
+        </button>
 
         <div id="accountPlaylistsListSection">
           <div class="section-header-title" style="display:flex;align-items:center;justify-content:space-between;">
@@ -2145,6 +2529,131 @@
             </div>
           </div>
           <div class="discovery-grid" id="userPlDetailTracksGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEPARATE SETTINGS VIEW (matches Settings reference) -->
+    <div class="tab-view" id="viewSettings">
+      <div class="vt-settings-topbar">
+        <button type="button" class="vt-icon-btn" aria-label="Back" onclick="closeSettingsView()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </button>
+        <h2 style="font-size:1.35rem;font-weight:800;letter-spacing:-0.02em;margin:0;">Settings</h2>
+      </div>
+
+      <div class="vt-settings-search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ba1b0" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="settingsSearchInput" placeholder="Search settings" oninput="filterSettingsList(this.value)" />
+      </div>
+
+      <div id="settingsGroupsWrap">
+        <div class="vt-group-lbl" data-setting-group>Account</div>
+        <div class="vt-list-card" data-setting-group>
+          <button type="button" class="vt-list-row" data-setting-item="account profile sync playlists" onclick="switchTab('account')">
+            <span class="vt-row-icon" style="background:rgba(168,85,247,0.14);color:#c084fc;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Account &amp; Profile</div><div class="vt-row-sub">Sync playlists and library</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+        </div>
+
+        <div class="vt-group-lbl" data-setting-group>Appearance</div>
+        <div class="vt-list-card" data-setting-group>
+          <button type="button" class="vt-list-row" data-setting-item="appearance theme dark mode colors accent" onclick="openAppearanceModal()">
+            <span class="vt-row-icon" style="background:rgba(250,204,21,0.12);color:#facc15;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Appearance</div><div class="vt-row-sub">Theme, dark mode, colors</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+        </div>
+
+        <div class="vt-group-lbl" data-setting-group>General</div>
+        <div class="vt-list-card" data-setting-group>
+          <button type="button" class="vt-list-row" data-setting-item="incognito mode history privacy" onclick="toggleVtPref('incognito')">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M1 1l22 22"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Incognito Mode</div><div class="vt-row-sub">Pause listening history tracking</div></span>
+            <span class="vt-switch" id="prefSwitch_incognito"></span>
+          </button>
+          <button type="button" class="vt-list-row" data-setting-item="mini player resume playback startup" onclick="toggleVtPref('autoResume')">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Auto-Resume Playback</div><div class="vt-row-sub">Continue last track on app launch</div></span>
+            <span class="vt-switch on" id="prefSwitch_autoResume"></span>
+          </button>
+        </div>
+
+        <div class="vt-group-lbl" data-setting-group>Bluetooth &amp; Audio</div>
+        <div class="vt-list-card" data-setting-group>
+          <button type="button" class="vt-list-row" data-setting-item="bluetooth autoplay headphones" onclick="toggleVtPref('btAutoplay')">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Bluetooth Autoplay</div><div class="vt-row-sub">Resume when connecting audio</div></span>
+            <span class="vt-switch" id="prefSwitch_btAutoplay"></span>
+          </button>
+          <button type="button" class="vt-list-row" data-setting-item="announce songs voice title" onclick="toggleVtPref('announceSongs')">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Announce Songs</div><div class="vt-row-sub">Speak title when track changes</div></span>
+            <span class="vt-switch" id="prefSwitch_announceSongs"></span>
+          </button>
+        </div>
+
+        <div class="vt-group-lbl" data-setting-group>Player &amp; Audio</div>
+        <div class="vt-list-card" data-setting-group>
+          <button type="button" class="vt-list-row" data-setting-item="playback audio quality gapless crossfade normalization equalizer" onclick="openQualityPlaybackModal()">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="20" y1="21" x2="20" y2="16"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Playback</div><div class="vt-row-sub">Audio quality, crossfade, gapless, normalization</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+          <button type="button" class="vt-list-row" data-setting-item="equalizer eq sound bass" onclick="openEqualizerModal()">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Equalizer</div><div class="vt-row-sub">Customise frequency presets</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+          <button type="button" class="vt-list-row" data-setting-item="recommendations personalization preferences" onclick="openAppearanceModal()">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 6v6"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Personalisation &amp; Taste</div><div class="vt-row-sub">Recommendations &amp; listening preferences</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+        </div>
+
+        <div class="vt-group-lbl" data-setting-group>Storage &amp; Data</div>
+        <div class="vt-list-card" data-setting-group>
+          <button type="button" class="vt-list-row" data-setting-item="storage manager cache downloads" onclick="openStorageModal()">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Storage Manager</div><div class="vt-row-sub">Manage downloads &amp; cache</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+          <button type="button" class="vt-list-row" data-setting-item="listening stats activity" onclick="openListeningStatsModal()">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Listening Stats</div><div class="vt-row-sub">Your listening activity</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+          <button type="button" class="vt-list-row" data-setting-item="sync backup export import" onclick="openSyncBackupModal()">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Sync &amp; Backup</div><div class="vt-row-sub">Export or restore library data</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+        </div>
+
+        <div class="vt-group-lbl" data-setting-group>About &amp; Support</div>
+        <div class="vt-list-card" data-setting-group>
+          <button type="button" class="vt-list-row" data-setting-item="help support feedback" onclick="openFeedbackModal()">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Help &amp; Send Feedback</div><div class="vt-row-sub">Report issues or request features</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+          <button type="button" class="vt-list-row" data-setting-item="about vibetunes version whats new" onclick="openAboutModal()">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">About VibeTunes &amp; What's New</div><div class="vt-row-sub">Version 1.1.5</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+          <button type="button" class="vt-list-row" data-setting-item="privacy policy terms of service legal" onclick="openLegalModal()">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Privacy Policy &amp; Terms</div><div class="vt-row-sub">How VibeTunes handles your data</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+          <button type="button" class="vt-list-row" data-setting-item="update channel check for updates" onclick="manualCheckAppUpdate()">
+            <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Check for Updates</div><div class="vt-row-sub">Stable channel</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
         </div>
       </div>
     </div>
@@ -2713,6 +3222,7 @@
     );
 
     function recordTrackListen(track) {
+      if (typeof vtPrefs !== 'undefined' && vtPrefs.incognito) return;
       if (!track) return;
       const key = String(track.id || `${track.title || track.song || ''}::${track.artist || track.primary_artists || ''}`);
       playCountMap[key] = (playCountMap[key] || 0) + 1;
@@ -4655,13 +5165,14 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
         if (avatarEl) avatarEl.src = apkCurrentUser.photo || './static/fallback_cover.svg';
         if (authBtnEl) { authBtnEl.textContent = 'Sign Out'; authBtnEl.className = 'btn-pill-dark'; }
       }
-      if (statLiked) statLiked.textContent = `${userLikedList.length} Liked`;
-      if (statPl) statPl.textContent = `${userCustomPlaylists.length} Playlists`;
-      if (statHist) statHist.textContent = `${playHistoryStack.length} Recent`;
+      if (statLiked) statLiked.textContent = String(userLikedList.length);
+      if (statPl) statPl.textContent = String(userCustomPlaylists.length);
+      if (statHist) statHist.textContent = String(playHistoryStack.length);
       if (autoLbl) autoLbl.textContent = `Autoplay: ${apkAutoplayEnabled ? 'ON' : 'OFF'}`;
       if (verBadge && window.AndroidBridge && window.AndroidBridge.getAppVersion) {
-        verBadge.textContent = 'v' + window.AndroidBridge.getAppVersion();
+        verBadge.textContent = 'v' + window.AndroidBridge.getAppVersion() + ' (Up to date)';
       }
+      if (typeof applyVtPrefsToUI === 'function') applyVtPrefsToUI();
 
       const grid = document.getElementById('userPlaylistsGrid');
       if (!grid) return;
@@ -5035,5 +5546,469 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     });
 
 </script>
+
+  <!-- Reusable Interactive Hub Modal for Account & Settings -->
+  <div class="vt-modal-backdrop" id="vtHubModal" onclick="if(event.target===this) closeVtHubModal()">
+    <div class="vt-modal-sheet" onclick="event.stopPropagation()">
+      <div class="vt-modal-head">
+        <div class="vt-modal-title" id="vtHubTitle">Settings</div>
+        <button type="button" class="vt-icon-btn" style="width:32px;height:32px;" aria-label="Close" onclick="closeVtHubModal()">&times;</button>
+      </div>
+      <div id="vtHubBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const VT_PREFS_KEY = 'vt_user_prefs_v1';
+    const VT_RESUME_KEY = 'vt_resume_state_v1';
+    let vtSleepTimerId = null;
+    let vtSleepEndAt = 0;
+    let vtLastResumeSaveAt = 0;
+    let vtPrevTabBeforeSettings = 'home';
+
+    const vtDefaultPrefs = {
+      streamingQuality: 'High (320 kbps)',
+      downloadQuality: 'High (320 kbps)',
+      eqPreset: 'Flat',
+      language: 'English',
+      theme: 'Dark (Purple)',
+      accent: '#A855F7',
+      crossfadeSec: 0,
+      gapless: true,
+      normalization: true,
+      personalisedRecs: true,
+      incognito: false,
+      autoResume: true,
+      btAutoplay: false,
+      announceSongs: false,
+      notifReleases: true,
+      notifUpdates: true,
+      bgPlayback: true
+    };
+
+    function loadVtPrefs() {
+      try {
+        const raw = localStorage.getItem(VT_PREFS_KEY)
+          || (window.AndroidBridge && window.AndroidBridge.getPersistentValue ? window.AndroidBridge.getPersistentValue(VT_PREFS_KEY) : '');
+        return Object.assign({}, vtDefaultPrefs, raw ? JSON.parse(raw) : {});
+      } catch (e) {
+        return Object.assign({}, vtDefaultPrefs);
+      }
+    }
+
+    let vtPrefs = loadVtPrefs();
+
+    function saveVtPrefs() {
+      const s = JSON.stringify(vtPrefs);
+      localStorage.setItem(VT_PREFS_KEY, s);
+      if (window.AndroidBridge && window.AndroidBridge.savePersistentValue) {
+        try { window.AndroidBridge.savePersistentValue(VT_PREFS_KEY, s); } catch (e) {}
+      }
+      applyVtPrefsToUI();
+    }
+
+    function applyVtPrefsToUI() {
+      document.documentElement.style.setProperty('--vt-accent', vtPrefs.accent || '#A855F7');
+      const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setText('accountQualityVal', vtPrefs.streamingQuality);
+      setText('accountEqVal', vtPrefs.eqPreset);
+      setText('accountLangVal', vtPrefs.language);
+      setText('accountAppearanceVal', vtPrefs.theme);
+
+      const autoSw = document.getElementById('accountAutoplaySwitch');
+      if (autoSw) autoSw.classList.toggle('on', !!apkAutoplayEnabled);
+      const bgSw = document.getElementById('accountBgPlaySwitch');
+      if (bgSw) bgSw.classList.toggle('on', !!vtPrefs.bgPlayback);
+
+      ['incognito', 'autoResume', 'btAutoplay', 'announceSongs'].forEach(k => {
+        const sw = document.getElementById('prefSwitch_' + k);
+        if (sw) sw.classList.toggle('on', !!vtPrefs[k]);
+      });
+
+      const sleepLbl = document.getElementById('accountSleepVal');
+      if (sleepLbl) {
+        if (vtSleepEndAt > Date.now()) {
+          const mins = Math.max(1, Math.ceil((vtSleepEndAt - Date.now()) / 60000));
+          sleepLbl.textContent = `${mins}m left`;
+        } else {
+          sleepLbl.textContent = 'Off';
+        }
+      }
+    }
+
+    function toggleVtPref(key) {
+      vtPrefs[key] = !vtPrefs[key];
+      saveVtPrefs();
+      if (typeof showToast === 'function') showToast(`${key === 'incognito' ? 'Incognito Mode' : key}: ${vtPrefs[key] ? 'ON' : 'OFF'}`);
+    }
+
+    function toggleBackgroundPlaySetting() {
+      vtPrefs.bgPlayback = !vtPrefs.bgPlayback;
+      saveVtPrefs();
+      if (vtPrefs.bgPlayback && typeof requestApkBgPermissionFromAccount === 'function') {
+        requestApkBgPermissionFromAccount();
+      } else if (typeof showToast === 'function') {
+        showToast('Background Playback: ' + (vtPrefs.bgPlayback ? 'ON' : 'OFF'));
+      }
+    }
+
+    function openSettingsView() {
+      if (typeof currentTab !== 'undefined' && currentTab !== 'settings') {
+        vtPrevTabBeforeSettings = currentTab;
+      }
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+      const sv = document.getElementById('viewSettings');
+      if (sv) sv.classList.add('active');
+      applyVtPrefsToUI();
+      const arena = document.getElementById('mainArena');
+      if (arena) arena.scrollTop = 0;
+    }
+
+    function closeSettingsView() {
+      switchTab(vtPrevTabBeforeSettings || 'home');
+    }
+
+    function filterSettingsList(query) {
+      const q = (query || '').trim().toLowerCase();
+      document.querySelectorAll('#settingsGroupsWrap [data-setting-item]').forEach(btn => {
+        const hay = (btn.dataset.settingItem + ' ' + btn.textContent).toLowerCase();
+        btn.style.display = (!q || hay.includes(q)) ? 'flex' : 'none';
+      });
+      document.querySelectorAll('#settingsGroupsWrap .vt-list-card').forEach(card => {
+        const visible = [...card.querySelectorAll('[data-setting-item]')].some(b => b.style.display !== 'none');
+        card.style.display = visible ? 'block' : 'none';
+      });
+    }
+
+    function openVtHubModal(title, bodyHtml) {
+      document.getElementById('vtHubTitle').textContent = title;
+      document.getElementById('vtHubBody').innerHTML = bodyHtml;
+      document.getElementById('vtHubModal').classList.add('open');
+    }
+
+    function closeVtHubModal() {
+      document.getElementById('vtHubModal').classList.remove('open');
+    }
+
+    function openProfileEditModal() {
+      if (!apkCurrentUser) { switchTab('account'); return; }
+      openVtHubModal('Edit Profile', `
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:12px;">
+          <img id="editProfPreview" src="${escapeHtml(apkCurrentUser.photo || './static/fallback_cover.svg')}" style="width:74px;height:74px;border-radius:50%;object-fit:cover;border:2px solid var(--vt-accent);" />
+        </div>
+        <label class="vt-field-label">Display Name</label>
+        <input class="vt-input" id="editProfName" value="${escapeHtml(apkCurrentUser.name || '')}" placeholder="Your name" />
+        <label class="vt-field-label">Avatar Image URL</label>
+        <input class="vt-input" id="editProfPhoto" value="${escapeHtml(apkCurrentUser.photo || '')}" placeholder="https://..." oninput="const p=document.getElementById('editProfPreview'); if(p && this.value) p.src=this.value;" />
+        <label class="vt-field-label">Email</label>
+        <input class="vt-input" value="${escapeHtml(apkCurrentUser.email || '')}" disabled style="opacity:0.6;" />
+        <button type="button" class="vt-btn-primary" onclick="saveProfileEdits()">Save Profile</button>
+        <button type="button" class="vt-btn-danger" onclick="confirmDeleteAccount()">Delete Account</button>
+      `);
+    }
+
+    function saveProfileEdits() {
+      if (!apkCurrentUser) return;
+      const name = (document.getElementById('editProfName').value || '').trim();
+      const photo = (document.getElementById('editProfPhoto').value || '').trim();
+      if (name) apkCurrentUser.name = name;
+      if (photo) apkCurrentUser.photo = photo;
+      const s = JSON.stringify(apkCurrentUser);
+      localStorage.setItem('vibetunes_apk_user', s);
+      if (window.AndroidBridge && window.AndroidBridge.savePersistentValue) {
+        try { window.AndroidBridge.savePersistentValue('vibetunes_apk_user', s); } catch (e) {}
+      }
+      renderAccountView();
+      closeVtHubModal();
+      if (typeof showToast === 'function') showToast('Profile updated');
+    }
+
+    function openQualityPlaybackModal() {
+      const qualities = ['Low (96 kbps)', 'Medium (160 kbps)', 'High (320 kbps)', 'Lossless'];
+      openVtHubModal('Playback & Audio Quality', `
+        <label class="vt-field-label">Streaming Quality</label>
+        <div class="vt-chip-row">${qualities.map(q => `<button type="button" class="vt-chip ${vtPrefs.streamingQuality===q?'active':''}" onclick="vtPrefs.streamingQuality='${q}';saveVtPrefs();openQualityPlaybackModal();">${q}</button>`).join('')}</div>
+        <label class="vt-field-label">Download Quality</label>
+        <div class="vt-chip-row">${qualities.map(q => `<button type="button" class="vt-chip ${vtPrefs.downloadQuality===q?'active':''}" onclick="vtPrefs.downloadQuality='${q}';saveVtPrefs();openQualityPlaybackModal();">${q}</button>`).join('')}</div>
+        <label class="vt-field-label">Crossfade (${vtPrefs.crossfadeSec}s)</label>
+        <input type="range" min="0" max="12" value="${vtPrefs.crossfadeSec}" style="width:100%;accent-color:var(--vt-accent);" oninput="vtPrefs.crossfadeSec=Number(this.value);saveVtPrefs();this.previousElementSibling.textContent='Crossfade ('+this.value+'s)';" />
+        <div class="vt-list-card" style="margin-top:14px;">
+          <button type="button" class="vt-list-row" onclick="vtPrefs.gapless=!vtPrefs.gapless;saveVtPrefs();openQualityPlaybackModal();">
+            <span class="vt-row-body"><div class="vt-row-title">Gapless Playback</div><div class="vt-row-sub">Seamless transitions between tracks</div></span>
+            <span class="vt-switch ${vtPrefs.gapless?'on':''}"></span>
+          </button>
+          <button type="button" class="vt-list-row" onclick="vtPrefs.normalization=!vtPrefs.normalization;saveVtPrefs();openQualityPlaybackModal();">
+            <span class="vt-row-body"><div class="vt-row-title">Audio Normalization</div><div class="vt-row-sub">Consistent volume across songs</div></span>
+            <span class="vt-switch ${vtPrefs.normalization?'on':''}"></span>
+          </button>
+        </div>
+      `);
+    }
+
+    function openEqualizerModal() {
+      const presets = ['Flat', 'Bass Boost', 'Vocal', 'Pop', 'Rock', 'Electronic', 'Custom'];
+      openVtHubModal('Equalizer', `
+        <div class="vt-row-sub" style="margin-bottom:10px;">Select a sound profile tailored to your headphones.</div>
+        <div class="vt-chip-row">${presets.map(p => `<button type="button" class="vt-chip ${vtPrefs.eqPreset===p?'active':''}" onclick="vtPrefs.eqPreset='${p}';saveVtPrefs();openEqualizerModal();if(typeof showToast==='function')showToast('EQ: ${p}');">${p}</button>`).join('')}</div>
+      `);
+    }
+
+    function openSleepTimerModal() {
+      const minsList = [0, 15, 30, 45, 60];
+      openVtHubModal('Sleep Timer', `
+        <div class="vt-row-sub" style="margin-bottom:10px;">Automatically pause playback after a set duration.</div>
+        <div class="vt-chip-row">${minsList.map(m => `<button type="button" class="vt-chip" onclick="setVtSleepTimer(${m});closeVtHubModal();">${m === 0 ? 'Turn Off' : m + ' minutes'}</button>`).join('')}</div>
+      `);
+    }
+
+    function setVtSleepTimer(minutes) {
+      if (vtSleepTimerId) { clearTimeout(vtSleepTimerId); vtSleepTimerId = null; }
+      if (!minutes) {
+        vtSleepEndAt = 0;
+        applyVtPrefsToUI();
+        if (typeof showToast === 'function') showToast('Sleep timer off');
+        return;
+      }
+      vtSleepEndAt = Date.now() + minutes * 60000;
+      vtSleepTimerId = setTimeout(() => {
+        try { audioEl.pause(); } catch (e) {}
+        if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
+          try { window.AndroidBridge.stopNativeAudio(); } catch (e) {}
+        }
+        vtSleepEndAt = 0;
+        applyVtPrefsToUI();
+        if (typeof showToast === 'function') showToast('Sleep timer paused playback');
+      }, minutes * 60000);
+      applyVtPrefsToUI();
+      if (typeof showToast === 'function') showToast(`Sleep timer set for ${minutes} min`);
+    }
+
+    function openAppearanceModal() {
+      const themes = ['Dark (Purple)', 'Midnight Black', 'Charcoal'];
+      const accents = ['#A855F7', '#22C55E', '#3B82F6', '#EC4899', '#F97316'];
+      openVtHubModal('Appearance & Personalisation', `
+        <label class="vt-field-label">Theme</label>
+        <div class="vt-chip-row">${themes.map(t => `<button type="button" class="vt-chip ${vtPrefs.theme===t?'active':''}" onclick="vtPrefs.theme='${t}';saveVtPrefs();openAppearanceModal();">${t}</button>`).join('')}</div>
+        <label class="vt-field-label">Accent Colour</label>
+        <div class="vt-chip-row">${accents.map(c => `<button type="button" onclick="vtPrefs.accent='${c}';saveVtPrefs();openAppearanceModal();" style="width:34px;height:34px;border-radius:50%;background:${c};border:${vtPrefs.accent===c?'3px solid #fff':'2px solid transparent'};cursor:pointer;"></button>`).join('')}</div>
+        <div class="vt-list-card" style="margin-top:14px;">
+          <button type="button" class="vt-list-row" onclick="vtPrefs.personalisedRecs=!vtPrefs.personalisedRecs;saveVtPrefs();openAppearanceModal();">
+            <span class="vt-row-body"><div class="vt-row-title">Personalised Recommendations</div><div class="vt-row-sub">Tailor Quick Picks &amp; Suggested Songs</div></span>
+            <span class="vt-switch ${vtPrefs.personalisedRecs?'on':''}"></span>
+          </button>
+        </div>
+      `);
+    }
+
+    function openLanguageModal() {
+      const langs = ['English', 'Hindi', 'Punjabi', 'Bengali', 'Tamil', 'Telugu'];
+      openVtHubModal('Language', `
+        <div class="vt-chip-row">${langs.map(l => `<button type="button" class="vt-chip ${vtPrefs.language===l?'active':''}" onclick="vtPrefs.language='${l}';saveVtPrefs();closeVtHubModal();if(typeof showToast==='function')showToast('Language: ${l}');">${l}</button>`).join('')}</div>
+      `);
+    }
+
+    function openDownloadsModal() {
+      openVtHubModal('Offline Downloads', `
+        <div class="vt-row-sub" style="margin-bottom:10px;">Quality: <b>${escapeHtml(vtPrefs.downloadQuality)}</b></div>
+        <div style="padding:20px;text-align:center;color:var(--text-muted);font-size:0.86rem;background:#0d0e14;border-radius:12px;border:1px solid rgba(255,255,255,0.06);">
+          0 offline tracks cached. Tap + on any track to save to Play Later or Playlists.
+        </div>
+      `);
+    }
+
+    function openSyncBackupModal() {
+      openVtHubModal('Sync & Backup', `
+        <div class="vt-row-sub" style="margin-bottom:12px;">Your Firebase account, playlists, liked songs, and preferences are synced locally &amp; in cloud storage.</div>
+        <button type="button" class="vt-btn-primary" onclick="exportVtBackup()">Export Library Backup (JSON)</button>
+      `);
+    }
+
+    function exportVtBackup() {
+      const payload = {
+        liked: typeof userLikedList !== 'undefined' ? userLikedList : [],
+        playlists: typeof userCustomPlaylists !== 'undefined' ? userCustomPlaylists : [],
+        prefs: vtPrefs,
+        exportedAt: new Date().toISOString()
+      };
+      try {
+        navigator.clipboard.writeText(JSON.stringify(payload));
+        if (typeof showToast === 'function') showToast('Backup JSON copied to clipboard');
+      } catch (e) {
+        if (typeof showToast === 'function') showToast('Backup ready in local storage');
+      }
+    }
+
+    function openNotificationsModal() {
+      const dot = document.getElementById('headerNotifDot');
+      if (dot) dot.style.display = 'none';
+      openVtHubModal('Notifications', `
+        <div class="vt-list-card">
+          <button type="button" class="vt-list-row" onclick="vtPrefs.notifReleases=!vtPrefs.notifReleases;saveVtPrefs();openNotificationsModal();">
+            <span class="vt-row-body"><div class="vt-row-title">New Releases</div><div class="vt-row-sub">Notify about artists you listen to</div></span>
+            <span class="vt-switch ${vtPrefs.notifReleases?'on':''}"></span>
+          </button>
+          <button type="button" class="vt-list-row" onclick="vtPrefs.notifUpdates=!vtPrefs.notifUpdates;saveVtPrefs();openNotificationsModal();">
+            <span class="vt-row-body"><div class="vt-row-title">App Updates</div><div class="vt-row-sub">Alert when new APK version arrives</div></span>
+            <span class="vt-switch ${vtPrefs.notifUpdates?'on':''}"></span>
+          </button>
+        </div>
+      `);
+    }
+
+    function openStorageModal() {
+      let bytes = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        bytes += (k.length + (localStorage.getItem(k) || '').length) * 2;
+      }
+      const kb = (bytes / 1024).toFixed(1);
+      openVtHubModal('Storage Manager', `
+        <div class="vt-row-sub" style="margin-bottom:12px;">App metadata &amp; cache used: <b>${kb} KB</b></div>
+        <button type="button" class="vt-btn-danger" onclick="localStorage.removeItem('vt_resume_state_v1');if(typeof showToast==='function')showToast('Playback cache cleared');closeVtHubModal();">Clear Playback Cache</button>
+      `);
+    }
+
+    function openListeningStatsModal() {
+      const totalPlays = Object.values(playCountMap || {}).reduce((a, b) => a + Number(b || 0), 0);
+      openVtHubModal('Listening Stats', `
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;">
+          <div style="padding:14px;background:#0d0e14;border-radius:12px;border:1px solid rgba(255,255,255,0.06);">
+            <div style="font-size:1.3rem;font-weight:800;color:var(--vt-accent);">${totalPlays}</div>
+            <div class="vt-row-sub">Total Track Plays</div>
+          </div>
+          <div style="padding:14px;background:#0d0e14;border-radius:12px;border:1px solid rgba(255,255,255,0.06);">
+            <div style="font-size:1.3rem;font-weight:800;color:#22c55e;">${(userLikedList || []).length}</div>
+            <div class="vt-row-sub">Liked Songs</div>
+          </div>
+        </div>
+      `);
+    }
+
+    function openFeedbackModal() {
+      openVtHubModal('Help & Feedback', `
+        <label class="vt-field-label">Message</label>
+        <textarea class="vt-input" id="vtFeedbackMsg" rows="4" placeholder="Describe a bug or feature request..."></textarea>
+        <button type="button" class="vt-btn-primary" onclick="const v=document.getElementById('vtFeedbackMsg').value.trim(); if(!v){return;} closeVtHubModal(); if(typeof showToast==='function')showToast('Thanks! Feedback noted.');">Submit Feedback</button>
+      `);
+    }
+
+    function openAboutModal() {
+      const ver = (window.AndroidBridge && window.AndroidBridge.getAppVersion) ? window.AndroidBridge.getAppVersion() : '1.1.5';
+      openVtHubModal('About VibeTunes', `
+        <div class="vt-row-title" style="font-size:1rem;">VibeTunes v${escapeHtml(ver)}</div>
+        <div class="vt-row-sub" style="white-space:normal;margin-top:6px;">What's New: Redesigned Account &amp; Settings hubs, swipe-from-tray cleanup, and automatic playback resume across restarts.</div>
+        <button type="button" class="vt-btn-primary" onclick="closeVtHubModal();openLegalModal();">Terms of Service &amp; Privacy Policy</button>
+      `);
+    }
+
+    function confirmClearListeningHistory() {
+      openVtHubModal('Clear Listening History?', `
+        <div class="vt-row-sub" style="white-space:normal;">This resets your Recently Played list and track play counts on this device.</div>
+        <button type="button" class="vt-btn-danger" onclick="playHistoryStack=[];playCountMap={};localStorage.removeItem('vibetunes_recent_history');localStorage.removeItem('vibetunes_play_counts');renderAccountView();closeVtHubModal();if(typeof showToast==='function')showToast('Listening history cleared');">Clear History</button>
+      `);
+    }
+
+    function confirmSignOut() {
+      openVtHubModal('Sign Out?', `
+        <div class="vt-row-sub" style="white-space:normal;">You can sign back in anytime with Google, Mobile Number, or Email.</div>
+        <button type="button" class="vt-btn-danger" onclick="closeVtHubModal();handleAccountAuthAction();">Sign Out</button>
+      `);
+    }
+
+    function confirmDeleteAccount() {
+      openVtHubModal('Delete Account?', `
+        <div class="vt-row-sub" style="white-space:normal;">This removes your local VibeTunes profile, playlists, and preferences from this device.</div>
+        <button type="button" class="vt-btn-danger" onclick="localStorage.clear();apkCurrentUser=null;closeVtHubModal();renderAccountView();if(typeof showToast==='function')showToast('Account data removed');">Confirm Delete</button>
+      `);
+    }
+
+    function saveResumeState(force) {
+      try {
+        if (!currentTrack) return;
+        const now = Date.now();
+        if (!force && now - vtLastResumeSaveAt < 2000) return;
+        vtLastResumeSaveAt = now;
+        const curTime = (typeof apkUsingNativePlayer !== 'undefined' && apkUsingNativePlayer)
+          ? (apkNativeCurTime || 0)
+          : (audioEl && isFinite(audioEl.currentTime) ? audioEl.currentTime : 0);
+        const isPlaying = (typeof apkUsingNativePlayer !== 'undefined' && apkUsingNativePlayer)
+          ? !!apkNativeIsPlaying
+          : (audioEl && !audioEl.paused);
+        const state = {
+          track: currentTrack,
+          time: curTime,
+          wasPlaying: isPlaying,
+          playlistQueue: (playlistQueue || []).slice(0, 30),
+          currentQueueIndex: currentQueueIndex || 0,
+          updatedAt: now
+        };
+        const raw = JSON.stringify(state);
+        localStorage.setItem(VT_RESUME_KEY, raw);
+        if (window.AndroidBridge && window.AndroidBridge.savePersistentValue) {
+          window.AndroidBridge.savePersistentValue(VT_RESUME_KEY, raw);
+        }
+      } catch (e) {}
+    }
+    window.__saveResumeState = () => saveResumeState(true);
+
+    function restoreResumeStateOnBoot() {
+      try {
+        if (!vtPrefs.autoResume) return;
+        const raw = localStorage.getItem(VT_RESUME_KEY)
+          || (window.AndroidBridge && window.AndroidBridge.getPersistentValue ? window.AndroidBridge.getPersistentValue(VT_RESUME_KEY) : '');
+        if (!raw) return;
+        const st = JSON.parse(raw);
+        if (!st || !st.track || !st.track.media_url) return;
+        currentTrack = st.track;
+        if (Array.isArray(st.playlistQueue) && st.playlistQueue.length) {
+          playlistQueue = st.playlistQueue;
+          currentQueueIndex = st.currentQueueIndex || 0;
+        }
+        const bar = document.getElementById('playerBar');
+        if (bar) bar.classList.add('active');
+        const setEl = (id, txt) => { const e = document.getElementById(id); if (e) e.textContent = txt; };
+        setEl('playerTitle', st.track.title || st.track.song || 'Untitled');
+        setEl('playerArtist', st.track.artist || st.track.primary_artists || 'Artist');
+        const cov = document.getElementById('playerCover');
+        if (cov) cov.src = st.track.image || './static/fallback_cover.svg';
+        setEl('lyricsTitle', st.track.title || st.track.song || 'Song');
+        setEl('lyricsArtist', st.track.artist || st.track.primary_artists || 'Artist');
+        const npArt = document.getElementById('npHeroArt');
+        if (npArt) npArt.src = st.track.image || './static/fallback_cover.svg';
+
+        const seekToSaved = () => {
+          if (st.time > 1 && isFinite(audioEl.duration) && st.time < audioEl.duration) {
+            audioEl.currentTime = st.time;
+          }
+          if (st.wasPlaying) {
+            audioEl.play().catch(() => {});
+          }
+        };
+        if (st.track.media_url.includes('.m3u8') && window.Hls && Hls.isSupported()) {
+          hlsInstance = new Hls();
+          hlsInstance.loadSource(st.track.media_url);
+          hlsInstance.attachMedia(audioEl);
+          hlsInstance.on(Hls.Events.MANIFEST_PARSED, seekToSaved);
+        } else {
+          audioEl.src = st.track.media_url;
+          audioEl.addEventListener('loadedmetadata', seekToSaved, { once: true });
+        }
+      } catch (e) {}
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) saveResumeState(true);
+    });
+    window.addEventListener('pagehide', () => saveResumeState(true));
+    window.addEventListener('beforeunload', () => saveResumeState(true));
+    if (typeof audioEl !== 'undefined' && audioEl) {
+      audioEl.addEventListener('timeupdate', () => saveResumeState(false));
+      audioEl.addEventListener('pause', () => saveResumeState(true));
+    }
+    window.addEventListener('DOMContentLoaded', () => {
+      applyVtPrefsToUI();
+      setTimeout(restoreResumeStateOnBoot, 350);
+    });
+  </script>
 </body>
 </html>

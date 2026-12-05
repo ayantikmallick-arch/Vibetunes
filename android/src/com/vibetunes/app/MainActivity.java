@@ -443,6 +443,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onStop() {
         super.onStop();
+        if (mWebView != null) {
+            mWebView.evaluateJavascript("if(typeof window.__saveResumeState==='function') window.__saveResumeState();", null);
+        }
         if (!isBackgroundPlayAllowed(this) && mWebView != null) {
             mWebView.evaluateJavascript("if(typeof window.__pauseForBackgroundRestriction==='function') window.__pauseForBackgroundRestriction();", null);
             try {
@@ -474,6 +477,11 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (isFinishing()) {
+            try {
+                stopService(new Intent(this, MediaPlaybackService.class));
+            } catch (Exception ignored) {}
+        }
         if (sInstance == this) {
             sInstance = null;
         }

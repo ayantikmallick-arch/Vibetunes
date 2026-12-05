@@ -587,9 +587,40 @@ public class MediaPlaybackService extends Service {
     }
 
     @Override
-    public void onDestroy() {
+    public void onTaskRemoved(Intent rootIntent) {
+        mainHandler.removeCallbacks(progressTicker);
+        currentIsPlaying = false;
         releaseNativePlayer();
         releaseLocks();
+        if (mediaSession != null) {
+            try { mediaSession.setActive(false); } catch (Exception ignored) {}
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(Service.STOP_FOREGROUND_REMOVE);
+        } else {
+            stopForeground(true);
+        }
+        if (notificationManager != null) {
+            notificationManager.cancel(NOTIFICATION_ID);
+        }
+        isForegroundStarted = false;
+        stopSelf();
+        super.onTaskRemoved(rootIntent);
+    }
+
+    @Override
+    public void onDestroy() {
+        mainHandler.removeCallbacks(progressTicker);
+        releaseNativePlayer();
+        releaseLocks();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(Service.STOP_FOREGROUND_REMOVE);
+        } else {
+            stopForeground(true);
+        }
+        if (notificationManager != null) {
+            notificationManager.cancel(NOTIFICATION_ID);
+        }
         if (mediaSession != null) {
             mediaSession.setActive(false);
             mediaSession.release();
