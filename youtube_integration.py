@@ -113,10 +113,10 @@ def _rate_limited(uid: str, limit: int = 60, window_sec: int = 60) -> bool:
 
 
 def _get_oauth_config(platform: str = "web") -> dict:
-    web_client_id = os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "").strip()
-    web_client_secret = os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET", "").strip()
-    android_client_id = os.environ.get("GOOGLE_ANDROID_OAUTH_CLIENT_ID", "").strip() or web_client_id
-    redirect_uri = os.environ.get("YOUTUBE_OAUTH_REDIRECT_URI", "").strip()
+    web_client_id = (os.environ.get("GOOGLE_CLIENT_ID") or os.environ.get("GOOGLE_OAUTH_CLIENT_ID") or "").strip()
+    web_client_secret = (os.environ.get("GOOGLE_CLIENT_SECRET") or os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET") or "").strip()
+    android_client_id = (os.environ.get("GOOGLE_ANDROID_OAUTH_CLIENT_ID") or "").strip() or web_client_id
+    redirect_uri = (os.environ.get("GOOGLE_REDIRECT_URI") or os.environ.get("YOUTUBE_OAUTH_REDIRECT_URI") or "").strip()
     if not redirect_uri:
         origin = request.host_url.rstrip("/")
         if "vercel.app" in origin and origin.startswith("http://"):
@@ -155,7 +155,7 @@ def _verify_state(state_str: str) -> dict | None:
 def _verify_firebase_id_token(id_token: str) -> dict | None:
     if not id_token:
         return None
-    api_key = os.environ.get("FIREBASE_API_KEY", "").strip()
+    api_key = os.environ.get("FIREBASE_API_KEY", "AIzaSyDpGukNnPm-6RBq_fKpHb9vOYpJ05cgex8").strip()
     if not api_key:
         return None
     try:
@@ -350,7 +350,7 @@ def yt_connect():
     if not cfg["web_client_id"] or not cfg["client_secret"]:
         return jsonify({
             "status": False,
-            "error": "Google OAuth is not configured on the server. Set GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET.",
+            "error": "Google OAuth is not configured on the server. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.",
         }), 503
 
     state_token = _sign_state({
