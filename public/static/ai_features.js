@@ -5,15 +5,17 @@
   'use strict';
 
   const EVENTS_KEY = 'vt_listening_events_v1';
-  const MOODS = [
-    'Happy', 'Sad', 'Nostalgic', 'Romantic', 'Energetic',
-    'Peaceful', 'Focus', 'Melancholic', 'Adventurous', 'Late Night'
+  const EXAMPLE_PROMPTS = [
+    'Nostalgic evening drive with upbeat Bollywood melodies',
+    'Peaceful rainy night acoustic & lo-fi Hindi tracks',
+    'High-energy Punjabi & pop workout mix'
   ];
 
   const state = {
     isApk: location.protocol === 'file:',
     activeTab: 'dj', // 'dj' | 'dna'
-    selectedMood: 'Nostalgic',
+    inferredMood: '',
+    energyArc: '',
     prompt: '',
     djLoading: false,
     djError: '',
@@ -145,9 +147,15 @@
     }
   }
 
-  async function generateDjSession() {
+  async function generateDjSession(overridePrompt) {
     const inp = document.getElementById('vtDjPromptInput');
-    if (inp) state.prompt = inp.value.trim();
+    if (overridePrompt) state.prompt = overridePrompt;
+    else if (inp) state.prompt = inp.value.trim();
+    if (!state.prompt) {
+      state.djError = 'Describe what you want to hear (e.g. "calm rainy evening Hindi").';
+      render();
+      return;
+    }
     state.djLoading = true;
     state.djError = '';
     render();
@@ -160,7 +168,6 @@
         headers: Object.assign({ 'Content-Type': 'application/json' }, authHdr),
         body: JSON.stringify({
           prompt: state.prompt,
-          moodPreset: state.selectedMood,
           recentTrackIds: recentIds,
           likedTracks: (global.userLikedList || []).slice(0, 10)
         })
@@ -168,6 +175,8 @@
       const data = await res.json();
       if (!res.ok || !data.status) throw new Error(data.error || 'Could not generate DJ session');
       state.djTracks = data.tracks || [];
+      state.inferredMood = data.mood || '';
+      state.energyArc = data.energyArc || '';
       state.djAiPowered = !!data.aiPowered;
     } catch (e) {
       state.djError = e.message || 'Network error generating session.';
@@ -195,7 +204,7 @@
 
   function saveDjPlaylist() {
     if (!state.djTracks.length) return;
-    const name = `${state.selectedMood || 'AI Mood'} DJ Mix`;
+    const name = `${state.inferredMood || 'Custom'} DJ Mix`;
     const id = 'ai_dj_' + Date.now();
     if (state.isApk && Array.isArray(global.userCustomPlaylists)) {
       global.userCustomPlaylists.unshift({
@@ -367,79 +376,78 @@
 
     if (state.activeTab === 'dj') {
       body.innerHTML = `
-        <div style="background:linear-gradient(135deg,#141320,#0e0f16);border:1px solid rgba(168,85,247,0.22);border-radius:16px;padding:16px;margin-bottom:14px;">
-          <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;">
-            <div style="width:52px;height:52px;border-radius:50%;background:radial-gradient(circle,#A855F7 0%,#3b0764 70%);display:flex;align-items:center;justify-content:center;flex-shrink:0;border:2px solid rgba(216,180,254,0.45);">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>
-            </div>
+        <div style="background:#121319;border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:16px;margin-bottom:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
             <div>
-              <div style="font-size:1.05rem;font-weight:800;">AI Mood DJ</div>
-              <div style="font-size:0.76rem;color:#9ba1b0;">Describe a feeling, scene, or artist style — resolved to real playable tracks.</div>
+              <div style="font-size:1.02rem;font-weight:800;letter-spacing:-0.01em;">Mood DJ</div>
+              <div style="font-size:0.78rem;color:#9ba1b0;margin-top:2px;">Tell VibeTunes what you want to hear — mood and pacing are inferred automatically.</div>
             </div>
+            ${state.inferredMood ? `<span style="padding:4px 10px;border-radius:999px;background:rgba(168,85,247,0.14);color:#d8b4fe;font-size:0.72rem;font-weight:700;white-space:nowrap;">${esc(state.inferredMood)}${state.energyArc ? ' · ' + esc(state.energyArc) : ''}</span>` : ''}
           </div>
 
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-            <input id="vtDjPromptInput" value="${esc(state.prompt)}" placeholder="e.g. I feel nostalgic but want something energetic..." style="flex:1;min-width:210px;padding:10px 12px;border-radius:12px;background:#09090d;border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:0.86rem;" />
-            <button type="button" onclick="VibeTunesAI.generateDj()" ${state.djLoading ? 'disabled' : ''} style="padding:10px 18px;border-radius:12px;border:none;background:#A855F7;color:#fff;font-weight:800;font-size:0.84rem;cursor:pointer;">${state.djLoading ? 'Curating...' : 'Generate Session'}</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="vtDjPromptInput" value="${esc(state.prompt)}" placeholder="e.g. I feel nostalgic but want something energetic..." style="flex:1;min-width:210px;padding:10px 12px;border-radius:10px;background:#090a0d;border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:0.86rem;" onkeydown="if(event.key==='Enter') VibeTunesAI.generateDj()" />
+            <button type="button" onclick="VibeTunesAI.generateDj()" ${state.djLoading ? 'disabled' : ''} style="padding:10px 18px;border-radius:10px;border:none;background:#A855F7;color:#fff;font-weight:700;font-size:0.84rem;cursor:pointer;">${state.djLoading ? 'Building...' : 'Start Session'}</button>
           </div>
 
-          <div style="display:flex;flex-wrap:wrap;gap:6px;">
-            ${MOODS.map(m => `<button type="button" onclick="VibeTunesAI.setMood('${m}')" style="padding:6px 11px;border-radius:999px;border:1px solid ${state.selectedMood === m ? '#A855F7' : 'rgba(255,255,255,0.1)'};background:${state.selectedMood === m ? 'rgba(168,85,247,0.22)' : '#14151e'};color:${state.selectedMood === m ? '#e9d5ff' : '#a1a1aa'};font-size:0.74rem;font-weight:700;cursor:pointer;">${m}</button>`).join('')}
-          </div>
+          ${!state.djTracks.length ? `
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">
+              ${EXAMPLE_PROMPTS.map(p => `<button type="button" onclick="VibeTunesAI.generateDj('${esc(p)}')" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:#0c0d12;color:#9ba1b0;font-size:0.72rem;cursor:pointer;text-align:left;">"${esc(p)}"</button>`).join('')}
+            </div>` : ''}
         </div>
 
-        ${state.djError ? `<div style="padding:10px 12px;border-radius:10px;background:rgba(239,68,68,0.14);color:#fca5a5;font-size:0.82rem;margin-bottom:12px;">${esc(state.djError)}</div>` : ''}
+        ${state.djError ? `<div style="padding:10px 12px;border-radius:10px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.28);color:#fca5a5;font-size:0.82rem;margin-bottom:12px;">${esc(state.djError)}</div>` : ''}
 
         ${state.djTracks.length ? `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-            <div style="font-size:0.86rem;font-weight:800;">Curated Session (${state.djTracks.length} tracks)</div>
+            <div style="font-size:0.84rem;font-weight:700;color:#d4d4d8;">Session Queue (${state.djTracks.length})</div>
             <div style="display:flex;gap:8px;">
-              <button type="button" onclick="VibeTunesAI.playDjAll()" style="padding:7px 13px;border-radius:999px;border:none;background:#1ed760;color:#090a0d;font-weight:800;font-size:0.76rem;cursor:pointer;">Play Session</button>
-              <button type="button" onclick="VibeTunesAI.saveDj()" style="padding:7px 13px;border-radius:999px;border:1px solid rgba(168,85,247,0.45);background:rgba(168,85,247,0.14);color:#e9d5ff;font-weight:700;font-size:0.76rem;cursor:pointer;">Save Playlist</button>
-              <button type="button" onclick="VibeTunesAI.generateDj()" style="padding:7px 13px;border-radius:999px;border:1px solid rgba(255,255,255,0.14);background:#161722;color:#fff;font-weight:700;font-size:0.76rem;cursor:pointer;">Regenerate</button>
+              <button type="button" onclick="VibeTunesAI.playDjAll()" style="padding:7px 14px;border-radius:8px;border:none;background:#1ed760;color:#090a0d;font-weight:800;font-size:0.76rem;cursor:pointer;">Play</button>
+              <button type="button" onclick="VibeTunesAI.saveDj()" style="padding:7px 13px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:#161720;color:#fff;font-weight:700;font-size:0.76rem;cursor:pointer;">Save Playlist</button>
+              <button type="button" onclick="VibeTunesAI.generateDj()" style="padding:7px 13px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:#161720;color:#9ba1b0;font-weight:700;font-size:0.76rem;cursor:pointer;">Refresh</button>
             </div>
           </div>
-          <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="border:1px solid rgba(255,255,255,0.08);border-radius:12px;overflow:hidden;background:#121319;">
             ${state.djTracks.map((tr, i) => `
-              <div style="background:#12131a;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px;display:flex;align-items:center;gap:10px;">
-                <img src="${esc(tr.image || './static/fallback_cover.svg')}" style="width:48px;height:48px;border-radius:8px;object-fit:cover;flex-shrink:0;" />
+              <div style="padding:10px 12px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(255,255,255,0.05);">
+                <img src="${esc(tr.image || './static/fallback_cover.svg')}" style="width:44px;height:44px;border-radius:6px;object-fit:cover;flex-shrink:0;" />
                 <div style="flex:1;min-width:0;cursor:pointer;" onclick="VibeTunesAI.playDjIndex(${i})">
                   <div style="font-size:0.86rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(tr.title || tr.song)}</div>
                   <div style="font-size:0.74rem;color:#9ba1b0;">${esc(tr.artist || tr.primary_artists || '')}</div>
-                  <div style="font-size:0.7rem;color:#c084fc;margin-top:2px;">${esc(tr.aiReason || '')}</div>
+                  <div style="font-size:0.72rem;color:#a1a1aa;margin-top:2px;">${esc(tr.aiReason || '')}</div>
                 </div>
-                <button type="button" onclick="VibeTunesAI.feedback('${esc(tr.id)}','like')" title="Like" style="padding:6px 9px;border-radius:8px;border:1px solid rgba(30,215,96,0.3);background:rgba(30,215,96,0.1);color:#1ed760;font-size:0.72rem;cursor:pointer;">&hearts;</button>
-                <button type="button" onclick="VibeTunesAI.feedback('${esc(tr.id)}','skip')" title="Skip" style="padding:6px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:#1b1d28;color:#fca5a5;font-size:0.72rem;cursor:pointer;">Skip</button>
+                <button type="button" onclick="VibeTunesAI.feedback('${esc(tr.id)}','like')" title="Like" style="padding:6px 9px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:#161720;color:#1ed760;font-size:0.74rem;cursor:pointer;">&hearts;</button>
+                <button type="button" onclick="VibeTunesAI.feedback('${esc(tr.id)}','skip')" title="Skip" style="padding:6px 9px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:#161720;color:#9ba1b0;font-size:0.72rem;cursor:pointer;">Skip</button>
               </div>`).join('')}
           </div>`
-        : `<div style="padding:26px;text-align:center;color:#9ba1b0;background:#12131a;border:1px solid rgba(255,255,255,0.06);border-radius:14px;font-size:0.84rem;">${state.djLoading ? 'Finding real tracks matching your mood...' : 'Pick a mood preset or describe your vibe, then tap <b>Generate Session</b>.'}</div>`}
+        : `<div style="padding:28px;text-align:center;color:#9ba1b0;background:#121319;border:1px solid rgba(255,255,255,0.06);border-radius:12px;font-size:0.84rem;">${state.djLoading ? 'Curating tracks from catalogue...' : 'Enter a prompt above to start a session.'}</div>`}
       `;
       return;
     }
 
     // Music Personality DNA
-    const ranges = [['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['6m', 'Last 6 months'], ['all', 'All time']];
+    const ranges = [['7d', '7D'], ['30d', '30D'], ['6m', '6M'], ['all', 'All']];
     const d = state.dnaData;
     body.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          ${ranges.map(([k, lbl]) => `<button type="button" onclick="VibeTunesAI.loadDna('${k}')" style="padding:6px 12px;border-radius:999px;border:1px solid ${state.dnaRange === k ? '#A855F7' : 'rgba(255,255,255,0.12)'};background:${state.dnaRange === k ? 'rgba(168,85,247,0.22)' : '#14151e'};color:#fff;font-size:0.74rem;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
+        <div style="display:inline-flex;background:#121319;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:3px;gap:2px;">
+          ${ranges.map(([k, lbl]) => `<button type="button" onclick="VibeTunesAI.loadDna('${k}')" style="padding:5px 11px;border-radius:7px;border:none;background:${state.dnaRange === k ? '#A855F7' : 'transparent'};color:${state.dnaRange === k ? '#fff' : '#9ba1b0'};font-size:0.74rem;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
         </div>
         ${d && d.hasData ? `
           <div style="display:flex;gap:8px;">
-            <button type="button" onclick="VibeTunesAI.downloadCard()" style="padding:7px 12px;border-radius:999px;border:none;background:#A855F7;color:#fff;font-weight:800;font-size:0.75rem;cursor:pointer;">Download DNA Card</button>
-            <button type="button" onclick="VibeTunesAI.shareCard()" style="padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.14);background:#161722;color:#fff;font-weight:700;font-size:0.75rem;cursor:pointer;">Share</button>
+            <button type="button" onclick="VibeTunesAI.downloadCard()" style="padding:7px 13px;border-radius:8px;border:none;background:#A855F7;color:#fff;font-weight:700;font-size:0.75rem;cursor:pointer;">Download Card</button>
+            <button type="button" onclick="VibeTunesAI.shareCard()" style="padding:7px 13px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:#161720;color:#fff;font-weight:700;font-size:0.75rem;cursor:pointer;">Share</button>
           </div>` : ''}
       </div>
 
-      ${state.dnaError ? `<div style="padding:10px;border-radius:10px;background:rgba(239,68,68,0.14);color:#fca5a5;font-size:0.82rem;margin-bottom:12px;">${esc(state.dnaError)}</div>` : ''}
-      ${state.dnaLoading ? '<div style="padding:36px;text-align:center;color:#9ba1b0;">Analyzing your real listening events...</div>' :
-        (!d || !d.hasData) ? '<div style="padding:30px;text-align:center;color:#9ba1b0;background:#12131a;border-radius:14px;">Play a few songs first to generate your measured Music Personality DNA.</div>' : `
-          <div style="background:linear-gradient(135deg,#18122b,#12131a);border:1px solid rgba(168,85,247,0.3);border-radius:16px;padding:16px;margin-bottom:14px;">
-            <span style="padding:3px 9px;border-radius:999px;background:rgba(168,85,247,0.2);color:#d8b4fe;font-size:0.68rem;font-weight:800;">AI INTERPRETATION</span>
-            <div style="font-size:1.3rem;font-weight:800;margin-top:8px;">${esc(d.personality.title)}</div>
-            <div style="font-size:0.84rem;color:#e4e4e7;margin-top:6px;line-height:1.5;">${esc(d.personality.aiDescription)}</div>
-            <div style="font-size:0.72rem;color:#9ba1b0;margin-top:6px;">Classification rule: ${esc(d.personality.criteria)}</div>
+      ${state.dnaError ? `<div style="padding:10px;border-radius:10px;background:rgba(239,68,68,0.12);color:#fca5a5;font-size:0.82rem;margin-bottom:12px;">${esc(state.dnaError)}</div>` : ''}
+      ${state.dnaLoading ? '<div style="padding:36px;text-align:center;color:#9ba1b0;">Analyzing listening history...</div>' :
+        (!d || !d.hasData) ? '<div style="padding:30px;text-align:center;color:#9ba1b0;background:#121319;border:1px solid rgba(255,255,255,0.06);border-radius:12px;">Play a few songs first to build your listening profile.</div>' : `
+          <div style="background:#121319;border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:18px;margin-bottom:14px;">
+            <div style="font-size:0.7rem;font-weight:700;color:#9ba1b0;text-transform:uppercase;letter-spacing:0.06em;">Listening Profile</div>
+            <div style="font-size:1.35rem;font-weight:800;margin-top:4px;letter-spacing:-0.02em;">${esc(d.personality.title)}</div>
+            <div style="font-size:0.85rem;color:#d4d4d8;margin-top:6px;line-height:1.55;">${esc(d.personality.aiDescription)}</div>
+            <div style="font-size:0.72rem;color:#9ba1b0;margin-top:8px;">Based on: ${esc(d.personality.criteria)}</div>
           </div>
 
           <div style="font-size:0.72rem;font-weight:800;color:#9ba1b0;text-transform:uppercase;margin:8px 2px;">Measured Statistics (${d.measuredStats.totalPlays} plays &bull; ${Math.round(d.measuredStats.discoveryRatio * 100)}% discovery)</div>

@@ -94,6 +94,67 @@ def _parse_json_array(raw_text: str) -> list:
         return []
 
 
+def _call_groq_first(prompt: str, timeout_sec: float = 4.0) -> str:
+    """Use Groq first for ultra-fast AI Mood DJ reasoning, with Gemini/parallel fallback."""
+    groq_key = (os.environ.get("OPENAI_GROQ_API_KEYS") or os.environ.get("GROQ_API_KEY") or "").split(",")[0].strip()
+    groq_url = (os.environ.get("OPENAI_GROQ_BASE_URL") or "https://api.groq.com/openai/v1").strip().rstrip("/")
+    if groq_key:
+        try:
+            r = requests.post(
+                f"{groq_url}/chat/completions",
+                headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"},
+                json={
+                    "model": os.environ.get("OPENAI_GROQ_MODEL", "llama-3.1-8b-instant"),
+                    "messages": [{"role": "user", "content": prompt}],
+                    "temperature": 0.3,
+                    "max_tokens": 700,
+                },
+                timeout=timeout_sec,
+            )
+            if r.status_code == 200:
+                choices = (r.json() or {}).get("choices") or []
+                txt = ((choices[0].get("message") or {}).get("content") or "").strip() if choices else ""
+                if txt:
+                    return txt
+        except Exception:
+            pass
+    return _call_gemini_json(prompt, timeout_sec=timeout_sec)
+
+
+def _parse_dj_object(raw_text: str) -> dict:
+    if not raw_text:
+        return {}
+    m_obj = re.search(r"\{.*\}", raw_text, re.S)
+    if m_obj:
+        try:
+            obj = json.loads(m_obj.group(0))
+            if isinstance(obj, dict) and isinstance(obj.get("tracks"), list):
+                return obj
+        except Exception:
+            pass
+    arr = _parse_json_array(raw_text)
+    return {"tracks": arr} if arr else {}
+
+
+def _infer_mood_from_prompt(text: str) -> str:
+    t = (text or "").lower()
+    if any(k in t for k in ("nostalg", "old", "childhood", "90s", "2000s", "retro", "memory")):
+        return "Nostalgic"
+    if any(k in t for k in ("sad", "cry", "heartbreak", "lonely", "miss", "pain", "melanchol")):
+        return "Melancholic"
+    if any(k in t for k in ("rain", "peace", "calm", "sleep", "relax", "lofi", "chill", "quiet")):
+        return "Peaceful"
+    if any(k in t for k in ("gym", "workout", "party", "run", "hype", "energy", "energetic", "pump")):
+        return "Energetic"
+    if any(k in t for k in ("love", "romantic", "date", "crush", "heart")):
+        return "Romantic"
+    if any(k in t for k in ("study", "focus", "work", "code", "deep")):
+        return "Focus"
+    if any(k in t for k in ("night", "midnight", "drive", "late")):
+        return "Late Night"
+    if any(k in t for k in ("mountain", "travel", "road", "trip", "adventure")):
+        return "Adventurous"
+    return "Feel-Good"
 def _infer_mood_from_track(track: dict) -> str:
     text = f"{track.get('title', '')} {track.get('album', '')} {track.get('genre', '')}".lower()
     if any(k in text for k in ("lofi", "lo-fi", "chill", "ambient", "acoustic", "rain")):
@@ -133,26 +194,34 @@ def ai_mood_dj():
     cache_key = f"{mood_preset.lower()}|{prompt_text.lower()}|{','.join(languages)}|{energy_step}"
     cached = _DJ_PLAN_CACHE.get(cache_key)
     ai_used = False
+    inferred_mood = mood_preset or _infer_mood_from_prompt(prompt_text)
+    energy_arc = "Balanced"
     plan = []
 
     if cached and time.time() - cached[0] < _DJ_CACHE_TTL:
-        plan = cached[1]
+        cached_obj = cached[1]
+        plan = cached_obj.get("tracks", []) if isinstance(cached_obj, dict) else cached_obj
+        inferred_mood = cached_obj.get("inferredMood", inferred_mood) if isinstance(cached_obj, dict) else inferred_mood
+        energy_arc = cached_obj.get("energyArc", energy_arc) if isinstance(cached_obj, dict) else energy_arc
         ai_used = True
     else:
         ai_prompt = (
-            "You are VibeTunes AI Mood DJ. Return ONLY a JSON array of 7 music search objects.\n"
+            "You are VibeTunes Mood DJ. Infer the best mood and energy arc from the user's request, "
+            "and return ONLY valid JSON: "
+            "{\"inferredMood\":\"1-2 words\",\"energyArc\":\"e.g. Warm -> Uplifting\",\"tracks\":[{\"query\":\"song title artist\",\"reason\":\"concise 1-sentence reason\"}]}\n"
             f"User request: {prompt_text or mood_preset}\n"
-            f"Mood preset: {mood_preset or 'Any'}\n"
-            f"Energy progression: {energy_step}\n"
             f"Preferred languages: {', '.join(languages) if languages else 'Hindi, English, Punjabi'}\n"
             f"Liked artists context: {', '.join(a for a in liked_artists if a) or 'varied'}\n"
-            "Each item must be: {\"query\":\"song title artist\",\"reason\":\"short 1-sentence explanation why it fits\"}"
+            "Provide 7 real, popular, searchable song queries."
         )
-        raw_ai = _call_gemini_json(ai_prompt, timeout_sec=4.0)
-        plan = _parse_json_array(raw_ai)
+        raw_ai = _call_groq_first(ai_prompt, timeout_sec=4.0)
+        parsed_obj = _parse_dj_object(raw_ai)
+        plan = parsed_obj.get("tracks") or []
         if plan:
             ai_used = True
-            _DJ_PLAN_CACHE[cache_key] = (time.time(), plan)
+            inferred_mood = str(parsed_obj.get("inferredMood") or inferred_mood).strip()
+            energy_arc = str(parsed_obj.get("energyArc") or energy_arc).strip()
+            _DJ_PLAN_CACHE[cache_key] = (time.time(), {"inferredMood": inferred_mood, "energyArc": energy_arc, "tracks": plan})
 
     if not plan:
         seed = f"{mood_preset} {prompt_text}".strip()
@@ -199,7 +268,8 @@ def ai_mood_dj():
     return jsonify({
         "status": True,
         "aiPowered": ai_used,
-        "mood": mood_preset or "Custom Mood",
+        "mood": inferred_mood,
+        "energyArc": energy_arc,
         "prompt": prompt_text,
         "tracks": resolved_tracks,
     })
