@@ -2573,6 +2573,14 @@
           </button>
         </div>
 
+        <div class="vt-list-card" id="apkAdminCard" style="display:none;margin-bottom:14px;">
+          <button type="button" class="vt-list-row" id="apkAdminRow" onclick="openAdminFromApk()">
+            <span class="vt-row-icon" style="background:rgba(245,158,11,0.16);color:#f59e0b;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Admin Control Center</div><div class="vt-row-sub">Manage users, catalogue, AI &amp; CMS</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+        </div>
+
         <div class="vt-group-lbl" data-setting-group>Connected Accounts</div>
         <div class="vt-list-card" data-setting-group>
           <button type="button" class="vt-list-row" data-setting-item="connected accounts youtube music google oauth sync" onclick="VibeTunesYouTubeSync.open({isApk:true})">
@@ -6059,5 +6067,32 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
   <script src="./static/youtube_music_sync.js"></script>
   <script src="./static/playlists_hub.js"></script>
   <script src="./static/ai_features.js"></script>
+  <script>
+    function openAdminFromApk() {
+      const url = 'https://vibetunes-six.vercel.app/admin';
+      if (window.AndroidBridge && window.AndroidBridge.openExternalUrl) {
+        window.AndroidBridge.openExternalUrl(url);
+      } else {
+        window.open(url, '_blank');
+      }
+    }
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => {
+        try {
+          if (window.firebase && firebase.auth) {
+            firebase.auth().onAuthStateChanged(async (user) => {
+              if (!user) return;
+              const tok = await user.getIdToken();
+              const r = await fetch('https://vibetunes-six.vercel.app/api/admin/me', { headers: { 'Authorization': 'Bearer ' + tok } });
+              if (r.ok) {
+                const card = document.getElementById('apkAdminCard');
+                if (card) card.style.display = 'block';
+              }
+            });
+          }
+        } catch (e) {}
+      }, 600);
+    });
+  </script>
 </body>
 </html>

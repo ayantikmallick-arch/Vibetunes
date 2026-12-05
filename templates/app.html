@@ -2661,6 +2661,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2.2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
         <span>DNA</span>
       </button>
+      <button class="nav-tab-pill" id="tabBtnAdmin" style="display:none;" onclick="window.location.href='/admin'" title="Admin Control Center">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Admin</span>
+      </button>
       <button class="nav-tab-pill" id="tabBtnYtSync" onclick="VibeTunesYouTubeSync.open()" title="Connected Accounts: YouTube Music">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="#ef4444"/></svg>
         <span>YT Music</span>
@@ -4940,5 +4944,21 @@
   <script src="/static/youtube_music_sync.js"></script>
   <script src="/static/playlists_hub.js"></script>
   <script src="/static/ai_features.js"></script>
+  <script>
+    (async function checkWebAdminAccess() {
+      try {
+        if (window.__vtFirebaseAuthReady) {
+          const user = await window.__vtFirebaseAuthReady;
+          if (!user) return;
+          const tok = await user.getIdToken();
+          const r = await fetch('/api/admin/me', { headers: { 'Authorization': 'Bearer ' + tok } });
+          if (r.ok) {
+            const btn = document.getElementById('tabBtnAdmin');
+            if (btn) btn.style.display = 'inline-flex';
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
 </body>
 </html>
