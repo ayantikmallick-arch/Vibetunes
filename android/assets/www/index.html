@@ -2562,6 +2562,15 @@
           </button>
         </div>
 
+        <div class="vt-group-lbl" data-setting-group>Connected Accounts</div>
+        <div class="vt-list-card" data-setting-group>
+          <button type="button" class="vt-list-row" data-setting-item="connected accounts youtube music google oauth sync" onclick="VibeTunesYouTubeSync.open({isApk:true})">
+            <span class="vt-row-icon" style="background:rgba(239,68,68,0.14);color:#ef4444;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">YouTube Music</div><div class="vt-row-sub">Connect Google, import &amp; sync playlists</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+        </div>
+
         <div class="vt-group-lbl" data-setting-group>Appearance</div>
         <div class="vt-list-card" data-setting-group>
           <button type="button" class="vt-list-row" data-setting-item="appearance theme dark mode colors accent" onclick="openAppearanceModal()">
@@ -6016,5 +6025,6 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     });
   </script>
   <script src="./static/spotify_import.js"></script>
+  <script src="./static/youtube_music_sync.js"></script>
 </body>
 </html>

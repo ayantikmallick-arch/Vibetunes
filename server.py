@@ -57,12 +57,15 @@ app.config['TEMPLATES_AUTO_RELOAD'] = True
 app.jinja_env.auto_reload = True
 CORS(app, resources={r"/*": {"origins": "*"}})
 
+from youtube_integration import yt_bp
+app.register_blueprint(yt_bp)
+
 
 @app.after_request
 def ensure_universal_cors(response):
     response.headers["Access-Control-Allow-Origin"] = "*"
     response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
-    response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    response.headers["Access-Control-Allow-Methods"] = "GET, POST, DELETE, OPTIONS"
     response.headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
     return response
 

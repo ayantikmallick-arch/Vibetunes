@@ -2629,6 +2629,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1ed760" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         <span>Import</span>
       </button>
+      <button class="nav-tab-pill" id="tabBtnYtSync" onclick="VibeTunesYouTubeSync.open()" title="Connected Accounts: YouTube Music">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="#ef4444"/></svg>
+        <span>YT Music</span>
+      </button>
     </nav>
 
     <!-- Header Actions -->
@@ -4895,5 +4899,6 @@
     window.addEventListener('unload', stopWebsiteAudioOnClose);
   </script>
   <script src="/static/spotify_import.js"></script>
+  <script src="/static/youtube_music_sync.js"></script>
 </body>
 </html>

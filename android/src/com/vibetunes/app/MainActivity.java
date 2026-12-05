@@ -113,6 +113,17 @@ public class MainActivity extends Activity {
     public boolean handleAuthUri(Uri data) {
         if (data == null) return false;
         if ("vibetunes".equals(data.getScheme()) && "auth".equals(data.getHost())) {
+            String ytConnected = data.getQueryParameter("yt_connected");
+            String ytMsg = data.getQueryParameter("yt_msg");
+            if (ytConnected != null && mWebView != null) {
+                final String ytJs = String.format(
+                        "if(window.__onYoutubeOAuthDeepLink) window.__onYoutubeOAuthDeepLink(%s,%s);",
+                        org.json.JSONObject.quote(ytConnected),
+                        org.json.JSONObject.quote(ytMsg != null ? ytMsg : "")
+                );
+                mWebView.postDelayed(() -> mWebView.evaluateJavascript(ytJs, null), 200);
+                return true;
+            }
             String uid = data.getQueryParameter("uid");
             String name = data.getQueryParameter("name");
             String email = data.getQueryParameter("email");
