@@ -150,7 +150,7 @@
         ? '<span style="padding:2px 7px;border-radius:999px;background:rgba(239,68,68,0.16);color:#fca5a5;font-size:0.66rem;font-weight:700;">YouTube Music</span>'
         : pl.source === 'spotify'
           ? '<span style="padding:2px 7px;border-radius:999px;background:rgba(30,215,96,0.15);color:#1ed760;font-size:0.66rem;font-weight:700;">Spotify</span>'
-          : '<span style="padding:2px 7px;border-radius:999px;background:rgba(168,85,247,0.16);color:#d8b4fe;font-size:0.66rem;font-weight:700;">Made in VibeTunes</span>';
+          : '<span style="padding:2px 7px;border-radius:999px;background:rgba(168,85,247,0.16);color:#e4e4e7;font-size:0.66rem;font-weight:700;">Made in VibeTunes</span>';
       const sub = pl.meta || `${pl.tracks.length} tracks`;
       return `
         <div style="background:#12131a;border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:12px;display:flex;align-items:center;gap:12px;">
@@ -181,7 +181,7 @@
           <div style="font-size:0.78rem;color:#9ba1b0;margin-top:2px;">Made in VibeTunes &amp; Imported from Spotify / YouTube Music</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" onclick="${newAction}" style="padding:8px 14px;border-radius:999px;border:none;background:#A855F7;color:#fff;font-weight:800;font-size:0.78rem;cursor:pointer;">+ New Playlist</button>
+          <button type="button" onclick="${newAction}" style="padding:8px 14px;border-radius:999px;border:none;background:#272935;color:#f4f5f8;border:1px solid rgba(255,255,255,0.14);font-weight:800;font-size:0.78rem;cursor:pointer;">+ New Playlist</button>
           <button type="button" onclick="VibeTunesSpotifyImport.open({isApk:${!!isApk}})" style="padding:8px 14px;border-radius:999px;border:1px solid rgba(30,215,96,0.4);background:rgba(30,215,96,0.12);color:#1ed760;font-weight:700;font-size:0.78rem;cursor:pointer;">Import Spotify</button>
           <button type="button" onclick="VibeTunesYouTubeSync.open({isApk:${!!isApk}})" style="padding:8px 14px;border-radius:999px;border:1px solid rgba(239,68,68,0.4);background:rgba(239,68,68,0.12);color:#fca5a5;font-weight:700;font-size:0.78rem;cursor:pointer;">YouTube Music</button>
         </div>

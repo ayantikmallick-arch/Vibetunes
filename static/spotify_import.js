@@ -564,7 +564,7 @@
       ${state.rows.length ? `
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
           <input id="vtSpPlaylistName" value="${esc(state.playlistName)}" placeholder="Playlist name" style="flex:1;min-width:180px;padding:9px 12px;border-radius:10px;background:#0d0e14;border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:0.86rem;font-weight:700;" />
-          <button type="button" onclick="VibeTunesSpotifyImport.matchAll()" style="padding:9px 14px;border-radius:10px;border:none;background:#A855F7;color:#fff;font-weight:800;font-size:0.82rem;cursor:pointer;">Match in VibeTunes</button>
+          <button type="button" onclick="VibeTunesSpotifyImport.matchAll()" style="padding:9px 14px;border-radius:10px;border:none;background:#272935;color:#f4f5f8;border:1px solid rgba(255,255,255,0.14);font-weight:800;font-size:0.82rem;cursor:pointer;">Match in VibeTunes</button>
           ${hasMatchedPass ? `<button type="button" onclick="VibeTunesSpotifyImport.save()" style="padding:9px 14px;border-radius:10px;border:none;background:#1ed760;color:#090a0d;font-weight:800;font-size:0.82rem;cursor:pointer;">Save (${matchedCount})</button>` : ''}
         </div>
         <div style="font-size:0.74rem;color:#9ba1b0;margin-bottom:8px;">

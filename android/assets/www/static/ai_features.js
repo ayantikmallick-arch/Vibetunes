@@ -117,7 +117,7 @@
     el.id = 'vtAiStudioModal';
     el.style.cssText = 'position:fixed;inset:0;background:rgba(6,6,10,0.86);backdrop-filter:blur(8px);z-index:540;display:none;align-items:center;justify-content:center;padding:12px;';
     el.innerHTML = `
-      <div style="width:100%;max-width:780px;max-height:90vh;overflow-y:auto;background:#09090d;border:1px solid rgba(168,85,247,0.22);border-radius:20px;padding:20px;color:#f4f5f8;box-shadow:0 24px 60px rgba(0,0,0,0.8);" onclick="event.stopPropagation()">
+      <div style="width:100%;max-width:780px;max-height:90vh;overflow-y:auto;background:#09090d;border:1px solid rgba(255,255,255,0.10);border-radius:20px;padding:20px;color:#f4f5f8;box-shadow:0 24px 60px rgba(0,0,0,0.8);" onclick="event.stopPropagation()">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
           <div style="display:flex;gap:8px;">
             <button type="button" id="vtAiTabDj" onclick="VibeTunesAI.switchTab('dj')" style="padding:8px 16px;border-radius:999px;border:none;font-weight:800;font-size:0.82rem;cursor:pointer;">AI Mood DJ</button>
@@ -366,9 +366,9 @@
     const djBtn = document.getElementById('vtAiTabDj');
     const dnaBtn = document.getElementById('vtAiTabDna');
     if (djBtn && dnaBtn) {
-      djBtn.style.background = state.activeTab === 'dj' ? '#A855F7' : '#161722';
+      djBtn.style.background = state.activeTab === 'dj' ? '#2c2f3b' : '#14151c';
       djBtn.style.color = state.activeTab === 'dj' ? '#fff' : '#9ba1b0';
-      dnaBtn.style.background = state.activeTab === 'dna' ? '#A855F7' : '#161722';
+      dnaBtn.style.background = state.activeTab === 'dna' ? '#2c2f3b' : '#14151c';
       dnaBtn.style.color = state.activeTab === 'dna' ? '#fff' : '#9ba1b0';
     }
     const body = document.getElementById('vtAiBody');
@@ -382,12 +382,12 @@
               <div style="font-size:1.02rem;font-weight:800;letter-spacing:-0.01em;">Mood DJ</div>
               <div style="font-size:0.78rem;color:#9ba1b0;margin-top:2px;">Tell VibeTunes what you want to hear — mood and pacing are inferred automatically.</div>
             </div>
-            ${state.inferredMood ? `<span style="padding:4px 10px;border-radius:999px;background:rgba(168,85,247,0.14);color:#d8b4fe;font-size:0.72rem;font-weight:700;white-space:nowrap;">${esc(state.inferredMood)}${state.energyArc ? ' · ' + esc(state.energyArc) : ''}</span>` : ''}
+            ${state.inferredMood ? `<span style="padding:4px 10px;border-radius:999px;background:rgba(255,255,255,0.08);color:#e4e4e7;font-size:0.72rem;font-weight:700;white-space:nowrap;">${esc(state.inferredMood)}${state.energyArc ? ' · ' + esc(state.energyArc) : ''}</span>` : ''}
           </div>
 
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <input id="vtDjPromptInput" value="${esc(state.prompt)}" placeholder="e.g. I feel nostalgic but want something energetic..." style="flex:1;min-width:210px;padding:10px 12px;border-radius:10px;background:#090a0d;border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:0.86rem;" onkeydown="if(event.key==='Enter') VibeTunesAI.generateDj()" />
-            <button type="button" onclick="VibeTunesAI.generateDj()" ${state.djLoading ? 'disabled' : ''} style="padding:10px 18px;border-radius:10px;border:none;background:#A855F7;color:#fff;font-weight:700;font-size:0.84rem;cursor:pointer;">${state.djLoading ? 'Building...' : 'Start Session'}</button>
+            <button type="button" onclick="VibeTunesAI.generateDj()" ${state.djLoading ? 'disabled' : ''} style="padding:10px 18px;border-radius:10px;border:none;background:#272935;color:#f4f5f8;border:1px solid rgba(255,255,255,0.14);font-weight:700;font-size:0.84rem;cursor:pointer;">${state.djLoading ? 'Building...' : 'Start Session'}</button>
           </div>
 
           ${!state.djTracks.length ? `
@@ -431,11 +431,11 @@
     body.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
         <div style="display:inline-flex;background:#121319;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:3px;gap:2px;">
-          ${ranges.map(([k, lbl]) => `<button type="button" onclick="VibeTunesAI.loadDna('${k}')" style="padding:5px 11px;border-radius:7px;border:none;background:${state.dnaRange === k ? '#A855F7' : 'transparent'};color:${state.dnaRange === k ? '#fff' : '#9ba1b0'};font-size:0.74rem;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
+          ${ranges.map(([k, lbl]) => `<button type="button" onclick="VibeTunesAI.loadDna('${k}')" style="padding:5px 11px;border-radius:7px;border:none;background:${state.dnaRange === k ? '#2c2f3b' : 'transparent'};color:${state.dnaRange === k ? '#fff' : '#9ba1b0'};font-size:0.74rem;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
         </div>
         ${d && d.hasData ? `
           <div style="display:flex;gap:8px;">
-            <button type="button" onclick="VibeTunesAI.downloadCard()" style="padding:7px 13px;border-radius:8px;border:none;background:#A855F7;color:#fff;font-weight:700;font-size:0.75rem;cursor:pointer;">Download Card</button>
+            <button type="button" onclick="VibeTunesAI.downloadCard()" style="padding:7px 13px;border-radius:8px;border:none;background:#272935;color:#f4f5f8;border:1px solid rgba(255,255,255,0.14);font-weight:700;font-size:0.75rem;cursor:pointer;">Download Card</button>
             <button type="button" onclick="VibeTunesAI.shareCard()" style="padding:7px 13px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:#161720;color:#fff;font-weight:700;font-size:0.75rem;cursor:pointer;">Share</button>
           </div>` : ''}
       </div>

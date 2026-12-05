@@ -2604,6 +2604,63 @@
       }
     }
 
+
+    /* === Unslopped Neutral Pro Design System === */
+    :root {
+      --vt-accent: #e4e4e7;
+      --vt-btn-bg: #22242d;
+      --vt-btn-hover: #2d303c;
+      --vt-btn-border: rgba(255, 255, 255, 0.11);
+    }
+    .nav-tab-pill.active,
+    .cat-pill.active,
+    .vt-chip.active,
+    .vt-switch.on {
+      background: #e4e4e7 !important;
+      color: #090a0d !important;
+      border-color: #e4e4e7 !important;
+    }
+    .vt-switch.on::after {
+      background: #090a0d !important;
+    }
+    .vt-btn-primary,
+    .btn-primary,
+    .btn-login,
+    .btn-download-apk {
+      background: #22242d !important;
+      color: #f4f5f8 !important;
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+      box-shadow: none !important;
+    }
+    .vt-btn-primary:hover,
+    .btn-primary:hover,
+    .btn-login:hover,
+    .btn-download-apk:hover {
+      background: #2e313d !important;
+    }
+    .vt-row-icon {
+      background: #1b1d25 !important;
+      color: #d4d4d8 !important;
+    }
+    .vt-profile-hero {
+      background: #121319 !important;
+    }
+    .vt-avatar-wrap img {
+      border-color: rgba(255, 255, 255, 0.18) !important;
+    }
+    .vt-avatar-edit-badge,
+    .vt-plan-pill {
+      background: #262934 !important;
+      color: #e4e4e7 !important;
+      border-color: rgba(255, 255, 255, 0.14) !important;
+    }
+    .vt-notif-dot {
+      background: #e4e4e7 !important;
+    }
+    .vt-group-lbl {
+      color: #9ba1b0 !important;
+    }
+
 </style>
 </head>
 <body>
@@ -4940,10 +4997,10 @@
     window.addEventListener('beforeunload', stopWebsiteAudioOnClose);
     window.addEventListener('unload', stopWebsiteAudioOnClose);
   </script>
-  <script src="/static/spotify_import.js"></script>
-  <script src="/static/youtube_music_sync.js"></script>
-  <script src="/static/playlists_hub.js"></script>
-  <script src="/static/ai_features.js?v=2"></script>
+  <script src="/static/spotify_import.js?v=3"></script>
+  <script src="/static/youtube_music_sync.js?v=3"></script>
+  <script src="/static/playlists_hub.js?v=3"></script>
+  <script src="/static/ai_features.js?v=3"></script>
   <script>
     (async function checkWebAdminAccess() {
       try {

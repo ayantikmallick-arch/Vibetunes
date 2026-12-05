@@ -189,7 +189,7 @@
           <div style="font-size:0.82rem;color:#9ba1b0;max-width:420px;margin:0 auto 16px;line-height:1.5;">
             Sign in with your VibeTunes account first so we can securely link your YouTube Music playlists to your profile.
           </div>
-          <button type="button" onclick="${signInAction}" style="padding:10px 20px;border-radius:999px;border:none;background:#A855F7;color:#fff;font-weight:800;font-size:0.86rem;cursor:pointer;">Sign In to VibeTunes</button>
+          <button type="button" onclick="${signInAction}" style="padding:10px 20px;border-radius:999px;border:none;background:#272935;color:#f4f5f8;border:1px solid rgba(255,255,255,0.14);font-weight:800;font-size:0.86rem;cursor:pointer;">Sign In to VibeTunes</button>
         </div>`;
       return;
     }
@@ -226,7 +226,7 @@
       body.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
           <button type="button" onclick="VibeTunesYouTubeSync.setScreen('status')" style="padding:7px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:#1b1d28;color:#fff;font-size:0.78rem;font-weight:700;cursor:pointer;">&larr; Back</button>
-          <button type="button" onclick="VibeTunesYouTubeSync.syncNow('${esc(pl.playlistId)}')" style="padding:7px 12px;border-radius:10px;border:none;background:#A855F7;color:#fff;font-size:0.78rem;font-weight:700;cursor:pointer;">${state.syncing ? 'Syncing...' : 'Refresh / Sync'}</button>
+          <button type="button" onclick="VibeTunesYouTubeSync.syncNow('${esc(pl.playlistId)}')" style="padding:7px 12px;border-radius:10px;border:none;background:#272935;color:#f4f5f8;border:1px solid rgba(255,255,255,0.14);font-size:0.78rem;font-weight:700;cursor:pointer;">${state.syncing ? 'Syncing...' : 'Refresh / Sync'}</button>
         </div>
         <div style="display:flex;gap:12px;align-items:center;background:#0d0e14;border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:12px;margin-bottom:12px;">
           <img src="${esc(pl.thumbnail || './static/fallback_cover.svg')}" style="width:60px;height:60px;border-radius:10px;object-fit:cover;" onerror="this.src='./static/fallback_cover.svg';" />
@@ -251,7 +251,7 @@
                 </div>
                 <span style="font-size:0.68rem;font-weight:700;color:${badgeColor};text-transform:uppercase;">${esc(tr.matchStatus)}${tr.confidence ? ` ${tr.confidence}%` : ''}</span>
                 ${tr.matchStatus === 'matched' && tr.matchedTrack
-                  ? `<button type="button" onclick="VibeTunesYouTubeSync.playSingle('${esc(pl.playlistId)}','${esc(tr.trackId)}')" style="padding:5px 10px;border-radius:8px;border:none;background:#A855F7;color:#fff;font-size:0.72rem;font-weight:700;cursor:pointer;">Play</button>`
+                  ? `<button type="button" onclick="VibeTunesYouTubeSync.playSingle('${esc(pl.playlistId)}','${esc(tr.trackId)}')" style="padding:5px 10px;border-radius:8px;border:none;background:#272935;color:#f4f5f8;border:1px solid rgba(255,255,255,0.14);font-size:0.72rem;font-weight:700;cursor:pointer;">Play</button>`
                   : `<a href="${esc(tr.youtubeMusicUrl || 'https://music.youtube.com')}" target="_blank" rel="noopener noreferrer" style="padding:5px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:#1b1d28;color:#e4e4e7;font-size:0.7rem;font-weight:700;text-decoration:none;">Open in YT Music</a>`
                 }
               </div>`;
@@ -298,7 +298,7 @@
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" onclick="VibeTunesYouTubeSync.syncNow()" style="padding:8px 14px;border-radius:999px;border:none;background:#A855F7;color:#fff;font-weight:800;font-size:0.78rem;cursor:pointer;">${state.syncing ? 'Syncing...' : 'Sync Now'}</button>
+            <button type="button" onclick="VibeTunesYouTubeSync.syncNow()" style="padding:8px 14px;border-radius:999px;border:none;background:#272935;color:#f4f5f8;border:1px solid rgba(255,255,255,0.14);font-weight:800;font-size:0.78rem;cursor:pointer;">${state.syncing ? 'Syncing...' : 'Sync Now'}</button>
             <button type="button" onclick="VibeTunesYouTubeSync.discover()" style="padding:8px 14px;border-radius:999px;border:none;background:#1ed760;color:#090a0d;font-weight:800;font-size:0.78rem;cursor:pointer;">Discover Playlists</button>
           </div>
         </div>
