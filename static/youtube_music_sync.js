@@ -10,6 +10,8 @@
   const LOCAL_CACHE_KEY = 'vt_yt_music_cache_v1';
   const state = {
     isApk: location.protocol === 'file:',
+    authState: 'loading', // 'loading' | 'authenticated' | 'unauthenticated'
+    firebaseUser: null,
     status: null,
     discovered: [],
     selectedIds: new Set(),
@@ -29,13 +31,45 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
+  async function waitForFirebaseUser() {
+    if (global.__vtFirebaseAuthReady) {
+      try { await global.__vtFirebaseAuthReady; } catch (e) {}
+    }
+    const deadline = Date.now() + 4500;
+    while ((!global.firebase || !firebase.apps || !firebase.apps.length || typeof firebase.auth !== 'function') && Date.now() < deadline) {
+      await new Promise(r => setTimeout(r, 80));
+    }
+    if (!global.firebase || !firebase.apps || !firebase.apps.length || typeof firebase.auth !== 'function') {
+      return null;
+    }
+    const auth = firebase.auth();
+    if (auth.currentUser) return auth.currentUser;
+    return await new Promise((resolve) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (!settled) { settled = true; try { unsub(); } catch (e) {} resolve(auth.currentUser || null); }
+      }, 3000);
+      const unsub = auth.onAuthStateChanged((user) => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          try { unsub(); } catch (e) {}
+          resolve(user || null);
+        }
+      });
+    });
+  }
+
   async function getFirebaseIdToken() {
+    const user = await waitForFirebaseUser();
+    state.firebaseUser = user;
+    state.authState = user ? 'authenticated' : 'unauthenticated';
+    if (!user) return '';
     try {
-      if (global.firebase && firebase.apps && firebase.apps.length && firebase.auth && firebase.auth().currentUser) {
-        return await firebase.auth().currentUser.getIdToken();
-      }
-    } catch (e) {}
-    return '';
+      return await user.getIdToken();
+    } catch (e) {
+      return '';
+    }
   }
 
   async function apiFetch(path, opts) {
@@ -139,8 +173,28 @@
   function render() {
     const body = document.getElementById('vtYtBody');
     if (!body) return;
-    const st = state.status;
 
+    if (state.authState === 'loading') {
+      body.innerHTML = '<div style="padding:36px 16px;text-align:center;color:#9ba1b0;font-size:0.86rem;">Checking your VibeTunes Firebase session...</div>';
+      return;
+    }
+
+    if (state.authState === 'unauthenticated') {
+      const signInAction = state.isApk
+        ? "VibeTunesYouTubeSync.close(); if(typeof switchTab==='function') switchTab('account');"
+        : "window.location.href='/login';";
+      body.innerHTML = `
+        <div style="background:#0d0e14;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:24px;text-align:center;">
+          <div style="font-size:1.02rem;font-weight:800;margin-bottom:6px;">Sign in to VibeTunes</div>
+          <div style="font-size:0.82rem;color:#9ba1b0;max-width:420px;margin:0 auto 16px;line-height:1.5;">
+            Sign in with your VibeTunes account first so we can securely link your YouTube Music playlists to your profile.
+          </div>
+          <button type="button" onclick="${signInAction}" style="padding:10px 20px;border-radius:999px;border:none;background:#A855F7;color:#fff;font-weight:800;font-size:0.86rem;cursor:pointer;">Sign In to VibeTunes</button>
+        </div>`;
+      return;
+    }
+
+    const st = state.status;
     if (!st) {
       body.innerHTML = '<div style="padding:32px;text-align:center;color:#9ba1b0;">Checking YouTube Music connection...</div>';
       return;
@@ -278,7 +332,17 @@
 
   async function refreshStatus() {
     clearErr();
+    state.authState = 'loading';
+    render();
     try {
+      const token = await getFirebaseIdToken();
+      if (!token) {
+        state.authState = 'unauthenticated';
+        state.status = null;
+        render();
+        return;
+      }
+      state.authState = 'authenticated';
       const data = await apiFetch('/api/integrations/youtube/status');
       state.status = data;
       cacheLocal(data);
@@ -291,8 +355,12 @@
         }
       }
     } catch (e) {
-      state.status = loadLocalCache() || { connected: false, connectionStatus: 'disconnected' };
-      showErr(e.message);
+      if (state.authState === 'unauthenticated') {
+        state.status = null;
+      } else {
+        state.status = loadLocalCache() || { connected: false, connectionStatus: 'disconnected' };
+        showErr(e.message);
+      }
     }
     render();
   }

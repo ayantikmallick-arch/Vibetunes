@@ -8,6 +8,26 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script>
+    window.__vtFirebaseAuthReady = (async function initWebFirebaseAuth() {
+      try {
+        const res = await fetch('/api/auth/firebase-config');
+        const cfg = await res.json();
+        if (cfg && cfg.apiKey && window.firebase) {
+          if (!firebase.apps.length) firebase.initializeApp(cfg);
+          return await new Promise((resolve) => {
+            const unsub = firebase.auth().onAuthStateChanged((user) => {
+              unsub();
+              resolve(user || null);
+            });
+          });
+        }
+      } catch (e) {}
+      return null;
+    })();
+  </script>
   <style>
     :root {
       --bg: #090a0d;
@@ -3023,6 +3043,7 @@
 
     function handleSignOut() {
       localStorage.removeItem('vibetimes_user');
+      try { if (window.firebase && firebase.apps && firebase.apps.length) firebase.auth().signOut(); } catch (e) {}
       window.location.reload();
     }
 
