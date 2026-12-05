@@ -105,6 +105,10 @@
   async function initAuth() {
     const cfg = await (await fetch('/api/auth/firebase-config')).json();
     if (!firebase.apps.length) firebase.initializeApp(cfg);
+    firebase.auth().getRedirectResult().catch((err) => {
+      const box = document.getElementById('adminAuthErr');
+      if (box && err && err.message) { box.textContent = err.message; box.style.display = 'block'; }
+    });
     firebase.auth().onAuthStateChanged(async (user) => {
       const content = document.getElementById('adminContent');
       const badge = document.getElementById('adminIdentityBadge');
@@ -113,7 +117,9 @@
         content.innerHTML = `<div class="gate">
           <h2 style="margin-bottom:8px;">Admin Sign In Required</h2>
           <p style="color:var(--muted);font-size:0.86rem;margin-bottom:18px;">Sign in with an authorized administrator Firebase account.</p>
+          <div id="adminAuthErr" style="display:none;margin-bottom:12px;padding:10px;border-radius:8px;background:rgba(239,68,68,0.14);color:#fca5a5;font-size:0.78rem;"></div>
           <button class="btn btn-primary" onclick="AdminUI.googleSignIn()">Sign in with Google</button>
+          <div style="margin-top:12px;"><a href="/login" style="color:var(--accent);font-size:0.8rem;text-decoration:none;">Or sign in via Email / OTP on /login &rarr;</a></div>
         </div>`;
         return;
       }
@@ -266,7 +272,22 @@
   }
 
   window.AdminUI = {
-    googleSignIn: () => firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()),
+    googleSignIn: async () => {
+      const provider = new firebase.auth.GoogleAuthProvider();
+      try {
+        await firebase.auth().signInWithPopup(provider);
+      } catch (err) {
+        const code = (err && err.code) || '';
+        if (code === 'auth/popup-blocked' || code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || code === 'auth/operation-not-supported-in-this-environment') {
+          try {
+            await firebase.auth().signInWithRedirect(provider);
+            return;
+          } catch (e2) { err = e2; }
+        }
+        const box = document.getElementById('adminAuthErr');
+        if (box) { box.textContent = (err && err.message) || 'Google sign-in failed.'; box.style.display = 'block'; }
+      }
+    },
     nav: (sec, btn) => {
       document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
