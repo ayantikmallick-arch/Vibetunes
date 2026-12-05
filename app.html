@@ -1902,8 +1902,7 @@
     
 
     
-      50% { transform: scaleY(1); opacity: 1; }
-    }
+
 
     
 
@@ -2560,6 +2559,31 @@
       .np-btn-row { gap: 18px !important; }
     }
 
+
+    @media (max-width: 768px) {
+      footer.bottom-deck {
+        display: flex !important;
+        position: fixed !important;
+        left: 8px !important;
+        right: 8px !important;
+        bottom: max(8px, env(safe-area-inset-bottom)) !important;
+        height: 64px !important;
+        z-index: 60 !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        padding: 0 12px !important;
+      }
+      .deck-controls-col {
+        display: flex !important;
+        width: auto !important;
+        flex-shrink: 0 !important;
+        align-items: center !important;
+      }
+      .deck-timeline-row {
+        display: none !important;
+      }
+    }
+
 </style>
 </head>
 <body>
@@ -2776,7 +2800,6 @@
         <div class="discovery-grid" id="likedSongsGrid"></div>
       </div>
 
-    </main>
     </main>
 
     <!-- Collapsible Synced Lyrics Side Canvas -->
@@ -4836,5 +4859,35 @@
       </div>
     </div>
   </div>
+
+  <script>
+    function stopWebsiteAudioOnClose() {
+      try {
+        if (typeof audio !== 'undefined' && audio) {
+          audio.pause();
+          audio.removeAttribute('src');
+          audio.load();
+        }
+      } catch (e) {}
+      try {
+        if (window.hlsInstance) {
+          window.hlsInstance.destroy();
+          window.hlsInstance = null;
+        }
+      } catch (e) {}
+      try {
+        if (typeof stopYtPlayer === 'function') stopYtPlayer();
+      } catch (e) {}
+      try {
+        if ('mediaSession' in navigator) {
+          navigator.mediaSession.playbackState = 'none';
+          navigator.mediaSession.metadata = null;
+        }
+      } catch (e) {}
+    }
+    window.addEventListener('pagehide', stopWebsiteAudioOnClose);
+    window.addEventListener('beforeunload', stopWebsiteAudioOnClose);
+    window.addEventListener('unload', stopWebsiteAudioOnClose);
+  </script>
 </body>
 </html>
