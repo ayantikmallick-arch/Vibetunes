@@ -195,7 +195,7 @@
           <table><thead><tr><th>Title</th><th>Subtitle</th><th>Tracks</th><th>Action</th></tr></thead>
           <tbody>${d.playlists.map(p=>`<tr><td>${esc(p.title)}</td><td>${esc(p.subtitle)}</td><td>${p.count}</td><td><button class="btn btn-danger" onclick="AdminUI.delPlaylist('${esc(p.id)}')">Delete</button></td></tr>`).join('')}</tbody></table></div>`;
       } else if (sec === 'ai') {
-        const d = await api('/api/admin/ai');
+        const [d, rot] = await Promise.all([api('/api/admin/ai'), api('/api/admin/rotato')]);
         c.innerHTML = `<div class="card"><div class="card-title">AI Control Center</div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
             <label>Model: <input id="aiModelInp" value="${esc(d.aiConfig.primaryModel)}"></label>
@@ -208,6 +208,19 @@
             <button class="btn btn-primary" onclick="AdminUI.testAi()">Test Prompt</button>
           </div>
           <pre id="aiTestOut" style="margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:#d4d4d8;white-space:pre-wrap;"></pre>
+        </div>
+        <div class="card"><div class="card-title">Rotato LLM Gateway (${esc(rot.gateway)})</div>
+          <table><thead><tr><th>Provider</th><th>Status</th><th>Default Model</th><th>Priority</th><th>Req / OK / Fail</th><th>Latency</th><th>Last Error</th><th>Actions</th></tr></thead>
+          <tbody>${(rot.providers||[]).map(p=>`<tr>
+            <td>${esc(p.name)}</td>
+            <td><span class="pill ${p.active?'ok':'err'}">${p.active?'Active':'Inactive'}</span></td>
+            <td><code>${esc(p.defaultModel)}</code></td>
+            <td>${p.priority}</td>
+            <td>${p.requests} / ${p.successes} / ${p.failures}</td>
+            <td>${p.lastLatencyMs!=null?p.lastLatencyMs+' ms':'—'}</td>
+            <td style="color:#fca5a5;">${esc(p.lastError||'')}</td>
+            <td><button class="btn" onclick="AdminUI.testRotato('${esc(p.id)}')">Test</button> <button class="btn" onclick="AdminUI.toggleRotato('${esc(p.id)}',${!p.active})">${p.active?'Disable':'Enable'}</button></td>
+          </tr>`).join('')}</tbody></table>
         </div>`;
       } else if (sec === 'integrations') {
         const d = await api('/api/admin/integrations');
@@ -302,6 +315,8 @@
     delPlaylist: async (id) => { if (confirm('Delete playlist?')) { await api(`/api/admin/playlists?id=${encodeURIComponent(id)}`, { method: 'DELETE' }); loadSection('playlists'); } },
     saveAi: async () => { await api('/api/admin/ai', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ primaryModel: document.getElementById('aiModelInp').value, rateLimitPerMin: Number(document.getElementById('aiRateInp').value) }) }); alert('AI Config saved'); },
     testAi: async () => { const d = await api('/api/admin/ai/test', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ prompt: document.getElementById('aiTestPrompt').value }) }); document.getElementById('aiTestOut').textContent = `${d.latencyMs} ms:\n${d.response}`; },
+    testRotato: async (id) => { const d = await api('/api/admin/rotato/test', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id }) }); alert(`${id}: ${d.ok?'OK':'FAIL'} (${d.latencyMs} ms) — ${d.error||'Models: '+d.modelsCount}`); loadSection('ai'); },
+    toggleRotato: async (id, active) => { await api('/api/admin/rotato', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id, active }) }); loadSection('ai'); },
     testInt: async (id) => { const d = await api('/api/admin/integrations/test', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id }) }); alert(`${id}: ${d.ok ? 'OK' : 'FAIL'} (${d.latencyMs} ms) — ${d.detail}`); loadSection('integrations'); },
     toggleInt: async (id, enabled) => { await api('/api/admin/integrations', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id, enabled }) }); loadSection('integrations'); },
     saveCms: async () => { await api('/api/admin/cms', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ heroTitle: document.getElementById('cmsHero').value, announcement: document.getElementById('cmsAnn').value, heroBannerUrl: document.getElementById('cmsBanner').value }) }); alert('CMS Published'); },

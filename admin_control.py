@@ -445,6 +445,35 @@ def admin_playlists():
     return jsonify({"status": True})
 
 
+@admin_bp.route("/api/admin/rotato", methods=["GET", "POST"])
+@require_admin("ai:read")
+def admin_rotato_providers():
+    from rotato_client import get_admin_snapshot, update_provider_config
+    if request.method == "GET":
+        return jsonify({"status": True, "gateway": os.environ.get("ROTATO_BASE_URL", "https://rotato-kg3t.onrender.com"), "providers": get_admin_snapshot()})
+    if not _has_perm(request.admin_role, "*"):
+        return jsonify({"status": False, "error": "Only SUPER_ADMIN can update Rotato providers."}), 403
+    body = request.get_json() or {}
+    pid = str(body.get("id", "")).strip()
+    ok = update_provider_config(pid, active=body.get("active"), default_model=body.get("defaultModel"), priority=body.get("priority"))
+    if not ok:
+        return jsonify({"status": False, "error": "Unknown provider"}), 404
+    _append_audit(request.admin_user["email"], request.admin_role, "rotato_provider_update", pid, "ok", body)
+    return jsonify({"status": True, "providers": get_admin_snapshot()})
+
+
+@admin_bp.route("/api/admin/rotato/test", methods=["POST"])
+@require_admin("ai:read")
+def admin_rotato_test():
+    from rotato_client import call_provider, list_provider_models
+    body = request.get_json() or {}
+    pid = str(body.get("id", "groq")).strip()
+    models = list_provider_models(pid, timeout_sec=6.0)
+    txt, err, ms = call_provider(pid, "Reply OK.", task="fast_query", timeout_sec=6.0, max_tokens=16)
+    _append_audit(request.admin_user["email"], request.admin_role, "rotato_provider_test", pid, "ok" if txt else "fail", {"latencyMs": ms, "error": err})
+    return jsonify({"status": True, "id": pid, "ok": bool(txt), "latencyMs": ms, "error": err, "modelsCount": len(models), "sampleModels": models[:6]})
+
+
 @admin_bp.route("/api/admin/ai", methods=["GET", "POST"])
 @require_admin("ai:read")
 def admin_ai_center():

@@ -94,8 +94,16 @@ def _parse_json_array(raw_text: str) -> list:
         return []
 
 
-def _call_groq_first(prompt: str, timeout_sec: float = 4.0) -> str:
-    """Use Groq first for ultra-fast AI Mood DJ reasoning, with Gemini/parallel fallback."""
+def _call_groq_first(prompt: str, timeout_sec: float = 4.0, task: str = "mood_analysis") -> tuple[str, str]:
+    """Route through central Rotato gateway first, falling back to direct Groq/Gemini."""
+    try:
+        from rotato_client import route_chat
+        txt, used_provider = route_chat(prompt, task=task, timeout_sec=timeout_sec)
+        if txt:
+            return txt, f"rotato:{used_provider}"
+    except Exception:
+        pass
+
     groq_key = (os.environ.get("OPENAI_GROQ_API_KEYS") or os.environ.get("GROQ_API_KEY") or "").split(",")[0].strip()
     groq_url = (os.environ.get("OPENAI_GROQ_BASE_URL") or "https://api.groq.com/openai/v1").strip().rstrip("/")
     if groq_key:
@@ -115,10 +123,11 @@ def _call_groq_first(prompt: str, timeout_sec: float = 4.0) -> str:
                 choices = (r.json() or {}).get("choices") or []
                 txt = ((choices[0].get("message") or {}).get("content") or "").strip() if choices else ""
                 if txt:
-                    return txt
+                    return txt, "direct:groq"
         except Exception:
             pass
-    return _call_gemini_json(prompt, timeout_sec=timeout_sec)
+    gem = _call_gemini_json(prompt, timeout_sec=timeout_sec)
+    return gem, ("direct:gemini" if gem else "fallback")
 
 
 def _parse_dj_object(raw_text: str) -> dict:
@@ -214,7 +223,7 @@ def ai_mood_dj():
             f"Liked artists context: {', '.join(a for a in liked_artists if a) or 'varied'}\n"
             "Provide 7 real, popular, searchable song queries."
         )
-        raw_ai = _call_groq_first(ai_prompt, timeout_sec=4.0)
+        raw_ai, provider_used = _call_groq_first(ai_prompt, timeout_sec=4.5, task="playlist_generation")
         parsed_obj = _parse_dj_object(raw_ai)
         plan = parsed_obj.get("tracks") or []
         if plan:
@@ -268,6 +277,7 @@ def ai_mood_dj():
     return jsonify({
         "status": True,
         "aiPowered": ai_used,
+        "providerUsed": locals().get("provider_used", "cache"),
         "mood": inferred_mood,
         "energyArc": energy_arc,
         "prompt": prompt_text,
