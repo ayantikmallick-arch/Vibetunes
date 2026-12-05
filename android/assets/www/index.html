@@ -2314,6 +2314,7 @@
     </div>
 
     <!-- TAB 3: LIKED SONGS VIEW -->
+    <div class="tab-view" id="viewPlaylists"><div id="apkPlaylistsHubHost"></div></div>
     <div class="tab-view" id="viewLiked">
       <div class="section-header-title">
         <span>Liked Songs</span>
@@ -2709,6 +2710,10 @@
     <button class="dock-tab-btn" id="dockBtnSearch" onclick="switchTab('search')">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
       <span>Search</span>
+    </button>
+    <button class="dock-tab-btn" id="dockBtnPlaylists" onclick="switchTab('playlists')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/></svg>
+      <span>Playlists</span>
     </button>
     <button class="dock-tab-btn" id="dockBtnLiked" onclick="switchTab('liked')">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
@@ -3207,6 +3212,10 @@
         document.getElementById('dockBtnSearch').classList.add('active');
         const input = document.getElementById('searchInput');
         if (input) setTimeout(() => input.focus(), 100);
+      } else if (tab === 'playlists') {
+        document.getElementById('viewPlaylists').classList.add('active');
+        document.getElementById('dockBtnPlaylists').classList.add('active');
+        if (window.VibeTunesPlaylistsHub) VibeTunesPlaylistsHub.render('#apkPlaylistsHubHost', true);
       } else if (tab === 'liked') {
         document.getElementById('viewLiked').classList.add('active');
         document.getElementById('dockBtnLiked').classList.add('active');
@@ -5177,6 +5186,8 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
         if (nameEl) nameEl.textContent = apkCurrentUser.name || 'VibeTunes User';
         if (emailEl) emailEl.textContent = apkCurrentUser.email || 'Account Connected';
         if (avatarEl) avatarEl.src = apkCurrentUser.photo || './static/fallback_cover.svg';
+        const badge = document.querySelector('.vt-avatar-edit-badge');
+        if (badge) badge.style.display = isGoogleAccountUser(apkCurrentUser) ? 'none' : 'flex';
         if (authBtnEl) { authBtnEl.textContent = 'Sign Out'; authBtnEl.className = 'btn-pill-dark'; }
       }
       if (statLiked) statLiked.textContent = String(userLikedList.length);
@@ -5704,16 +5715,25 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
       document.getElementById('vtHubModal').classList.remove('open');
     }
 
+    
+    function isGoogleAccountUser(u) {
+      if (!u) return false;
+      if (u.provider === 'google') return true;
+      const ph = String(u.photo || '');
+      return ph.includes('googleusercontent.com') || ph.includes('ggpht.com');
+    }
+
     function openProfileEditModal() {
       if (!apkCurrentUser) { switchTab('account'); return; }
+      const isGooglePic = isGoogleAccountUser(apkCurrentUser);
       openVtHubModal('Edit Profile', `
-        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:12px;">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:12px;">
           <img id="editProfPreview" src="${escapeHtml(apkCurrentUser.photo || './static/fallback_cover.svg')}" style="width:74px;height:74px;border-radius:50%;object-fit:cover;border:2px solid var(--vt-accent);" />
+          ${isGooglePic ? '<div style="font-size:0.72rem;color:#9ba1b0;">Profile picture synced from Google (locked)</div>' : ''}
         </div>
         <label class="vt-field-label">Display Name</label>
         <input class="vt-input" id="editProfName" value="${escapeHtml(apkCurrentUser.name || '')}" placeholder="Your name" />
-        <label class="vt-field-label">Avatar Image URL</label>
-        <input class="vt-input" id="editProfPhoto" value="${escapeHtml(apkCurrentUser.photo || '')}" placeholder="https://..." oninput="const p=document.getElementById('editProfPreview'); if(p && this.value) p.src=this.value;" />
+        ${isGooglePic ? '' : '<label class="vt-field-label">Avatar Image URL</label><input class="vt-input" id="editProfPhoto" value="' + escapeHtml(apkCurrentUser.photo || '') + '" placeholder="https://..." oninput="const p=document.getElementById(\'editProfPreview\'); if(p && this.value) p.src=this.value;" />'}
         <label class="vt-field-label">Email</label>
         <input class="vt-input" value="${escapeHtml(apkCurrentUser.email || '')}" disabled style="opacity:0.6;" />
         <button type="button" class="vt-btn-primary" onclick="saveProfileEdits()">Save Profile</button>
@@ -5724,7 +5744,8 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     function saveProfileEdits() {
       if (!apkCurrentUser) return;
       const name = (document.getElementById('editProfName').value || '').trim();
-      const photo = (document.getElementById('editProfPhoto').value || '').trim();
+      const photoEl = document.getElementById('editProfPhoto');
+      const photo = (!isGoogleAccountUser(apkCurrentUser) && photoEl) ? (photoEl.value || '').trim() : '';
       if (name) apkCurrentUser.name = name;
       if (photo) apkCurrentUser.photo = photo;
       const s = JSON.stringify(apkCurrentUser);
@@ -6026,5 +6047,6 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
   </script>
   <script src="./static/spotify_import.js"></script>
   <script src="./static/youtube_music_sync.js"></script>
+  <script src="./static/playlists_hub.js"></script>
 </body>
 </html>

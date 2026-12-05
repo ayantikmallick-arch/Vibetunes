@@ -2641,6 +2641,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
         <span>Search</span>
       </button>
+      <button class="nav-tab-pill" id="tabBtnPlaylists" onclick="switchMainTab('playlists')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <span>Playlists</span>
+      </button>
       <button class="nav-tab-pill" id="tabBtnLiked" onclick="switchMainTab('liked')">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
         <span>Liked (<span id="likedCountLabel">0</span>)</span>
@@ -2815,6 +2819,7 @@
       <!-- ======================================================== -->
       <!-- TAB 3: LIKED SONGS VIEW                                  -->
       <!-- ======================================================== -->
+      <div class="tab-page-view" id="viewPlaylists" style="display:none;"><div id="webPlaylistsHubHost"></div></div>
       <div class="tab-page-view" id="viewLiked" style="display:none;">
         <div class="liked-view-hero">
           <div class="liked-hero-icon-box">
@@ -3335,6 +3340,7 @@
       document.getElementById('tabBtnHome').classList.toggle('active', tab === 'home');
       document.getElementById('tabBtnSearch').classList.toggle('active', tab === 'search');
       document.getElementById('tabBtnLiked').classList.toggle('active', tab === 'liked');
+      const plBtn = document.getElementById('tabBtnPlaylists'); if (plBtn) plBtn.classList.toggle('active', tab === 'playlists');
 
       // Update Views
       const homeView = document.getElementById('viewHome');
@@ -3344,6 +3350,7 @@
       homeView.style.display = tab === 'home' ? 'block' : 'none';
       searchView.style.display = tab === 'search' ? 'block' : 'none';
       likedView.style.display = tab === 'liked' ? 'block' : 'none';
+      const plView = document.getElementById('viewPlaylists'); if (plView) plView.style.display = tab === 'playlists' ? 'block' : 'none';
 
       const arena = document.getElementById('arenaMain');
       if (arena) arena.scrollTop = 0;
@@ -3357,6 +3364,8 @@
         if (input) {
           setTimeout(() => input.focus(), 80);
         }
+      } else if (tab === 'playlists') {
+        if (window.VibeTunesPlaylistsHub) VibeTunesPlaylistsHub.render('#webPlaylistsHubHost', false);
       } else if (tab === 'liked') {
         renderLikedSongsView();
       }
@@ -4921,5 +4930,6 @@
   </script>
   <script src="/static/spotify_import.js"></script>
   <script src="/static/youtube_music_sync.js"></script>
+  <script src="/static/playlists_hub.js"></script>
 </body>
 </html>
