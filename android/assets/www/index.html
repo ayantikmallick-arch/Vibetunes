@@ -2413,6 +2413,11 @@
             <span class="vt-row-body"><div class="vt-row-title">Liked Songs</div><div class="vt-row-sub">Your favourite tracks</div></span>
             <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
           </button>
+          <button type="button" class="vt-list-row" onclick="VibeTunesSpotifyImport.open({isApk:true})">
+            <span class="vt-row-icon" style="background:rgba(30,215,96,0.14);color:#1ed760;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Import Spotify Playlist</div><div class="vt-row-sub">Free CSV import &amp; song matching</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
           <button type="button" class="vt-list-row" onclick="openDownloadsModal()">
             <span class="vt-row-icon" style="background:rgba(99,102,241,0.14);color:#818cf8;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
             <span class="vt-row-body"><div class="vt-row-title">Downloads</div><div class="vt-row-sub">Listen offline</div></span>
@@ -6010,5 +6015,6 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
       setTimeout(restoreResumeStateOnBoot, 350);
     });
   </script>
+  <script src="./static/spotify_import.js"></script>
 </body>
 </html>
