@@ -60,6 +60,9 @@ CORS(app, resources={r"/*": {"origins": "*"}})
 from youtube_integration import yt_bp
 app.register_blueprint(yt_bp)
 
+from ai_features import ai_bp
+app.register_blueprint(ai_bp)
+
 
 @app.after_request
 def ensure_universal_cors(response):

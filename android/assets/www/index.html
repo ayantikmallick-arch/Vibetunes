@@ -2414,6 +2414,16 @@
             <span class="vt-row-body"><div class="vt-row-title">Liked Songs</div><div class="vt-row-sub">Your favourite tracks</div></span>
             <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
           </button>
+          <button type="button" class="vt-list-row" onclick="VibeTunesAI.open('dj',{isApk:true})">
+            <span class="vt-row-icon" style="background:rgba(168,85,247,0.16);color:#c084fc;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">AI Mood DJ</div><div class="vt-row-sub">Natural-language mood sessions</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+          <button type="button" class="vt-list-row" onclick="VibeTunesAI.open('dna',{isApk:true})">
+            <span class="vt-row-icon" style="background:rgba(56,189,248,0.14);color:#38bdf8;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg></span>
+            <span class="vt-row-body"><div class="vt-row-title">Music Personality DNA</div><div class="vt-row-sub">Listening analytics &amp; shareable card</div></span>
+            <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
           <button type="button" class="vt-list-row" onclick="VibeTunesSpotifyImport.open({isApk:true})">
             <span class="vt-row-icon" style="background:rgba(30,215,96,0.14);color:#1ed760;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
             <span class="vt-row-body"><div class="vt-row-title">Import Spotify Playlist</div><div class="vt-row-sub">Free CSV import &amp; song matching</div></span>
@@ -6048,5 +6058,6 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
   <script src="./static/spotify_import.js"></script>
   <script src="./static/youtube_music_sync.js"></script>
   <script src="./static/playlists_hub.js"></script>
+  <script src="./static/ai_features.js"></script>
 </body>
 </html>
