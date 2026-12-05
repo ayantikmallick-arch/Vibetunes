@@ -274,6 +274,18 @@ def app_player():
     return render_template("app.html")
 
 
+@app.route("/privacy")
+def privacy_page():
+    """Public Privacy Policy for Web, Android APK & Google OAuth verification"""
+    return render_template("privacy.html")
+
+
+@app.route("/terms")
+def terms_page():
+    """Public Terms of Service for Web, Android APK & Google OAuth verification"""
+    return render_template("terms.html")
+
+
 # ==========================================
 # INTELLIGENT PLAYLIST & VIBE APIS
 # ==========================================

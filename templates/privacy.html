@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — VibeTunes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#09090D; --card:#12131A; --border:rgba(255,255,255,0.09); --text:#f4f5f8; --muted:#9ba1b0; --accent:#A855F7; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { background:var(--bg); color:var(--text); font-family:'Plus Jakarta Sans',sans-serif; line-height:1.65; padding:32px 18px 64px; }
+    .wrap { max-width:820px; margin:0 auto; background:var(--card); border:1px solid var(--border); border-radius:18px; padding:32px; }
+    .top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:24px; flex-wrap:wrap; }
+    .brand { display:flex; align-items:center; gap:10px; text-decoration:none; color:#fff; font-weight:800; font-size:1.1rem; }
+    .brand img { width:34px; height:34px; border-radius:8px; object-fit:cover; }
+    .back { color:var(--accent); text-decoration:none; font-size:0.86rem; font-weight:700; }
+    h1 { font-size:clamp(1.6rem,3vw,2.1rem); font-weight:800; margin-bottom:6px; }
+    .date { color:var(--muted); font-size:0.84rem; margin-bottom:24px; }
+    h2 { font-size:1.08rem; font-weight:700; margin:22px 0 8px; color:#fff; }
+    p, li { color:#d4d4d8; font-size:0.93rem; }
+    ul { padding-left:20px; margin-top:6px; }
+    li { margin-bottom:6px; }
+    a { color:var(--accent); }
+    @media (max-width:520px) { .wrap { padding:22px 18px; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="top">
+      <a href="/" class="brand"><img src="/static/logo.jpg" alt="VibeTunes"><span>VibeTunes</span></a>
+      <a href="/app" class="back">&larr; Back to VibeTunes</a>
+    </div>
+    <h1>Privacy Policy</h1>
+    <div class="date">Effective Date: December 5, 2026</div>
+
+    <p>VibeTunes ("we", "our", "us") respects your privacy. This Privacy Policy explains how we collect, use, store, and protect information when you use our website (<a href="https://vibetunes-six.vercel.app">vibetunes-six.vercel.app</a>) and Android application.</p>
+
+    <h2>1. Information We Collect</h2>
+    <ul>
+      <li><strong>Account Information:</strong> When you sign in via Google, Email, or Phone OTP (powered by Firebase Authentication), we receive your user ID, display name, email address or phone number, and profile photo URL.</li>
+      <li><strong>Library &amp; Playback Preferences:</strong> Liked songs, custom playlists, listening history, playback resume position, and app settings (theme, audio quality, equalizer, sync preferences).</li>
+      <li><strong>Optional Connected Accounts (YouTube Data API v3):</strong> If you explicitly connect your Google account to import YouTube Music playlists, we request read-only playlist access (<code>youtube.readonly</code>) to read your playlist titles, thumbnails, and track metadata.</li>
+      <li><strong>CSV Imports:</strong> If you upload a Spotify playlist CSV file, only the parsed track metadata is processed to match tracks inside VibeTunes.</li>
+    </ul>
+
+    <h2>2. How We Use Information</h2>
+    <ul>
+      <li>Authenticate your account and synchronize your playlists, liked songs, and settings across sessions.</li>
+      <li>Import and periodically synchronize playlist metadata when enabled by you.</li>
+      <li>Improve track matching and personalized song suggestions inside VibeTunes.</li>
+    </ul>
+
+    <h2>3. Google API Services &amp; Token Security</h2>
+    <ul>
+      <li>VibeTunes' use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.</li>
+      <li>OAuth refresh and access tokens are encrypted on the backend server using AES-256-GCM and are never exposed in client-side code, Android APKs, logs, or public databases.</li>
+      <li>VibeTunes never downloads, scrapes, or caches YouTube audio streams.</li>
+    </ul>
+
+    <h2>4. Data Retention &amp; Deletion</h2>
+    <p>You may disconnect your Google account, clear your listening history, delete imported playlists, or delete your account data directly from the Account or Settings menu inside VibeTunes at any time. Disconnecting revokes your OAuth token with Google.</p>
+
+    <h2>5. Contact</h2>
+    <p>For privacy requests or questions, use the <strong>Help &amp; Send Feedback</strong> option in VibeTunes or review our <a href="/terms">Terms of Service</a>.</p>
+  </main>
+</body>
+</html>
