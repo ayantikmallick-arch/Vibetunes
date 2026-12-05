@@ -294,22 +294,16 @@ def _parse_yt_title_artist(raw_title: str, video_owner_channel: str) -> tuple[st
 
 
 def _ai_clean_query_fast(title: str, artist: str) -> str:
-    """Fast <350ms AI/heuristic query cleanup for noisy YouTube/Spotify titles."""
-    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        return ""
+    """Fast <400ms parallel AI query cleanup across configured providers."""
     try:
-        r = requests.post(
-            f"https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key={api_key}",
-            json={"contents": [{"parts": [{"text": f"Return ONLY clean 'Song Title Artist' for music search, no quotes: {title} {artist}"}]}]},
-            timeout=0.35,
+        from ai_parallel import fast_ai_complete
+        txt = fast_ai_complete(
+            f"Return ONLY clean 'Song Title Artist' for music search, no quotes: {title} {artist}",
+            timeout_sec=0.38,
         )
-        if r.status_code == 200:
-            txt = (((r.json().get("candidates") or [{}])[0].get("content") or {}).get("parts") or [{}])[0].get("text", "")
-            return _normalize_meta(txt)
+        return _normalize_meta(txt) if txt else ""
     except Exception:
-        pass
-    return ""
+        return ""
 
 
 def _score_candidates(clean_t: str, clean_a: str, isrc: str, candidates: list) -> tuple[int, int, dict | None]:
