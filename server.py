@@ -63,6 +63,9 @@ app.register_blueprint(yt_bp)
 from ai_features import ai_bp
 app.register_blueprint(ai_bp)
 
+from admin_control import admin_bp
+app.register_blueprint(admin_bp)
+
 
 @app.after_request
 def ensure_universal_cors(response):

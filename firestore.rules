@@ -25,6 +25,20 @@ service cloud.firestore {
       }
     }
 
+    // Admin, audit, moderation & platform config collections are strictly server-only
+    match /admins/{docId} {
+      allow read, write: if false;
+    }
+    match /auditLogs/{docId} {
+      allow read, write: if false;
+    }
+    match /platformSettings/{docId} {
+      allow read, write: if false;
+    }
+    match /moderation/{docId} {
+      allow read, write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

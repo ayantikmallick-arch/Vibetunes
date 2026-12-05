@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VibeTunes Admin Control Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <style>
+    :root { --bg:#09090D; --panel:#111218; --card:#161720; --border:rgba(255,255,255,0.08); --text:#f4f5f8; --muted:#9ba1b0; --accent:#A855F7; --green:#22c55e; --red:#ef4444; --amber:#f59e0b; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { background:var(--bg); color:var(--text); font-family:'Plus Jakarta Sans',sans-serif; min-height:100vh; display:flex; }
+    .sidebar { width:240px; background:var(--panel); border-right:1px solid var(--border); padding:16px 12px; display:flex; flex-direction:column; gap:4px; flex-shrink:0; }
+    .brand { display:flex; align-items:center; gap:10px; padding:8px 10px 16px; border-bottom:1px solid var(--border); margin-bottom:8px; }
+    .brand img { width:30px; height:30px; border-radius:8px; object-fit:cover; }
+    .brand span { font-weight:800; font-size:0.98rem; }
+    .nav-item { width:100%; text-align:left; padding:9px 12px; border-radius:10px; border:none; background:transparent; color:var(--muted); font-family:inherit; font-size:0.84rem; font-weight:600; cursor:pointer; }
+    .nav-item:hover { background:rgba(255,255,255,0.04); color:#fff; }
+    .nav-item.active { background:rgba(168,85,247,0.16); color:#e9d5ff; }
+    .main { flex:1; min-width:0; display:flex; flex-direction:column; }
+    .topbar { height:58px; border-bottom:1px solid var(--border); padding:0 20px; display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--panel); }
+    .content { flex:1; padding:20px; overflow-y:auto; max-width:1440px; width:100%; }
+    .grid-kpi { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:12px; margin-bottom:18px; }
+    .kpi { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; }
+    .kpi-lbl { font-size:0.74rem; color:var(--muted); font-weight:600; }
+    .kpi-val { font-size:1.45rem; font-weight:800; margin-top:4px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:16px; }
+    .card-title { font-size:0.95rem; font-weight:800; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+    table { width:100%; border-collapse:collapse; font-size:0.8rem; }
+    th, td { text-align:left; padding:9px 10px; border-bottom:1px solid rgba(255,255,255,0.05); }
+    th { color:var(--muted); font-weight:700; font-size:0.73rem; text-transform:uppercase; }
+    .btn { padding:7px 12px; border-radius:8px; border:1px solid var(--border); background:#1f2130; color:#fff; font-family:inherit; font-size:0.76rem; font-weight:700; cursor:pointer; }
+    .btn-primary { background:var(--accent); border-color:var(--accent); }
+    .btn-danger { background:rgba(239,68,68,0.14); border-color:rgba(239,68,68,0.35); color:#fca5a5; }
+    .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:0.68rem; font-weight:700; background:rgba(168,85,247,0.16); color:#d8b4fe; }
+    .pill.ok { background:rgba(34,197,94,0.15); color:#4ade80; }
+    .pill.err { background:rgba(239,68,68,0.15); color:#fca5a5; }
+    input, select, textarea { background:#0d0e14; border:1px solid var(--border); border-radius:8px; color:#fff; padding:8px 10px; font-family:inherit; font-size:0.82rem; }
+    .gate { max-width:440px; margin:80px auto; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:28px; text-align:center; }
+    .mobile-menu-btn { display:none; }
+    @media (max-width:860px) {
+      .sidebar { position:fixed; left:-260px; top:0; bottom:0; z-index:90; transition:left 0.2s ease-out; }
+      .sidebar.open { left:0; }
+      .mobile-menu-btn { display:inline-flex; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" id="adminSidebar">
+    <div class="brand">
+      <img src="/static/logo.jpg" alt="VibeTunes" onerror="this.src='/static/fallback_cover.svg';">
+      <span>Admin Control</span>
+    </div>
+    <button class="nav-item active" onclick="AdminUI.nav('overview', this)">Overview</button>
+    <button class="nav-item" onclick="AdminUI.nav('users', this)">User Management</button>
+    <button class="nav-item" onclick="AdminUI.nav('catalogue', this)">Music Catalogue</button>
+    <button class="nav-item" onclick="AdminUI.nav('playlists', this)">Playlists</button>
+    <button class="nav-item" onclick="AdminUI.nav('ai', this)">AI Control Center</button>
+    <button class="nav-item" onclick="AdminUI.nav('integrations', this)">API &amp; Integrations</button>
+    <button class="nav-item" onclick="AdminUI.nav('cms', this)">Homepage CMS</button>
+    <button class="nav-item" onclick="AdminUI.nav('analytics', this)">Analytics</button>
+    <button class="nav-item" onclick="AdminUI.nav('moderation', this)">Moderation &amp; DMCA</button>
+    <button class="nav-item" onclick="AdminUI.nav('settings', this)">Platform Settings</button>
+    <button class="nav-item" onclick="AdminUI.nav('health', this)">System Health</button>
+    <button class="nav-item" onclick="AdminUI.nav('audit', this)">Audit Logs</button>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="btn mobile-menu-btn" onclick="document.getElementById('adminSidebar').classList.toggle('open')">Menu</button>
+        <strong id="sectionHeading" style="font-size:0.98rem;">Overview</strong>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="adminIdentityBadge" class="pill">Checking session...</span>
+        <a href="/app" class="btn" style="text-decoration:none;">Open App</a>
+      </div>
+    </header>
+    <main class="content" id="adminContent">
+      <div class="gate">Verifying Firebase administrator session...</div>
+    </main>
+  </div>
+
+<script>
+(function () {
+  let idToken = '';
+  let adminProfile = null;
+  let currentSection = 'overview';
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  async function api(path, opts) {
+    const headers = Object.assign({ 'Authorization': `Bearer ${idToken}` }, (opts && opts.headers) || {});
+    const r = await fetch(path, Object.assign({}, opts, { headers }));
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || data.status === false) throw new Error(data.error || `HTTP ${r.status}`);
+    return data;
+  }
+
+  async function initAuth() {
+    const cfg = await (await fetch('/api/auth/firebase-config')).json();
+    if (!firebase.apps.length) firebase.initializeApp(cfg);
+    firebase.auth().onAuthStateChanged(async (user) => {
+      const content = document.getElementById('adminContent');
+      const badge = document.getElementById('adminIdentityBadge');
+      if (!user) {
+        badge.textContent = 'Signed Out';
+        content.innerHTML = `<div class="gate">
+          <h2 style="margin-bottom:8px;">Admin Sign In Required</h2>
+          <p style="color:var(--muted);font-size:0.86rem;margin-bottom:18px;">Sign in with an authorized administrator Firebase account.</p>
+          <button class="btn btn-primary" onclick="AdminUI.googleSignIn()">Sign in with Google</button>
+        </div>`;
+        return;
+      }
+      idToken = await user.getIdToken();
+      try {
+        const me = await api('/api/admin/me');
+        adminProfile = me;
+        badge.textContent = `${me.user.email} (${me.role})`;
+        loadSection(currentSection);
+      } catch (e) {
+        badge.textContent = 'Access Denied';
+        content.innerHTML = `<div class="gate">
+          <h2 style="color:#fca5a5;margin-bottom:8px;">403 — Access Denied</h2>
+          <p style="color:var(--muted);font-size:0.84rem;margin-bottom:16px;">${esc(e.message)}</p>
+          <button class="btn" onclick="firebase.auth().signOut()">Sign Out</button>
+        </div>`;
+      }
+    });
+  }
+
+  async function loadSection(sec) {
+    currentSection = sec;
+    document.getElementById('adminSidebar').classList.remove('open');
+    const c = document.getElementById('adminContent');
+    c.innerHTML = '<div style="color:var(--muted);padding:24px;">Loading...</div>';
+    try {
+      if (sec === 'overview') {
+        const d = await api('/api/admin/overview');
+        const m = d.metrics;
+        c.innerHTML = `
+          <div class="grid-kpi">
+            <div class="kpi"><div class="kpi-lbl">Registered Users</div><div class="kpi-val">${m.registeredUsers}</div></div>
+            <div class="kpi"><div class="kpi-lbl">Daily Active Users</div><div class="kpi-val">${m.dailyActiveUsers}</div></div>
+            <div class="kpi"><div class="kpi-lbl">Monthly Active Users</div><div class="kpi-val">${m.monthlyActiveUsers}</div></div>
+            <div class="kpi"><div class="kpi-lbl">Catalogue Tracks</div><div class="kpi-val">${m.totalCatalogueTracks}</div></div>
+            <div class="kpi"><div class="kpi-lbl">Editorial Playlists</div><div class="kpi-val">${m.totalPlaylists}</div></div>
+            <div class="kpi"><div class="kpi-lbl">Listening Events</div><div class="kpi-val">${m.totalListeningEvents}</div></div>
+            <div class="kpi"><div class="kpi-lbl">Open Moderation</div><div class="kpi-val">${m.openModerationCases}</div></div>
+          </div>
+          <div class="card"><div class="card-title">Top Artists &amp; Songs (Measured)</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;">
+              <div><strong style="font-size:0.8rem;">Top Artists</strong>${(d.topArtists||[]).map(a=>`<div style="font-size:0.8rem;margin-top:6px;">${esc(a.name)} — ${a.plays} plays</div>`).join('') || '<div style="color:var(--muted);font-size:0.8rem;margin-top:6px;">No play events yet</div>'}</div>
+              <div><strong style="font-size:0.8rem;">Top Songs</strong>${(d.topSongs||[]).map(s=>`<div style="font-size:0.8rem;margin-top:6px;">${esc(s.title)} — ${s.plays} plays</div>`).join('') || '<div style="color:var(--muted);font-size:0.8rem;margin-top:6px;">No play events yet</div>'}</div>
+            </div>
+          </div>
+          <div class="card"><div class="card-title">Recent Admin Activity</div>
+            <table><thead><tr><th>Time</th><th>Admin</th><th>Action</th><th>Target</th><th>Result</th></tr></thead>
+            <tbody>${(d.recentActivity||[]).map(a=>`<tr><td>${esc(a.timestamp)}</td><td>${esc(a.admin)}</td><td>${esc(a.action)}</td><td>${esc(a.target)}</td><td><span class="pill ok">${esc(a.result)}</span></td></tr>`).join('')}</tbody></table>
+          </div>`;
+      } else if (sec === 'users') {
+        const d = await api('/api/admin/users');
+        c.innerHTML = `<div class="card"><div class="card-title">User Directory (${d.total})</div>
+          <table><thead><tr><th>Email</th><th>Role</th><th>Status</th><th>Last Track</th><th>Actions</th></tr></thead>
+          <tbody>${d.users.map(u=>`<tr>
+            <td>${esc(u.email)}</td>
+            <td><select onchange="AdminUI.setUserRole('${esc(u.email)}', this.value)">${['USER','ANALYST','MODERATOR','MUSIC_MANAGER','SUPER_ADMIN'].map(r=>`<option ${u.role===r?'selected':''}>${r}</option>`).join('')}</select></td>
+            <td><span class="pill ${u.status==='active'?'ok':'err'}">${esc(u.status)}</span></td>
+            <td>${esc(u.lastTrack)}</td>
+            <td><button class="btn" onclick="AdminUI.toggleSuspend('${esc(u.email)}','${u.status==='active'?'suspended':'active'}')">${u.status==='active'?'Suspend':'Activate'}</button> <button class="btn btn-danger" onclick="AdminUI.deleteUser('${esc(u.email)}')">Delete</button></td>
+          </tr>`).join('')}</tbody></table></div>`;
+      } else if (sec === 'catalogue') {
+        const d = await api('/api/admin/catalogue');
+        c.innerHTML = `<div class="card"><div class="card-title">Catalogue (${d.total} tracks &bull; ${d.duplicates} duplicates &bull; ${d.brokenSources} broken URLs)</div>
+          <table><thead><tr><th>Title</th><th>Artist</th><th>Playlist</th><th>Stream</th><th>Actions</th></tr></thead>
+          <tbody>${d.tracks.slice(0, 60).map(t=>`<tr>
+            <td>${esc(t.title)}</td><td>${esc(t.artist)}</td><td>${esc(t.playlist)}</td>
+            <td><span class="pill ${t.hasStream?'ok':'err'}">${t.hasStream?'OK':'Missing'}</span></td>
+            <td><button class="btn" onclick="AdminUI.catAction('${esc(t.id)}','${t.featured?'unfeature':'feature'}')">${t.featured?'Unfeature':'Feature'}</button> <button class="btn btn-danger" onclick="AdminUI.catAction('${esc(t.id)}','${t.hidden?'unhide':'hide'}')">${t.hidden?'Unhide':'Hide'}</button></td>
+          </tr>`).join('')}</tbody></table></div>`;
+      } else if (sec === 'playlists') {
+        const d = await api('/api/admin/playlists');
+        c.innerHTML = `<div class="card"><div class="card-title">Editorial Playlists <button class="btn btn-primary" onclick="AdminUI.createPlaylist()">+ Create Playlist</button></div>
+          <table><thead><tr><th>Title</th><th>Subtitle</th><th>Tracks</th><th>Action</th></tr></thead>
+          <tbody>${d.playlists.map(p=>`<tr><td>${esc(p.title)}</td><td>${esc(p.subtitle)}</td><td>${p.count}</td><td><button class="btn btn-danger" onclick="AdminUI.delPlaylist('${esc(p.id)}')">Delete</button></td></tr>`).join('')}</tbody></table></div>`;
+      } else if (sec === 'ai') {
+        const d = await api('/api/admin/ai');
+        c.innerHTML = `<div class="card"><div class="card-title">AI Control Center</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <label>Model: <input id="aiModelInp" value="${esc(d.aiConfig.primaryModel)}"></label>
+            <label>Rate/min: <input id="aiRateInp" type="number" value="${d.aiConfig.rateLimitPerMin}" style="width:90px;"></label>
+            <button class="btn btn-primary" onclick="AdminUI.saveAi()">Save AI Config</button>
+          </div>
+          <div class="card-title" style="margin-top:14px;">Safe Prompt Playground</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="aiTestPrompt" style="flex:1;min-width:220px;" value="Suggest 2 calm Hindi acoustic tracks.">
+            <button class="btn btn-primary" onclick="AdminUI.testAi()">Test Prompt</button>
+          </div>
+          <pre id="aiTestOut" style="margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:#d4d4d8;white-space:pre-wrap;"></pre>
+        </div>`;
+      } else if (sec === 'integrations') {
+        const d = await api('/api/admin/integrations');
+        c.innerHTML = `<div class="card"><div class="card-title">API &amp; Integration Manager (${d.integrations.length} discovered)</div>
+          <table><thead><tr><th>Provider</th><th>Type</th><th>Configured</th><th>Enabled</th><th>Last Latency</th><th>Actions</th></tr></thead>
+          <tbody>${d.integrations.map(i=>`<tr>
+            <td>${esc(i.name)}</td><td>${esc(i.kind)}</td>
+            <td><span class="pill ${i.configured?'ok':'err'}">${i.configured?'Configured':'Missing'}</span></td>
+            <td><span class="pill ${i.enabled?'ok':'err'}">${i.enabled?'ON':'OFF'}</span></td>
+            <td>${i.lastLatencyMs != null ? i.lastLatencyMs + ' ms' : '—'}</td>
+            <td><button class="btn" onclick="AdminUI.testInt('${esc(i.id)}')">Test API</button> <button class="btn" onclick="AdminUI.toggleInt('${esc(i.id)}', ${!i.enabled})">${i.enabled?'Disable':'Enable'}</button></td>
+          </tr>`).join('')}</tbody></table></div>`;
+      } else if (sec === 'cms') {
+        const d = await api('/api/admin/cms');
+        const cms = d.cms;
+        c.innerHTML = `<div class="card"><div class="card-title">Homepage CMS</div>
+          <div style="display:grid;gap:10px;max-width:560px;">
+            <label>Hero Title<br><input id="cmsHero" style="width:100%;" value="${esc(cms.heroTitle)}"></label>
+            <label>Announcement Banner<br><input id="cmsAnn" style="width:100%;" value="${esc(cms.announcement)}"></label>
+            <label>Hero Banner URL<br><input id="cmsBanner" style="width:100%;" value="${esc(cms.heroBannerUrl)}"></label>
+            <button class="btn btn-primary" onclick="AdminUI.saveCms()">Publish Homepage Changes</button>
+          </div></div>`;
+      } else if (sec === 'analytics') {
+        const d = await api('/api/admin/analytics');
+        c.innerHTML = `<div class="card"><div class="card-title">Analytics (${d.totalEvents} events) <button class="btn btn-primary" onclick="AdminUI.exportCsv()">Export CSV</button></div>
+          <p style="color:var(--muted);font-size:0.78rem;margin-bottom:12px;">${esc(d.unavailableNote)}</p>
+          <pre style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;white-space:pre-wrap;">${esc(JSON.stringify({ popularGenres: d.popularGenres, popularLanguages: d.popularLanguages, topArtists: d.topArtists }, null, 2))}</pre></div>`;
+      } else if (sec === 'moderation') {
+        const d = await api('/api/admin/moderation');
+        c.innerHTML = `<div class="card"><div class="card-title">Moderation &amp; Copyright Queue <button class="btn btn-primary" onclick="AdminUI.newCase()">+ Log Case</button></div>
+          <table><thead><tr><th>ID</th><th>Type</th><th>Target</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>${d.cases.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.type)}</td><td>${esc(x.target)}</td><td><span class="pill">${esc(x.status)}</span></td><td><button class="btn" onclick="AdminUI.resolveCase('${esc(x.id)}')">Resolve</button></td></tr>`).join('')}</tbody></table></div>`;
+      } else if (sec === 'settings') {
+        const d = await api('/api/admin/settings');
+        const s = d.settings;
+        c.innerHTML = `<div class="card"><div class="card-title">Platform Settings</div>
+          <div style="display:grid;gap:10px;max-width:460px;">
+            <label>Brand Name<br><input id="setBrand" style="width:100%;" value="${esc(s.brandName)}"></label>
+            <label><input type="checkbox" id="setReg" ${s.registrationEnabled?'checked':''}> Allow New Registrations</label>
+            <label><input type="checkbox" id="setMaint" ${s.maintenanceMode?'checked':''}> Maintenance Mode</label>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-primary" onclick="AdminUI.saveSettings()">Save Settings</button>
+              <button class="btn btn-danger" onclick="AdminUI.clearCache()">Clear Server Caches</button>
+            </div>
+          </div></div>`;
+      } else if (sec === 'health') {
+        const d = await api('/api/admin/settings');
+        const ks = d.settings.killSwitch;
+        c.innerHTML = `<div class="card"><div class="card-title">System Health &amp; Global Kill Switch</div>
+          <div style="display:grid;gap:10px;max-width:460px;">
+            ${Object.entries(ks).map(([k, v]) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);"><span>Disable <b>${esc(k)}</b></span><button class="btn ${v?'btn-danger':''}" onclick="AdminUI.kill('${esc(k)}', ${!v})">${v?'DISABLED (Re-enable)':'Active (Kill)'}</button></div>`).join('')}
+          </div></div>`;
+      } else if (sec === 'audit') {
+        const d = await api('/api/admin/audit-logs');
+        c.innerHTML = `<div class="card"><div class="card-title">Immutable Audit Logs</div>
+          <table><thead><tr><th>Time</th><th>Admin</th><th>Role</th><th>Action</th><th>Target</th><th>Result</th></tr></thead>
+          <tbody>${d.logs.map(l=>`<tr><td>${esc(l.timestamp)}</td><td>${esc(l.admin)}</td><td>${esc(l.role)}</td><td>${esc(l.action)}</td><td>${esc(l.target)}</td><td>${esc(l.result)}</td></tr>`).join('')}</tbody></table></div>`;
+      }
+    } catch (e) {
+      c.innerHTML = `<div class="card" style="color:#fca5a5;">Error: ${esc(e.message)}</div>`;
+    }
+  }
+
+  window.AdminUI = {
+    googleSignIn: () => firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()),
+    nav: (sec, btn) => {
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.getElementById('sectionHeading').textContent = btn ? btn.textContent : sec;
+      loadSection(sec);
+    },
+    setUserRole: async (email, role) => { if (confirm(`Change ${email} role to ${role}?`)) { await api('/api/admin/users', { method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ email, role }) }); loadSection('users'); } },
+    toggleSuspend: async (email, status) => { if (confirm(`Set ${email} to ${status}?`)) { await api('/api/admin/users', { method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ email, status }) }); loadSection('users'); } },
+    deleteUser: async (email) => { if (confirm(`PERMANENTLY delete ${email}?`)) { await api('/api/admin/users', { method: 'DELETE', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ email }) }); loadSection('users'); } },
+    catAction: async (id, action) => { await api('/api/admin/catalogue', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id, action }) }); loadSection('catalogue'); },
+    createPlaylist: async () => { const title = prompt('Editorial playlist title:'); if (!title) return; await api('/api/admin/playlists', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ title }) }); loadSection('playlists'); },
+    delPlaylist: async (id) => { if (confirm('Delete playlist?')) { await api(`/api/admin/playlists?id=${encodeURIComponent(id)}`, { method: 'DELETE' }); loadSection('playlists'); } },
+    saveAi: async () => { await api('/api/admin/ai', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ primaryModel: document.getElementById('aiModelInp').value, rateLimitPerMin: Number(document.getElementById('aiRateInp').value) }) }); alert('AI Config saved'); },
+    testAi: async () => { const d = await api('/api/admin/ai/test', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ prompt: document.getElementById('aiTestPrompt').value }) }); document.getElementById('aiTestOut').textContent = `${d.latencyMs} ms:\n${d.response}`; },
+    testInt: async (id) => { const d = await api('/api/admin/integrations/test', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id }) }); alert(`${id}: ${d.ok ? 'OK' : 'FAIL'} (${d.latencyMs} ms) — ${d.detail}`); loadSection('integrations'); },
+    toggleInt: async (id, enabled) => { await api('/api/admin/integrations', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id, enabled }) }); loadSection('integrations'); },
+    saveCms: async () => { await api('/api/admin/cms', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ heroTitle: document.getElementById('cmsHero').value, announcement: document.getElementById('cmsAnn').value, heroBannerUrl: document.getElementById('cmsBanner').value }) }); alert('CMS Published'); },
+    exportCsv: async () => { const r = await fetch('/api/admin/analytics/export', { headers: { 'Authorization': `Bearer ${idToken}` } }); const b = await r.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'vibetunes_analytics.csv'; a.click(); },
+    newCase: async () => { const target = prompt('Reported item / URL / ID:'); if (!target) return; await api('/api/admin/moderation', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ target, type: 'copyright', copyrightNotice: true }) }); loadSection('moderation'); },
+    resolveCase: async (id) => { await api('/api/admin/moderation', { method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id, status: 'resolved' }) }); loadSection('moderation'); },
+    saveSettings: async () => { await api('/api/admin/settings', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ brandName: document.getElementById('setBrand').value, registrationEnabled: document.getElementById('setReg').checked, maintenanceMode: document.getElementById('setMaint').checked }) }); alert('Settings saved'); },
+    clearCache: async () => { if (confirm('Clear server search & feed caches?')) { await api('/api/admin/settings', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ clearCache: true }) }); alert('Caches cleared'); } },
+    kill: async (feature, disabled) => { if (confirm(`${disabled?'DISABLE':'RE-ENABLE'} ${feature}?`)) { await api('/api/admin/kill-switch', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ feature, disabled }) }); loadSection('health'); } }
+  };
+
+  initAuth();
+})();
+</script>
+</body>
+</html>
