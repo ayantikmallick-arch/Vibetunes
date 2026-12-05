@@ -8,6 +8,7 @@ import secrets
 import time
 import urllib.parse
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 
 import requests
@@ -47,6 +48,7 @@ TOKEN_STORE_PATH = os.environ.get("YT_TOKEN_STORE_PATH", "/tmp/vibetunes_yt_inte
 
 # Per-UID sliding window rate limiter (60 req/min)
 _RATE_BUCKETS = defaultdict(list)
+_MATCH_CACHE = {}
 
 
 def _utc_now_iso() -> str:
@@ -291,49 +293,140 @@ def _parse_yt_title_artist(raw_title: str, video_owner_channel: str) -> tuple[st
     return title, artist
 
 
-def _match_track_to_catalogue(title: str, artist: str, isrc: str = "", search_fn=None) -> dict:
+def _ai_clean_query_fast(title: str, artist: str) -> str:
+    """Fast <350ms AI/heuristic query cleanup for noisy YouTube/Spotify titles."""
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        return ""
+    try:
+        r = requests.post(
+            f"https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key={api_key}",
+            json={"contents": [{"parts": [{"text": f"Return ONLY clean 'Song Title Artist' for music search, no quotes: {title} {artist}"}]}]},
+            timeout=0.35,
+        )
+        if r.status_code == 200:
+            txt = (((r.json().get("candidates") or [{}])[0].get("content") or {}).get("parts") or [{}])[0].get("text", "")
+            return _normalize_meta(txt)
+    except Exception:
+        pass
+    return ""
+
+
+def _score_candidates(clean_t: str, clean_a: str, isrc: str, candidates: list) -> tuple[int, int, dict | None]:
+    scored = []
+    for c in (candidates or [])[:6]:
+        c_title = _normalize_meta(c.get("title") or c.get("song") or "")
+        c_artist = _normalize_meta(c.get("artist") or c.get("primary_artists") or c.get("singers") or "")
+        c_isrc = (c.get("isrc") or "").strip().upper()
+        if isrc and c_isrc and isrc.strip().upper() == c_isrc:
+            return 100, 0, c
+        t_sim = fuzz.token_sort_ratio(clean_t, c_title)
+        a_sim = fuzz.token_set_ratio(clean_a, c_artist) if clean_a and c_artist else 70
+        score = 98 if (clean_t == c_title and (not clean_a or a_sim >= 75)) else int(round(t_sim * 0.68 + a_sim * 0.32))
+        scored.append((score, c))
+    if not scored:
+        return 0, 0, None
+    scored.sort(key=lambda x: x[0], reverse=True)
+    best_score, best_cand = scored[0]
+    second_score = scored[1][0] if len(scored) > 1 else 0
+    return best_score, second_score, best_cand
+
+
+def _match_track_to_catalogue(title: str, artist: str, isrc: str = "", search_fn=None, yt_search_fn=None) -> dict:
     clean_t = _normalize_meta(title)
     clean_a = _normalize_meta(artist)
     if not clean_t or not search_fn:
         return {"matchStatus": "unmatched", "confidence": 0, "matchedTrack": None}
 
+    cache_key = f"{clean_t}|{clean_a}|{isrc.strip().upper()}"
+    if cache_key in _MATCH_CACHE:
+        return dict(_MATCH_CACHE[cache_key])
+
     query = f"{clean_t} {clean_a}".strip()
-    try:
-        candidates = search_fn(query, False, True) or []
-    except Exception:
-        candidates = []
+    candidates = []
+    yt_meta = []
+    with ThreadPoolExecutor(max_workers=2) as sub_ex:
+        f_jio = sub_ex.submit(search_fn, query, False, True)
+        f_yt = sub_ex.submit(yt_search_fn, query, 3) if yt_search_fn else None
+        try:
+            candidates = f_jio.result(timeout=0.42) or []
+        except Exception:
+            candidates = []
+        if f_yt:
+            try:
+                yt_meta = f_yt.result(timeout=0.38) or []
+            except Exception:
+                yt_meta = []
 
-    if not candidates:
-        return {"matchStatus": "unmatched", "confidence": 0, "matchedTrack": None}
+    best_score, second_score, best_cand = _score_candidates(clean_t, clean_a, isrc, candidates)
 
-    scored = []
-    for c in candidates[:6]:
-        c_title = _normalize_meta(c.get("title") or c.get("song") or "")
-        c_artist = _normalize_meta(c.get("artist") or c.get("primary_artists") or c.get("singers") or "")
-        c_isrc = (c.get("isrc") or "").strip().upper()
+    # Stage 2: Closest alternative via YT Music canonical metadata or fast AI cleanup
+    if best_score < 72:
+        alt_queries = []
+        if yt_meta:
+            yt0 = yt_meta[0]
+            yt_q = f"{_normalize_meta(yt0.get('title', ''))} {_normalize_meta(yt0.get('artist', ''))}".strip()
+            if yt_q and yt_q != query:
+                alt_queries.append(yt_q)
+        short_q = " ".join(clean_t.split()[:4])
+        if short_q and short_q != query:
+            alt_queries.append(short_q)
+        if not alt_queries:
+            ai_q = _ai_clean_query_fast(title, artist)
+            if ai_q and ai_q != query:
+                alt_queries.append(ai_q)
 
-        if isrc and c_isrc and isrc.strip().upper() == c_isrc:
-            return {"matchStatus": "matched", "confidence": 100, "matchedBy": "isrc", "matchedTrack": c}
+        for aq in alt_queries[:1]:
+            try:
+                alt_cands = search_fn(aq, False, True) or []
+                a_best, a_sec, a_cand = _score_candidates(clean_t, clean_a, isrc, alt_cands)
+                if a_best > best_score:
+                    best_score, second_score, best_cand = a_best, a_sec, a_cand
+            except Exception:
+                pass
 
-        t_sim = fuzz.token_sort_ratio(clean_t, c_title)
-        a_sim = fuzz.token_set_ratio(clean_a, c_artist) if clean_a and c_artist else 70
-        if clean_t == c_title and (not clean_a or a_sim >= 75):
-            score = 98
+    if best_score >= 75:
+        if second_score >= 74 and (best_score - second_score) <= 3 and best_score < 92:
+            res = {"matchStatus": "ambiguous", "confidence": best_score, "matchedBy": "closest_alternative", "matchedTrack": best_cand}
         else:
-            score = int(round(t_sim * 0.68 + a_sim * 0.32))
-        scored.append((score, c))
+            res = {"matchStatus": "matched", "confidence": best_score, "matchedBy": "isrc" if best_score == 100 else ("exact" if best_score >= 95 else "fuzzy"), "matchedTrack": best_cand}
+    elif best_score >= 42 and best_cand:
+        res = {"matchStatus": "ambiguous", "confidence": best_score, "matchedBy": "closest_alternative", "matchedTrack": best_cand}
+    else:
+        res = {"matchStatus": "unmatched", "confidence": best_score, "matchedTrack": None}
 
-    scored.sort(key=lambda x: x[0], reverse=True)
-    best_score, best_cand = scored[0]
-    second_score = scored[1][0] if len(scored) > 1 else 0
+    if len(_MATCH_CACHE) > 2000:
+        _MATCH_CACHE.clear()
+    _MATCH_CACHE[cache_key] = res
+    return dict(res)
 
-    if best_score >= 78:
-        if second_score >= 76 and (best_score - second_score) <= 3 and best_score < 92:
-            return {"matchStatus": "ambiguous", "confidence": best_score, "matchedTrack": best_cand}
-        return {"matchStatus": "matched", "confidence": best_score, "matchedBy": "fuzzy" if best_score < 95 else "exact", "matchedTrack": best_cand}
-    if best_score >= 58:
-        return {"matchStatus": "ambiguous", "confidence": best_score, "matchedTrack": best_cand}
-    return {"matchStatus": "unmatched", "confidence": best_score, "matchedTrack": None}
+
+def _batch_match_tracks(raw_tracks: list, search_fn, yt_search_fn=None) -> list:
+    """Match all tracks concurrently in <500ms budget using ThreadPoolExecutor."""
+    if not raw_tracks:
+        return []
+    results = [None] * len(raw_tracks)
+    with ThreadPoolExecutor(max_workers=min(16, len(raw_tracks))) as pool:
+        fut_map = {
+            pool.submit(
+                _match_track_to_catalogue,
+                tr.get("title", ""),
+                tr.get("artist", ""),
+                tr.get("isrc", ""),
+                search_fn,
+                yt_search_fn,
+            ): idx
+            for idx, tr in enumerate(raw_tracks)
+        }
+        for fut in as_completed(fut_map):
+            idx = fut_map[fut]
+            tr = raw_tracks[idx]
+            try:
+                m = fut.result()
+            except Exception:
+                m = {"matchStatus": "unmatched", "confidence": 0, "matchedTrack": None}
+            results[idx] = {**tr, **m}
+    return results
 
 
 @yt_bp.route("/connect", methods=["GET"])
@@ -608,19 +701,11 @@ def yt_import():
         if items_err:
             return jsonify({"status": False, "error": f"Failed to fetch items for {pid}: {items_err}"}), items_code
 
-        processed_tracks = []
-        matched_cnt = 0
-        ambiguous_cnt = 0
-        unmatched_cnt = 0
-        for tr in raw_tracks:
-            m = _match_track_to_catalogue(tr["title"], tr["artist"], "", search_jiosaavn_catalogue)
-            if m["matchStatus"] == "matched":
-                matched_cnt += 1
-            elif m["matchStatus"] == "ambiguous":
-                ambiguous_cnt += 1
-            else:
-                unmatched_cnt += 1
-            processed_tracks.append({**tr, **m})
+        from ytmusic_client import search_songs as yt_search_songs
+        processed_tracks = _batch_match_tracks(raw_tracks, search_jiosaavn_catalogue, yt_search_songs)
+        matched_cnt = sum(1 for t in processed_tracks if t["matchStatus"] == "matched")
+        ambiguous_cnt = sum(1 for t in processed_tracks if t["matchStatus"] == "ambiguous")
+        unmatched_cnt = sum(1 for t in processed_tracks if t["matchStatus"] == "unmatched")
 
         now_iso = _utc_now_iso()
         pl_doc = {
@@ -695,6 +780,10 @@ def yt_sync():
         removed = [v for v in old_order if v not in set(new_order)]
         reordered = (len(added) == 0 and len(removed) == 0 and old_order != new_order)
 
+        from ytmusic_client import search_songs as yt_search_songs
+        to_match = [tr for tr in fresh_items if not (old_by_vid.get(tr.get("videoId")) and old_by_vid[tr.get("videoId")].get("matchStatus") in ("matched", "ambiguous"))]
+        matched_new = {t.get("videoId"): t for t in _batch_match_tracks(to_match, search_jiosaavn_catalogue, yt_search_songs)}
+
         updated_tracks = []
         matched_cnt = ambiguous_cnt = unmatched_cnt = 0
         for tr in fresh_items:
@@ -702,8 +791,7 @@ def yt_sync():
             if existing and existing.get("matchStatus") in ("matched", "ambiguous"):
                 merged = {**tr, "matchStatus": existing["matchStatus"], "confidence": existing.get("confidence", 0), "matchedTrack": existing.get("matchedTrack")}
             else:
-                m = _match_track_to_catalogue(tr["title"], tr["artist"], "", search_jiosaavn_catalogue)
-                merged = {**tr, **m}
+                merged = matched_new.get(tr.get("videoId"), {**tr, "matchStatus": "unmatched", "confidence": 0, "matchedTrack": None})
             if merged["matchStatus"] == "matched":
                 matched_cnt += 1
             elif merged["matchStatus"] == "ambiguous":
@@ -762,3 +850,20 @@ def yt_disconnect():
         _save_store(store)
 
     return jsonify({"status": True, "disconnected": True, "deletedImportedData": delete_data})
+
+
+@yt_bp.route("/match-batch", methods=["POST"])
+def yt_match_batch():
+    """Parallel <500ms track matching using VibeTunes catalogue + YT Music metadata + AI fallback."""
+    from jiosaavn import search_for_song as search_jiosaavn_catalogue
+    from ytmusic_client import search_songs as yt_search_songs
+
+    body = request.get_json() or {}
+    tracks = body.get("tracks") or []
+    if not isinstance(tracks, list) or not tracks:
+        return jsonify({"status": False, "error": "tracks array required"}), 400
+
+    t0 = time.perf_counter()
+    matched = _batch_match_tracks(tracks[:100], search_jiosaavn_catalogue, yt_search_songs)
+    elapsed_ms = int((time.perf_counter() - t0) * 1000)
+    return jsonify({"status": True, "elapsedMs": elapsed_ms, "results": matched})

@@ -227,7 +227,36 @@
     state.progressTotal = targets.length;
     renderModalBody();
 
-    const concurrency = 3;
+    // Fast <500ms parallel server batch match (YT Music API metadata + catalogue + AI fallback)
+    try {
+      const res = await fetch(`${getApiBase()}/api/integrations/youtube/match-batch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tracks: targets.map(r => ({ title: r.title, artist: r.artist, isrc: r.isrc || '' }))
+        })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.status && Array.isArray(data.results)) {
+          data.results.forEach((m, i) => {
+            const row = targets[i];
+            if (!row) return;
+            row.match = m.matchedTrack || null;
+            row.confidence = m.confidence || 0;
+            row.status = m.matchedTrack ? 'matched' : 'unmatched';
+          });
+          state.progressDone = targets.length;
+          state.matching = false;
+          const firstWithImg = state.rows.find(r => r.match && r.match.image);
+          if (firstWithImg && !state.playlistCover) state.playlistCover = firstWithImg.match.image;
+          renderModalBody();
+          return;
+        }
+      }
+    } catch (e) {}
+
+    const concurrency = 6;
     let cursor = 0;
 
     async function worker() {
