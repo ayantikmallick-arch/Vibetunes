@@ -407,6 +407,69 @@
       color: var(--text-dim);
     }
 
+    @keyframes playPulseGlow {
+      0% { box-shadow: 0 0 0 0 rgba(30, 215, 96, 0.55), 0 6px 20px rgba(30, 215, 96, 0.25); }
+      70% { box-shadow: 0 0 0 12px rgba(30, 215, 96, 0), 0 8px 26px rgba(30, 215, 96, 0.35); }
+      100% { box-shadow: 0 0 0 0 rgba(30, 215, 96, 0), 0 6px 20px rgba(30, 215, 96, 0.25); }
+    }
+    .player-btn-circle.is-playing,
+    .np-play-circle.is-playing {
+      animation: playPulseGlow 1.9s ease-out infinite !important;
+      box-shadow: 0 0 18px rgba(30, 215, 96, 0.45);
+    }
+    .player-btn-circle, .np-play-circle {
+      transition: transform 0.16s ease, box-shadow 0.25s ease, background 0.2s ease;
+    }
+    .player-btn-circle:active, .np-play-circle:active, .song-card:active, .backdrop-song-card:active {
+      transform: scale(0.97);
+    }
+    .np-seek-slider::-webkit-slider-thumb {
+      box-shadow: 0 0 10px rgba(30, 215, 96, 0.8);
+    }
+    /* Aesthetic Horizontal Profile Bar Sheet (Top-Left Avatar Tap) */
+    .profile-quick-sheet {
+      position: fixed;
+      top: 62px;
+      left: 12px;
+      right: 12px;
+      background: rgba(18, 20, 28, 0.96);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 14px;
+      z-index: 950;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72);
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .profile-quick-sheet.open { display: flex; }
+    .profile-horiz-bars {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .profile-horiz-bars::-webkit-scrollbar { display: none; }
+    .profile-hbar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #f4f4f5;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .profile-hbar-btn:active { transform: scale(0.95); }
+
     .btn-queue-plus {
       width: 26px;
       height: 26px;
@@ -1716,20 +1779,44 @@
 
   <!-- Top Navigation Header -->
   <header class="vibe-nav">
-    <div class="brand-wrap" onclick="switchTab('home')">
-      <img src="./static/logo.jpg" alt="VibeTunes" class="brand-logo-img" onerror="this.src='./static/fallback_cover.svg';">
-      <span class="brand-title">VibeTunes</span>
+    <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+      <button class="btn-login" id="authBtn" onclick="handleAuthClick()">
+        Sign In
+      </button>
+      <div class="brand-wrap" onclick="switchTab('home')">
+        <img src="./static/logo.jpg" alt="VibeTunes" class="brand-logo-img" onerror="this.src='./static/fallback_cover.svg';">
+        <span class="brand-title">VibeTunes</span>
+      </div>
     </div>
 
     <div class="header-ctrls">
       <button class="btn-header-pill" onclick="openLegalModal()">
         <span>Legal & DMCA</span>
       </button>
-      <button class="btn-login" id="authBtn" onclick="handleAuthClick()">
-        Sign In
-      </button>
     </div>
   </header>
+
+  <!-- Top-Left Profile Horizontal Quick Sheet (separate from bottom Account tab) -->
+  <div class="profile-quick-sheet" id="profileQuickSheet">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+        <img id="pqAvatarImg" src="./static/fallback_cover.svg" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:1.5px solid #1ed760;" />
+        <div style="min-width:0;">
+          <div id="pqUserName" style="font-size:0.92rem;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Listener</div>
+          <div id="pqUserSub" style="font-size:0.72rem;color:#a1a1aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Signed in</div>
+        </div>
+      </div>
+      <button type="button" class="btn-header-pill" onclick="closeProfileQuickSheet()">&times;</button>
+    </div>
+    <div class="profile-horiz-bars">
+      <button type="button" class="profile-hbar-btn" onclick="closeProfileQuickSheet(); switchTab('account');">View Profile</button>
+      <button type="button" class="profile-hbar-btn" onclick="closeProfileQuickSheet(); openRecentHistoryModal();">Recents</button>
+      <button type="button" class="profile-hbar-btn" onclick="closeProfileQuickSheet(); switchTab('liked');">Liked Songs</button>
+      <button type="button" class="profile-hbar-btn" onclick="closeProfileQuickSheet(); openQueueModal('queue');">Queue</button>
+      <button type="button" class="profile-hbar-btn" onclick="closeProfileQuickSheet(); manualCheckAppUpdate();">Updates</button>
+      <button type="button" class="profile-hbar-btn" style="color:#fca5a5;border-color:rgba(248,113,113,0.3);" onclick="closeProfileQuickSheet(); handleAccountAuthAction();">Sign Out</button>
+    </div>
+  </div>
 
   <!-- Main Scrollable Content Arena -->
   <main class="vibe-scroll-arena" id="mainArena">
@@ -1948,7 +2035,7 @@
             </span>
             <span style="min-width:0;">
               <div style="font-size:0.84rem;font-weight:700;">App Updates</div>
-              <div id="accountVerBadge" style="font-size:0.7rem;color:#60a5fa;margin-top:2px;font-weight:700;">v1.1.2</div>
+              <div id="accountVerBadge" style="font-size:0.7rem;color:#60a5fa;margin-top:2px;font-weight:700;">v1.1.3</div>
             </span>
           </button>
 
@@ -2057,7 +2144,7 @@
         <button type="button" class="np-chevron-btn" onclick="openAddCurrentTrackToPlaylist()" title="Add to Playlist" style="margin-right:6px;">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
         </button>
-        <button type="button" class="np-chevron-btn" onclick="toggleCurrentTrackLike()" title="Like">
+        <button type="button" class="np-chevron-btn" id="npHeartBtn" onclick="toggleCurrentTrackLike()" title="Like">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
         </button>
       </div>
@@ -2547,26 +2634,63 @@
       document.getElementById('greetingTitle').textContent = text;
     }
 
-    // Render Top Quick Picks (2 per row on mobile)
+    let playCountMap = JSON.parse(
+      localStorage.getItem('vibetunes_play_counts')
+      || (window.AndroidBridge && window.AndroidBridge.getPersistentValue ? window.AndroidBridge.getPersistentValue('vibetunes_play_counts') : '')
+      || '{}'
+    );
+
+    function recordTrackListen(track) {
+      if (!track) return;
+      const key = String(track.id || `${track.title || track.song || ''}::${track.artist || track.primary_artists || ''}`);
+      playCountMap[key] = (playCountMap[key] || 0) + 1;
+      const pcRaw = JSON.stringify(playCountMap);
+      localStorage.setItem('vibetunes_play_counts', pcRaw);
+      if (window.AndroidBridge && window.AndroidBridge.savePersistentValue) {
+        window.AndroidBridge.savePersistentValue('vibetunes_play_counts', pcRaw);
+      }
+
+      // Persist Recents even across Logout & Re-Login
+      recentPlayedList = [track, ...recentPlayedList.filter(x => String(x.id || x.title) !== String(track.id || track.title))].slice(0, 40);
+      const recRaw = JSON.stringify(recentPlayedList);
+      localStorage.setItem('vibetunes_recent_played', recRaw);
+      if (window.AndroidBridge && window.AndroidBridge.savePersistentValue) {
+        window.AndroidBridge.savePersistentValue('vibetunes_recent_played', recRaw);
+      }
+    }
+
+    // Intelligent Quick Picks: prioritizes user's most-listened, recent, and liked tracks
     function renderQuickPicks(songs = []) {
       const grid = document.getElementById('backdropGrid');
-      const candidates = Array.isArray(songs) ? songs.filter(Boolean) : [];
-      const seen = new Set(candidates.map(track => track.id).filter(Boolean));
-      for (const track of SEED_TRACKS) {
+      if (!grid) return;
+      const personalPool = [...recentPlayedList, ...userLikedList].filter(Boolean);
+      personalPool.sort((a, b) => {
+        const ka = String(a.id || `${a.title || a.song || ''}::${a.artist || a.primary_artists || ''}`);
+        const kb = String(b.id || `${b.title || b.song || ''}::${b.artist || b.primary_artists || ''}`);
+        return (playCountMap[kb] || 0) - (playCountMap[ka] || 0);
+      });
+
+      const candidates = [];
+      const seen = new Set();
+      for (const tr of [...personalPool, ...(Array.isArray(songs) ? songs : []), ...SEED_TRACKS]) {
+        if (!tr) continue;
+        const k = String(tr.id || `${tr.title || tr.song || ''}`.toLowerCase());
+        if (!k || seen.has(k)) continue;
+        seen.add(k);
+        candidates.push(tr);
         if (candidates.length >= 6) break;
-        if (!track.id || !seen.has(track.id)) {
-          candidates.push(track);
-          if (track.id) seen.add(track.id);
-        }
       }
-      featuredTracks = candidates.slice(0, 6);
+
+      featuredTracks = candidates;
       let html = '';
       featuredTracks.forEach((track, idx) => {
+        const regIdx = registerTrackObj(track);
         const title = track.title || track.song || 'Untitled';
         const artist = track.artist || track.primary_artists || track.singers || 'Artist';
         const cover = track.image || './static/fallback_cover.svg';
+        const isQ = manualQueue.some(q => String(q.id || q.title) === String(track.id || title));
         html += `
-          <div class="backdrop-song-card" style="background-image: url('${cover}');" onclick="playSeedTrack(${idx})">
+          <div class="backdrop-song-card" data-track-id="${escapeHtml(track.id || '')}" style="background-image: url('${cover}');" onclick="playSeedTrack(${idx})">
             <div class="backdrop-card-overlay"></div>
             <div class="backdrop-card-content">
               <img src="${cover}" class="backdrop-art-img" alt="${escapeHtml(title)}" onerror="this.src='./static/fallback_cover.svg';">
@@ -2574,6 +2698,9 @@
                 <div class="backdrop-title">${escapeHtml(title)}</div>
                 <div class="backdrop-artist">${escapeHtml(artist)}</div>
               </div>
+              <button type="button" class="btn-queue-plus ${isQ ? 'queued' : ''}" style="width:22px;height:22px;margin-right:4px;" title="Add to Queue" onclick="event.stopPropagation(); enqueueRegisteredTrack(${regIdx}, this)">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              </button>
               <div class="backdrop-play-icon">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
               </div>
@@ -2582,12 +2709,29 @@
         `;
       });
       grid.innerHTML = html;
+      syncApkPlayingIndicators();
     }
 
-    // Suggested songs share the same home-feed batch as the browser player.
-    function renderSuggestedSongs(songs) {
+    // Personalized Suggested Songs based on user's liked & recently played artists
+    async function renderSuggestedSongs(songs) {
       const grid = document.getElementById('suggestedSongsGrid');
-      const picks = Array.isArray(songs) ? (songs.length >= 6 ? songs.slice(4, 12) : songs.slice(0, 6)) : [];
+      if (!grid) return;
+      const seed = userLikedList[0] || recentPlayedList[0];
+      if (seed && (seed.title || seed.song)) {
+        try {
+          const tStr = seed.title || seed.song || '';
+          const aStr = seed.artist || seed.primary_artists || '';
+          const res = await fetch(`https://vibetunes-six.vercel.app/api/recommendations/vibe?title=${encodeURIComponent(tStr)}&artist=${encodeURIComponent(aStr)}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data.recommendations) && data.recommendations.length >= 4) {
+              renderSongGrid(data.recommendations.slice(0, 8), grid);
+              return;
+            }
+          }
+        } catch (e) {}
+      }
+      const picks = Array.isArray(songs) ? songs.slice(0, 8) : [];
       renderSongGrid(picks.length ? picks : SEED_TRACKS.slice(0, 6), grid);
     }
 
@@ -2690,7 +2834,7 @@
               ${detailStr ? `<div class="song-meta-details">${escapeHtml(detailStr)}</div>` : ''}
             </div>
             <div class="song-card-footer" onclick="event.stopPropagation()">
-              ${durStr ? `<span class="song-dur-text">${durStr}</span>` : `<span>VibeTunes</span>`}
+              ${durStr ? `<span class="song-dur-text">${durStr}</span>` : `<span class="song-dur-text">HD Audio</span>`}
               <button type="button" class="btn-card-heart" title="Save to Playlist / Play Later" onclick="event.stopPropagation(); addRegisteredToPlaylist(${regIdx})">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
               </button>
@@ -2770,8 +2914,20 @@
       playNextTrack();
     };
 
-    window.__onNativeTrackAutoAdvanced = function() {
-      const nextSong = manualQueue.length > 0 ? manualQueue.shift() : (upcomingQueue.length > 0 ? upcomingQueue.shift() : null);
+    window.__onNativeTrackAutoAdvanced = function(advTitle, advArtist, advUrl) {
+      let nextSong = null;
+      const mIdx = manualQueue.findIndex(x => (advUrl && x.media_url === advUrl) || (advTitle && (x.title || x.song) === advTitle));
+      if (mIdx > -1) nextSong = manualQueue.splice(mIdx, 1)[0];
+      if (!nextSong) {
+        const uIdx = upcomingQueue.findIndex(x => (advUrl && x.media_url === advUrl) || (advTitle && (x.title || x.song) === advTitle));
+        if (uIdx > -1) nextSong = upcomingQueue.splice(uIdx, 1)[0];
+      }
+      if (!nextSong && Array.isArray(window.__songRegistry)) {
+        nextSong = window.__songRegistry.find(x => (advUrl && x.media_url === advUrl) || (advTitle && (x.title || x.song) === advTitle));
+      }
+      if (!nextSong && advTitle) {
+        nextSong = { id: 'adv_' + Date.now(), title: advTitle, song: advTitle, artist: advArtist || 'Artist', primary_artists: advArtist || 'Artist', media_url: advUrl || '', image: './static/fallback_cover.svg' };
+      }
       if (!nextSong) return;
       if (currentTrack) {
         playHistoryStack.push(currentTrack);
@@ -2856,6 +3012,7 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
       }
       isNavigatingHistory = false;
       currentTrack = track;
+      recordTrackListen(track);
       // Seed instant local next track immediately so Next button is 0ms
       if (upcomingQueue.length === 0 && Array.isArray(playlistQueue) && playlistQueue.length > 1) {
         for (let off = 1; off <= 2; off++) {
@@ -3018,6 +3175,9 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
 
     function updatePlayPauseIcons() {
       const btn = document.getElementById('playerPlayPauseBtn');
+      const npBtn = document.getElementById('npPlayBtn');
+      if (btn) btn.classList.toggle('is-playing', !!isPlaying);
+      if (npBtn) npBtn.classList.toggle('is-playing', !!isPlaying);
       if (isPlaying) {
         btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>';
       } else {
@@ -3348,21 +3508,42 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
 
 
     // Liked Songs Management
+    function isSameTrackObj(a, b) {
+      if (!a || !b) return false;
+      if (a.id && b.id && String(a.id) === String(b.id)) return true;
+      const t1 = String(a.title || a.song || '').toLowerCase().trim();
+      const t2 = String(b.title || b.song || '').toLowerCase().trim();
+      return Boolean(t1 && t1 === t2);
+    }
+
+    function persistLikedSongs() {
+      const raw = JSON.stringify(userLikedList);
+      localStorage.setItem('vibetunes_liked', raw);
+      if (window.AndroidBridge && window.AndroidBridge.savePersistentValue) {
+        window.AndroidBridge.savePersistentValue('vibetunes_liked', raw);
+      }
+    }
+
     function toggleCurrentTrackLike() {
       if (!currentTrack) return;
-      const idx = userLikedList.findIndex(s => s.id === currentTrack.id);
+      const idx = userLikedList.findIndex(s => isSameTrackObj(s, currentTrack));
+      let added = false;
       if (idx > -1) {
         userLikedList.splice(idx, 1);
       } else {
-        userLikedList.push(currentTrack);
+        userLikedList.unshift(currentTrack);
+        added = true;
       }
-      localStorage.setItem('vibetunes_liked', JSON.stringify(userLikedList));
+      persistLikedSongs();
       updateHeartButtonState();
       updateLikedCountBadge();
+      if (window.AndroidBridge && window.AndroidBridge.showToast) {
+        window.AndroidBridge.showToast(added ? 'Added to Liked Songs' : 'Removed from Liked Songs');
+      }
     }
 
     function toggleLikeTrack(track, btnEl) {
-      const idx = userLikedList.findIndex(s => s.id === track.id);
+      const idx = userLikedList.findIndex(s => isSameTrackObj(s, track));
       if (idx > -1) {
         userLikedList.splice(idx, 1);
         if (btnEl) {
@@ -3370,28 +3551,32 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
           btnEl.querySelector('svg').setAttribute('fill', 'none');
         }
       } else {
-        userLikedList.push(track);
+        userLikedList.unshift(track);
         if (btnEl) {
           btnEl.classList.add('liked');
           btnEl.querySelector('svg').setAttribute('fill', 'currentColor');
         }
       }
-      localStorage.setItem('vibetunes_liked', JSON.stringify(userLikedList));
+      persistLikedSongs();
       updateHeartButtonState();
       updateLikedCountBadge();
     }
 
     function updateHeartButtonState() {
-      const btn = document.getElementById('playerHeartBtn');
       if (!currentTrack) return;
-      const isLiked = userLikedList.some(s => s.id === currentTrack.id);
-      if (isLiked) {
-        btn.style.color = 'var(--liked-pink)';
-        btn.querySelector('svg').setAttribute('fill', 'currentColor');
-      } else {
-        btn.style.color = 'var(--text-dim)';
-        btn.querySelector('svg').setAttribute('fill', 'none');
-      }
+      const isLiked = userLikedList.some(s => isSameTrackObj(s, currentTrack));
+      ['playerHeartBtn', 'npHeartBtn'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        const svg = btn.querySelector('svg');
+        if (isLiked) {
+          btn.style.color = 'var(--liked-pink)';
+          if (svg) svg.setAttribute('fill', 'currentColor');
+        } else {
+          btn.style.color = id === 'npHeartBtn' ? '#fff' : 'var(--text-dim)';
+          if (svg) svg.setAttribute('fill', 'none');
+        }
+      });
     }
 
     function updateLikedCountBadge() {
@@ -3640,9 +3825,26 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
       }
     }
 
+    function closeProfileQuickSheet() {
+      const el = document.getElementById('profileQuickSheet');
+      if (el) el.classList.remove('open');
+    }
+
     function handleAuthClick() {
       if (apkCurrentUser) {
-        switchTab('account');
+        const sheet = document.getElementById('profileQuickSheet');
+        if (sheet) {
+          const isOpen = sheet.classList.contains('open');
+          if (!isOpen) {
+            const av = document.getElementById('pqAvatarImg');
+            const nm = document.getElementById('pqUserName');
+            const sb = document.getElementById('pqUserSub');
+            if (av) av.src = apkCurrentUser.photo || './static/fallback_cover.svg';
+            if (nm) nm.textContent = apkCurrentUser.name || 'Listener';
+            if (sb) sb.textContent = apkCurrentUser.email || 'Signed in';
+          }
+          sheet.classList.toggle('open', !isOpen);
+        }
         return;
       }
       const alertEl = document.getElementById('apkAuthAlert');
@@ -4106,7 +4308,12 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     // ========================================================
     // SPOTIFY-FAST UPCOMING QUEUE (3 PRE-FETCHED NEXT SONGS) + HISTORY STACK
     // ========================================================
-    let playHistoryStack = [];
+    let recentPlayedList = JSON.parse(
+      localStorage.getItem('vibetunes_recent_played')
+      || (window.AndroidBridge && window.AndroidBridge.getPersistentValue ? window.AndroidBridge.getPersistentValue('vibetunes_recent_played') : '')
+      || '[]'
+    );
+    let playHistoryStack = [...recentPlayedList].reverse();
     let manualQueue = [];
     let upcomingQueue = [];
     let prefetchInFlightFor = '';

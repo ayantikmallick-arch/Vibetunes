@@ -83,6 +83,7 @@ public class MediaPlaybackService extends Service {
                     long dur = mediaPlayer.getDuration();
                     currentPositionMs = pos;
                     if (dur > 0) currentDurationMs = dur;
+                    updatePlaybackStateOnly();
                     MainActivity.dispatchNativeTimeUpdate(pos / 1000.0, dur / 1000.0);
                 } catch (Exception ignored) {}
                 mainHandler.postDelayed(this, 400);
@@ -235,7 +236,7 @@ public class MediaPlaybackService extends Service {
         }
         if (al != null) currentAlbum = al;
 
-        String cleanImg = img != null ? img.trim() : "";
+        String cleanImg = img != null ? img.trim().replace("http://", "https://") : "";
         boolean imageChanged = !cleanImg.isEmpty() && !cleanImg.equals(currentImageUrl);
         if (imageChanged || (trackChanged && cleanImg.isEmpty())) {
             currentArtBitmap = null;
@@ -306,7 +307,7 @@ public class MediaPlaybackService extends Service {
                     }
                     nextUrl = "";
                     startNativePlayback(u);
-                    MainActivity.dispatchNativeTrackAutoAdvanced();
+                    MainActivity.dispatchNativeTrackAutoAdvanced(currentTitle, currentArtist, u);
                 } else {
                     updateSessionAndNotification();
                     MainActivity.dispatchNativeTrackEnded();
@@ -394,6 +395,7 @@ public class MediaPlaybackService extends Service {
                     conn.setConnectTimeout(7000);
                     conn.setReadTimeout(7000);
                     conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36");
+                    conn.setRequestProperty("Accept", "image/jpeg,image/png,image/*,*/*;q=0.8");
                     conn.setDoInput(true);
                     conn.connect();
                     int code = conn.getResponseCode();
@@ -436,6 +438,22 @@ public class MediaPlaybackService extends Service {
         if (w <= maxDim && h <= maxDim) return src;
         float ratio = Math.min((float) maxDim / w, (float) maxDim / h);
         return Bitmap.createScaledBitmap(src, Math.max(1, Math.round(w * ratio)), Math.max(1, Math.round(h * ratio)), true);
+    }
+
+    private void updatePlaybackStateOnly() {
+        if (mediaSession == null) return;
+        int state = currentIsPlaying ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED;
+        long actions = PlaybackState.ACTION_PLAY |
+                PlaybackState.ACTION_PAUSE |
+                PlaybackState.ACTION_PLAY_PAUSE |
+                PlaybackState.ACTION_SKIP_TO_NEXT |
+                PlaybackState.ACTION_SKIP_TO_PREVIOUS |
+                PlaybackState.ACTION_SEEK_TO;
+        PlaybackState pbState = new PlaybackState.Builder()
+                .setActions(actions)
+                .setState(state, currentPositionMs, currentIsPlaying ? 1.0f : 0.0f)
+                .build();
+        mediaSession.setPlaybackState(pbState);
     }
 
     private void updateSessionAndNotification() {

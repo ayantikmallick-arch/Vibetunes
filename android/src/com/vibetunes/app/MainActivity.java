@@ -358,12 +358,16 @@ public class MainActivity extends Activity {
         });
     }
 
-    public static void dispatchNativeTrackAutoAdvanced() {
+    public static void dispatchNativeTrackAutoAdvanced(final String title, final String artist, final String url) {
         final MainActivity act = sInstance;
         if (act == null || act.mWebView == null) return;
-        act.runOnUiThread(() -> {
-            act.mWebView.evaluateJavascript("if(window.__onNativeTrackAutoAdvanced) window.__onNativeTrackAutoAdvanced();", null);
-        });
+        final String js = String.format(
+                "if(window.__onNativeTrackAutoAdvanced) window.__onNativeTrackAutoAdvanced(%s,%s,%s);",
+                org.json.JSONObject.quote(title != null ? title : ""),
+                org.json.JSONObject.quote(artist != null ? artist : ""),
+                org.json.JSONObject.quote(url != null ? url : "")
+        );
+        act.runOnUiThread(() -> act.mWebView.evaluateJavascript(js, null));
     }
 
     public static void dispatchUpdateProgress(final int pct, final String status) {
