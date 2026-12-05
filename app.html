@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>VibeTunes — Stream & Vibe Radio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,6 +39,7 @@
       color: var(--text);
       font-family: 'Plus Jakarta Sans', sans-serif;
       height: 100vh;
+      height: 100dvh;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -175,7 +176,7 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
       white-space: nowrap;
     }
 
@@ -202,7 +203,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: all 0.15s;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.15s, opacity 0.15s;
     }
     .btn-download-apk:hover {
       background: var(--accent);
@@ -315,7 +316,7 @@
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: all 0.15s;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.15s, opacity 0.15s;
       user-select: none;
       box-sizing: border-box;
     }
@@ -683,7 +684,7 @@
       line-height: 1.45;
       color: var(--text-dim);
       cursor: pointer;
-      transition: all 0.2s;
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.2s, opacity 0.2s;
       padding: 4px 6px;
       border-radius: 4px;
     }
@@ -874,7 +875,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: all 0.15s;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.15s, opacity 0.15s;
     }
 
     .deck-lyrics-btn:hover, .deck-lyrics-btn.active {
@@ -1341,17 +1342,34 @@
       pointer-events: none;
     }
 
+    .search-page-submit-btn {
+      position: absolute;
+      right: 16px;
+      transition: right 0.16s ease;
+      border: 0;
+      border-radius: 9999px;
+      padding: 8px 13px;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .search-page-input-wrap.has-query .search-page-submit-btn { right: 48px; }
+
     .search-page-input {
       width: 100%;
       background: #161922;
       border: 1px solid var(--border);
       border-radius: 9999px;
-      padding: 13px 48px 13px 48px;
+      padding: 13px 112px 13px 48px;
       color: #fff;
       font-family: inherit;
       font-size: 1rem;
       outline: none;
-      transition: all 0.2s;
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.2s, opacity 0.2s;
       box-shadow: 0 4px 20px rgba(0,0,0,0.4);
     }
 
@@ -1391,8 +1409,10 @@
       border-radius: 12px;
       box-shadow: 0 12px 36px rgba(0,0,0,0.7);
       z-index: 100;
-      max-height: 380px;
+      max-height: min(380px, 48vh);
       overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
     }
 
     .suggestions-header {
@@ -1459,7 +1479,7 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      transition: all 0.15s;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.15s, opacity 0.15s;
     }
 
     .recent-chip:hover {
@@ -1482,6 +1502,7 @@
       flex-direction: column;
       gap: 16px;
     }
+
 
     .browse-section-title {
       font-size: 1.3rem;
@@ -1934,6 +1955,21 @@
     }
 
 
+    @media (max-width: 600px) {
+      .search-page-header { width: 100%; margin-bottom: 14px; }
+      .search-page-input { padding: 12px 98px 12px 42px; font-size: 16px; }
+      .search-page-submit-btn { right: 12px; padding: 8px 11px; }
+      .search-page-input-wrap.has-query .search-page-submit-btn { right: 44px; }
+      .search-page-clear-btn { right: 12px; width: 22px; height: 22px; }
+      .search-page-suggestions { max-height: min(320px, 42vh); border-radius: 10px; }
+      .suggestions-header { padding: 9px 12px; }
+      .suggestions-list { padding: 3px; }
+      .search-suggestion-item { min-height: 52px; padding: 7px 9px; gap: 8px; }
+      .search-sugg-img { width: 36px; height: 36px; }
+      .search-sugg-play-btn { width: 28px; height: 28px; }
+      .recent-searches-section { margin-bottom: 16px; }
+    }
+
     /* MULTI-SCREEN MOBILE OPTIMIZATIONS (Compact, Standard, Foldable, Tablet) */
     @media (max-width: 360px) {
       .vibe-scroll-arena { padding: 10px 10px 130px !important; gap: 16px !important; }
@@ -1989,7 +2025,7 @@
       align-items: center;
       gap: 8px;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
     }
 
     .btn-back-to-browse:hover, .btn-back-to-browse:active {
@@ -2097,7 +2133,7 @@
       gap: 8px;
       cursor: pointer;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
     }
 
     .btn-play-all:active {
@@ -2452,6 +2488,78 @@
       }
     }
 
+
+    /* === Responsive & Accessibility Polish (Desktop 4K -> 320px Mobile) === */
+    :focus-visible {
+      outline: 2px solid var(--accent, #f95738);
+      outline-offset: 2px;
+    }
+
+    button:active:not(:disabled),
+    a.btn-primary:active,
+    a.btn-secondary:active,
+    .song-card:active,
+    .quick-pick-item:active {
+      transform: scale(0.97);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    .section-title, .greeting-title {
+      font-size: clamp(1.05rem, 1.4vw + 0.7rem, 1.45rem);
+    }
+
+    /* Ultrawide PC optimization (>= 1600px) */
+    @media (min-width: 1600px) {
+      .main-content, .content-scroll {
+        max-width: 1680px;
+        margin-inline: auto;
+        width: 100%;
+      }
+      .discovery-grid {
+        grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)) !important;
+        gap: 20px !important;
+      }
+    }
+
+    /* Tablet & Small Laptop (641px - 1024px) */
+    @media (min-width: 641px) and (max-width: 1024px) {
+      .discovery-grid {
+        grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)) !important;
+        gap: 14px !important;
+      }
+      .ctrl-btn, .btn-icon {
+        min-width: 40px;
+        min-height: 40px;
+      }
+    }
+
+    /* Touch Targets & Safe Area on Mobile (<= 640px) */
+    @media (max-width: 640px) {
+      .ctrl-btn, .np-ctrl-btn, .btn-icon, .mobile-nav-item {
+        min-width: 44px;
+        min-height: 44px;
+      }
+      footer.bottom-deck {
+        padding-bottom: max(8px, env(safe-area-inset-bottom));
+      }
+    }
+
+    /* Ultra-compact Mobile (<= 360px) */
+    @media (max-width: 360px) {
+      .header-brand-text { font-size: 0.98rem !important; }
+      .discovery-grid { gap: 8px !important; }
+      .song-card { padding: 8px !important; }
+      .np-btn-row { gap: 18px !important; }
+    }
+
 </style>
 </head>
 <body>
@@ -2584,7 +2692,8 @@
         <div class="search-page-header">
           <div class="search-page-input-wrap" id="searchPageInputWrap">
             <svg class="search-page-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input type="text" id="dedicatedSearchInput" class="search-page-input" placeholder="Search songs, artists, genres, or albums..." oninput="handleDedicatedSearchInput(this.value)" onkeydown="if(event.key==='Enter') executeDedicatedSearch()" autocomplete="off">
+            <input type="text" id="dedicatedSearchInput" class="search-page-input" placeholder="Search songs, artists, genres, or albums..." oninput="handleDedicatedSearchInput(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault(); executeDedicatedSearch();}" autocomplete="off">
+            <button type="button" class="search-page-submit-btn" onclick="executeDedicatedSearch()" aria-label="Search songs">Search</button>
             <button type="button" class="search-page-clear-btn" id="searchPageClearBtn" onclick="clearDedicatedSearch()" style="display:none;" title="Clear search">&times;</button>
           </div>
 
@@ -3062,6 +3171,7 @@
 
       upcomingQueue = candidates.slice(0, 3);
 
+      // Resolve missing streams in background so Next track starts in 0ms
       await Promise.all(upcomingQueue.map(async (item) => {
         if (token !== upcomingPrefetchToken) return;
         if (item.media_url || item.media_preview_url) return;
@@ -3467,7 +3577,10 @@
     // DEDICATED SEARCH TAB SYSTEM
     // ========================================================
     let dedicatedSearchDebounce = null;
+    let dedicatedSuggestionDebounce = null;
     let searchResultFeed = [];
+    let dedicatedSuggestionTracks = [];
+    let suggestionPlaybackRequestId = 0;
 
     const genrePresets = [
       { name: 'Bollywood Hits', color: 'linear-gradient(135deg, #e11d48, #be123c)' },
@@ -3615,31 +3728,37 @@
     function handleDedicatedSearchInput(val) {
       const q = (val || '').trim();
       const clearBtn = document.getElementById('searchPageClearBtn');
+      const inputWrap = document.getElementById('searchPageInputWrap');
       if (clearBtn) clearBtn.style.display = q ? 'flex' : 'none';
-
+      if (inputWrap) inputWrap.classList.toggle('has-query', !!q);
       clearTimeout(dedicatedSearchDebounce);
-
-      if (!q) {
-        hideDedicatedSuggestions();
-        document.getElementById('searchResultsSection').style.display = 'none';
-        document.getElementById('genreBrowseSection').style.display = 'flex';
-        return;
-      }
-
-      dedicatedSearchDebounce = setTimeout(async () => {
-        try {
-          const res = await fetch(`/api/search/suggestions?q=${encodeURIComponent(q)}`);
-          const data = await res.json();
-          if (data.status && Array.isArray(data.suggestions) && data.suggestions.length > 0) {
-            renderDedicatedSuggestions(data.suggestions, q);
-          } else {
-            hideDedicatedSuggestions();
-          }
-
-          // Live execute search results into grid
-          executeDedicatedSearch(true);
-        } catch(e) {}
-      }, 160);
+      clearTimeout(dedicatedSuggestionDebounce);
+      const suggestionId = ++dedicatedSuggestionRequestId;
+      latestSearchQuery = q;
+      if (currentSearchAbort) currentSearchAbort.abort();
+      if (dedicatedSuggestionAbort) dedicatedSuggestionAbort.abort();
+      hideDedicatedSuggestions();
+      const suggestionList = document.getElementById('suggestionsList');
+      if (suggestionList) suggestionList.innerHTML = '';
+      const results = document.getElementById('searchResultsSection');
+      const browse = document.getElementById('genreBrowseSection');
+      if (!q) { results.style.display = 'none'; browse.style.display = 'flex'; searchResultFeed = []; return; }
+      results.style.display = 'block'; browse.style.display = 'none';
+      document.getElementById('searchResultsHeading').innerHTML = `Search Results: <span style="color:var(--accent);font-weight:800;">"${escapeHtml(q)}"</span>`;
+      searchResultFeed = [];
+      document.getElementById('searchResultsGrid').innerHTML = `<div style="color:var(--text-dim);padding:24px 0;grid-column:1/-1">Searching music catalogs…</div>`;
+      // Query on every keystroke; abort + query identity prevent stale responses from replacing newer text.
+      dedicatedSearchDebounce = setTimeout(() => executeDedicatedSearch(true), 0);
+      dedicatedSuggestionDebounce = setTimeout(() => {
+        dedicatedSuggestionAbort = new AbortController();
+        fetch(`/api/search/suggestions?q=${encodeURIComponent(q)}`, { signal: dedicatedSuggestionAbort.signal })
+          .then(res => res.ok ? res.json() : null)
+          .then(data => {
+            const input = document.getElementById('dedicatedSearchInput');
+            if (suggestionId !== dedicatedSuggestionRequestId || !input || input.value.trim() !== q) return;
+            if (data && data.status && Array.isArray(data.suggestions) && data.suggestions.length) renderDedicatedSuggestions(data.suggestions.slice(0, 5), q);
+          }).catch(() => {});
+      }, 70);
     }
 
     function renderDedicatedSuggestions(suggestions, query) {
@@ -3647,16 +3766,17 @@
       const listEl = document.getElementById('suggestionsList');
       if (!box || !listEl) return;
 
+      dedicatedSuggestionTracks = suggestions.slice();
       let html = '';
-      suggestions.forEach(s => {
+      suggestions.forEach((s, idx) => {
         html += `
-          <div class="search-suggestion-item" onclick="selectDedicatedSuggestion('${escapeHtml(s.title)}')">
+          <div class="search-suggestion-item" onclick="selectDedicatedSuggestion(${JSON.stringify(s.title).replace(/"/g, '&quot;')})">
             <img src="${s.image}" class="search-sugg-img" alt="${escapeHtml(s.title)}" onerror="this.src='/static/fallback_cover.svg';">
             <div class="search-sugg-info">
               <div class="search-sugg-title">${highlightPrefix(s.title, query)}</div>
               <div class="search-sugg-artist">${escapeHtml(s.artist)}</div>
             </div>
-            <button type="button" class="search-sugg-play-btn" title="Play">
+            <button type="button" class="search-sugg-play-btn" title="Play" aria-label="Play ${escapeHtml(s.title)}" onclick="event.stopPropagation(); playDedicatedSuggestion(${idx})">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
             </button>
           </div>
@@ -3667,6 +3787,35 @@
       box.style.display = 'block';
     }
 
+    async function playDedicatedSuggestion(idx) {
+      const suggestion = dedicatedSuggestionTracks[idx];
+      if (!suggestion) return;
+      const requestId = ++suggestionPlaybackRequestId;
+      const song = { ...suggestion, title: suggestion.title, song: suggestion.title, primary_artists: suggestion.artist, singers: suggestion.artist };
+      currentFeed = dedicatedSuggestionTracks.map(item => ({ ...item, title: item.title, song: item.title, primary_artists: item.artist, singers: item.artist }));
+      currentFeedIdx = idx;
+      mountAndPlayTrack(song, false);
+      try {
+        const query = `${suggestion.title} ${suggestion.artist || ''}`.trim();
+        const response = await fetch(`/song/?query=${encodeURIComponent(query)}&songdata=true&lyrics=false&smart=false`);
+        if (!response.ok) throw new Error(`Stream lookup returned ${response.status}`);
+        const matches = await response.json();
+        if (requestId !== suggestionPlaybackRequestId || activeTrack !== song) return;
+        const normalize = value => String(value || '').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+        const targetTitle = normalize(suggestion.title);
+        const playable = matches.find(item => item.media_url && normalize(item.song || item.title) === targetTitle)
+          || matches.find(item => item.media_url)
+          || matches.find(item => item.videoId);
+        if (!playable) throw new Error('No playable stream was found');
+        song.media_url = playable.media_url || '';
+        song.videoId = playable.videoId || '';
+        mountAndPlayTrack(song, true);
+      } catch (error) {
+        if (requestId === suggestionPlaybackRequestId && activeTrack === song) showToast(`Could not start "${suggestion.title}". Try another match.`);
+        console.error('Suggestion playback failed:', error);
+      }
+    }
+
     function hideDedicatedSuggestions() {
       const box = document.getElementById('searchPageSuggestions');
       if (box) box.style.display = 'none';
@@ -3675,16 +3824,31 @@
     function selectDedicatedSuggestion(title) {
       const input = document.getElementById('dedicatedSearchInput');
       if (input) input.value = title;
+      const inputWrap = document.getElementById('searchPageInputWrap');
+      if (inputWrap) inputWrap.classList.add('has-query');
+      const clearBtn = document.getElementById('searchPageClearBtn');
+      if (clearBtn) clearBtn.style.display = 'flex';
+      dedicatedSuggestionRequestId++;
+      clearTimeout(dedicatedSuggestionDebounce);
+      if (dedicatedSuggestionAbort) dedicatedSuggestionAbort.abort();
       hideDedicatedSuggestions();
       executeDedicatedSearch();
     }
 
     function clearDedicatedSearch() {
+      clearTimeout(dedicatedSearchDebounce);
+      clearTimeout(dedicatedSuggestionDebounce);
       const input = document.getElementById('dedicatedSearchInput');
       if (input) {
         input.value = '';
         input.focus();
       }
+      const inputWrap = document.getElementById('searchPageInputWrap');
+      if (inputWrap) inputWrap.classList.remove('has-query');
+      latestSearchQuery = '';
+      dedicatedSuggestionRequestId++;
+      if (currentSearchAbort) currentSearchAbort.abort();
+      if (dedicatedSuggestionAbort) dedicatedSuggestionAbort.abort();
       const clearBtn = document.getElementById('searchPageClearBtn');
       if (clearBtn) clearBtn.style.display = 'none';
       hideDedicatedSuggestions();
@@ -3694,8 +3858,16 @@
 
     let currentSearchAbort = null;
     let latestSearchQuery = '';
+    let dedicatedSuggestionRequestId = 0;
+    let dedicatedSuggestionAbort = null;
 
     async function executeDedicatedSearch(isLive = false) {
+      if (!isLive) {
+        clearTimeout(dedicatedSearchDebounce);
+        clearTimeout(dedicatedSuggestionDebounce);
+        if (dedicatedSuggestionAbort) dedicatedSuggestionAbort.abort();
+        dedicatedSuggestionRequestId++;
+      }
       const input = document.getElementById('dedicatedSearchInput');
       const q = (input ? input.value : '').trim();
       if (!q) return;
@@ -3714,17 +3886,18 @@
       browseSection.style.display = 'none';
       heading.innerHTML = `Search Results: <span style="color:var(--accent); font-weight:800;">"${escapeHtml(q)}"</span>`;
 
-      if (!isLive) {
-        grid.innerHTML = getLoadingSkeletonHtml(6, `Searching "${escapeHtml(q)}" simultaneously across high-fidelity catalog...`);
-      }
+      if (!isLive) grid.innerHTML = getLoadingSkeletonHtml(6, `Searching "${escapeHtml(q)}" across music catalogs...`);
 
       try {
         latestSearchQuery = q;
         if (currentSearchAbort) currentSearchAbort.abort();
         currentSearchAbort = new AbortController();
 
-        const res = await fetch(`/song/?query=${encodeURIComponent(q)}&songdata=true&lyrics=false`, { signal: currentSearchAbort.signal });
+        const smart = isLive ? 'false' : 'true';
+        const res = await fetch(`/song/?query=${encodeURIComponent(q)}&songdata=true&lyrics=false&smart=${smart}`, { signal: currentSearchAbort.signal });
+        if (!res.ok) throw new Error(`Search service returned ${res.status}`);
         const songs = await res.json();
+        if (q !== latestSearchQuery) return;
 
         if (Array.isArray(songs) && songs.length > 0) {
           searchResultFeed = songs;
@@ -3774,7 +3947,8 @@
           grid.innerHTML = `<div style="color:var(--text-dim); padding:40px 0; grid-column:1/-1; text-align:center;">No results found for "${escapeHtml(q)}". Try searching another artist or song!</div>`;
         }
       } catch (err) {
-        grid.innerHTML = `<div style="color:#ef4444; padding:30px 0; grid-column:1/-1; text-align:center;">Error: ${escapeHtml(err.message)}</div>`;
+        if (err.name === 'AbortError' || q !== latestSearchQuery) return;
+        if (!searchResultFeed.length) grid.innerHTML = `<div style="color:#ef4444; padding:30px 0; grid-column:1/-1; text-align:center;">Error: ${escapeHtml(err.message)}</div>`;
       }
     }
 
@@ -3990,7 +4164,8 @@
     }
 
     function mountAndPlayTrack(song, shouldPlay = true, skipHistory = false) {
-      // Do not allow re-clicking / restarting the currently playing song
+      // Skip only when this exact stream is already playing. A suggestion starts without a
+      // stream URL, then resolves one asynchronously; an old audio.src must not block that switch.
       if (shouldPlay && activeTrack && song && activeTrack.id && song.id && activeTrack.id === song.id && audio && !audio.paused && (!song.media_url || !audio.src || audio.src === song.media_url)) {
         return;
       }
@@ -3998,6 +4173,7 @@
         playHistoryStack.push(activeTrack);
         if (playHistoryStack.length > 50) playHistoryStack.shift();
       }
+      // Immediately halt any prior audio/YT stream when switching tracks
       if (activeTrack !== song) {
         try { audio.pause(); } catch (e) {}
         try { audio.currentTime = 0; } catch (e) {}

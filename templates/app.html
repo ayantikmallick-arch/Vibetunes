@@ -176,7 +176,7 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
       white-space: nowrap;
     }
 
@@ -203,7 +203,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: all 0.15s;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.15s, opacity 0.15s;
     }
     .btn-download-apk:hover {
       background: var(--accent);
@@ -316,7 +316,7 @@
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: all 0.15s;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.15s, opacity 0.15s;
       user-select: none;
       box-sizing: border-box;
     }
@@ -684,7 +684,7 @@
       line-height: 1.45;
       color: var(--text-dim);
       cursor: pointer;
-      transition: all 0.2s;
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.2s, opacity 0.2s;
       padding: 4px 6px;
       border-radius: 4px;
     }
@@ -875,7 +875,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: all 0.15s;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.15s, opacity 0.15s;
     }
 
     .deck-lyrics-btn:hover, .deck-lyrics-btn.active {
@@ -1369,7 +1369,7 @@
       font-family: inherit;
       font-size: 1rem;
       outline: none;
-      transition: all 0.2s;
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.2s, opacity 0.2s;
       box-shadow: 0 4px 20px rgba(0,0,0,0.4);
     }
 
@@ -1479,7 +1479,7 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      transition: all 0.15s;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.15s, opacity 0.15s;
     }
 
     .recent-chip:hover {
@@ -2025,7 +2025,7 @@
       align-items: center;
       gap: 8px;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
     }
 
     .btn-back-to-browse:hover, .btn-back-to-browse:active {
@@ -2133,7 +2133,7 @@
       gap: 8px;
       cursor: pointer;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
     }
 
     .btn-play-all:active {
@@ -2486,6 +2486,78 @@
         cursor: pointer;
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
       }
+    }
+
+
+    /* === Responsive & Accessibility Polish (Desktop 4K -> 320px Mobile) === */
+    :focus-visible {
+      outline: 2px solid var(--accent, #f95738);
+      outline-offset: 2px;
+    }
+
+    button:active:not(:disabled),
+    a.btn-primary:active,
+    a.btn-secondary:active,
+    .song-card:active,
+    .quick-pick-item:active {
+      transform: scale(0.97);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    .section-title, .greeting-title {
+      font-size: clamp(1.05rem, 1.4vw + 0.7rem, 1.45rem);
+    }
+
+    /* Ultrawide PC optimization (>= 1600px) */
+    @media (min-width: 1600px) {
+      .main-content, .content-scroll {
+        max-width: 1680px;
+        margin-inline: auto;
+        width: 100%;
+      }
+      .discovery-grid {
+        grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)) !important;
+        gap: 20px !important;
+      }
+    }
+
+    /* Tablet & Small Laptop (641px - 1024px) */
+    @media (min-width: 641px) and (max-width: 1024px) {
+      .discovery-grid {
+        grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)) !important;
+        gap: 14px !important;
+      }
+      .ctrl-btn, .btn-icon {
+        min-width: 40px;
+        min-height: 40px;
+      }
+    }
+
+    /* Touch Targets & Safe Area on Mobile (<= 640px) */
+    @media (max-width: 640px) {
+      .ctrl-btn, .np-ctrl-btn, .btn-icon, .mobile-nav-item {
+        min-width: 44px;
+        min-height: 44px;
+      }
+      footer.bottom-deck {
+        padding-bottom: max(8px, env(safe-area-inset-bottom));
+      }
+    }
+
+    /* Ultra-compact Mobile (<= 360px) */
+    @media (max-width: 360px) {
+      .header-brand-text { font-size: 0.98rem !important; }
+      .discovery-grid { gap: 8px !important; }
+      .song-card { padding: 8px !important; }
+      .np-btn-row { gap: 18px !important; }
     }
 
 </style>
