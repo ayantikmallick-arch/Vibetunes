@@ -328,11 +328,23 @@ public class MainActivity extends Activity {
         act.runOnUiThread(() -> {
             if ("togglePlayPause".equals(action)) {
                 act.mWebView.evaluateJavascript("if(typeof togglePlayPause==='function') togglePlayPause();", null);
+            } else if ("pause".equals(action)) {
+                act.mWebView.evaluateJavascript("if(typeof audioEl!=='undefined' && audioEl && !audioEl.paused) audioEl.pause();", null);
+            } else if ("play".equals(action)) {
+                act.mWebView.evaluateJavascript("if(typeof audioEl!=='undefined' && audioEl && audioEl.paused) audioEl.play().catch(function(){});", null);
             } else if ("next".equals(action)) {
                 act.mWebView.evaluateJavascript("if(typeof playNextTrack==='function') playNextTrack();", null);
             } else if ("prev".equals(action)) {
                 act.mWebView.evaluateJavascript("if(typeof playPrevTrack==='function') playPrevTrack();", null);
             }
+        });
+    }
+
+    public static void dispatchAudioDuck(final boolean duck) {
+        final MainActivity act = sInstance;
+        if (act == null || act.mWebView == null) return;
+        act.runOnUiThread(() -> {
+            act.mWebView.evaluateJavascript("if(typeof window.__setAudioDuck==='function') window.__setAudioDuck(" + (duck ? "true" : "false") + ");", null);
         });
     }
 

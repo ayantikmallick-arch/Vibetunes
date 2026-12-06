@@ -72,7 +72,14 @@ def _call_gemini(prompt: str, timeout_sec: float = 0.42) -> str:
 
 
 def fast_ai_complete(prompt: str, timeout_sec: float = 0.42) -> str:
-    """Races all configured AI providers in parallel and returns the first non-empty response."""
+    """Routes through central Rotato gateway first, then races direct providers if needed."""
+    try:
+        from rotato_client import route_chat
+        txt, _ = route_chat(prompt, task="fast_query", timeout_sec=max(timeout_sec, 1.8))
+        if txt:
+            return txt
+    except Exception:
+        pass
     providers = get_configured_providers()
     tasks = []
     with ThreadPoolExecutor(max_workers=max(1, len(providers) + 1)) as pool:

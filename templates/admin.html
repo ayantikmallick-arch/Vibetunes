@@ -63,6 +63,7 @@
     <button class="nav-item" onclick="AdminUI.nav('cms', this)">Homepage CMS</button>
     <button class="nav-item" onclick="AdminUI.nav('analytics', this)">Analytics</button>
     <button class="nav-item" onclick="AdminUI.nav('moderation', this)">Moderation &amp; DMCA</button>
+    <button class="nav-item" onclick="AdminUI.nav('support', this)">Support Inbox</button>
     <button class="nav-item" onclick="AdminUI.nav('settings', this)">Platform Settings</button>
     <button class="nav-item" onclick="AdminUI.nav('health', this)">System Health</button>
     <button class="nav-item" onclick="AdminUI.nav('audit', this)">Audit Logs</button>
@@ -273,6 +274,19 @@
           <div style="display:grid;gap:10px;max-width:460px;">
             ${Object.entries(ks).map(([k, v]) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);"><span>Disable <b>${esc(k)}</b></span><button class="btn ${v?'btn-danger':''}" onclick="AdminUI.kill('${esc(k)}', ${!v})">${v?'DISABLED (Re-enable)':'Active (Kill)'}</button></div>`).join('')}
           </div></div>`;
+      } else if (sec === 'support') {
+        const d = await api('/api/admin/support');
+        c.innerHTML = `<div class="card"><div class="card-title">Support Inbox (${(d.tickets||[]).length})</div>
+          ${(d.tickets||[]).length===0 ? '<p style="color:var(--muted);font-size:0.84rem;">No support messages received yet.</p>' : `
+          <table><thead><tr><th>Time</th><th>User</th><th>Source</th><th>Subject &amp; Message</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>${d.tickets.map(t=>`<tr>
+            <td>${esc(t.createdAt)}</td>
+            <td>${esc(t.name)}<br><small style="color:var(--muted)">${esc(t.email||'Guest')}</small></td>
+            <td><span class="pill">${esc(t.source)}</span></td>
+            <td><b>${esc(t.subject)}</b><br><span style="color:#d4d4d8;">${esc(t.message)}</span>${t.adminReply?`<br><small style="color:var(--green)">Reply: ${esc(t.adminReply)}</small>`:''}</td>
+            <td><span class="pill ${t.status==='resolved'?'ok':'err'}">${esc(t.status)}</span></td>
+            <td><button class="btn" onclick="AdminUI.replySupport('${esc(t.id)}')">Reply &amp; Resolve</button></td>
+          </tr>`).join('')}</tbody></table>`}</div>`;
       } else if (sec === 'audit') {
         const d = await api('/api/admin/audit-logs');
         c.innerHTML = `<div class="card"><div class="card-title">Immutable Audit Logs</div>
@@ -323,6 +337,7 @@
     exportCsv: async () => { const r = await fetch('/api/admin/analytics/export', { headers: { 'Authorization': `Bearer ${idToken}` } }); const b = await r.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'vibetunes_analytics.csv'; a.click(); },
     newCase: async () => { const target = prompt('Reported item / URL / ID:'); if (!target) return; await api('/api/admin/moderation', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ target, type: 'copyright', copyrightNotice: true }) }); loadSection('moderation'); },
     resolveCase: async (id) => { await api('/api/admin/moderation', { method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id, status: 'resolved' }) }); loadSection('moderation'); },
+    replySupport: async (id) => { const reply = prompt('Enter reply / resolution note:'); if (reply === null) return; await api('/api/admin/support', { method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id, status: 'resolved', adminReply: reply }) }); loadSection('support'); },
     saveSettings: async () => { await api('/api/admin/settings', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ brandName: document.getElementById('setBrand').value, registrationEnabled: document.getElementById('setReg').checked, maintenanceMode: document.getElementById('setMaint').checked }) }); alert('Settings saved'); },
     clearCache: async () => { if (confirm('Clear server search & feed caches?')) { await api('/api/admin/settings', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ clearCache: true }) }); alert('Caches cleared'); } },
     kill: async (feature, disabled) => { if (confirm(`${disabled?'DISABLE':'RE-ENABLE'} ${feature}?`)) { await api('/api/admin/kill-switch', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ feature, disabled }) }); loadSection('health'); } }

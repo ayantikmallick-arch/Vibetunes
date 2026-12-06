@@ -137,7 +137,7 @@ def _parse_dj_object(raw_text: str) -> dict:
     if m_obj:
         try:
             obj = json.loads(m_obj.group(0))
-            if isinstance(obj, dict) and isinstance(obj.get("tracks"), list):
+            if isinstance(obj, dict) and (isinstance(obj.get("tracks"), list) or isinstance(obj.get("queries"), list)):
                 return obj
         except Exception:
             pass
@@ -215,22 +215,19 @@ def ai_mood_dj():
         ai_used = True
     else:
         ai_prompt = (
-            "You are VibeTunes Mood DJ. Infer the best mood and energy arc from the user's request, "
-            "and return ONLY valid JSON: "
-            "{\"inferredMood\":\"1-2 words\",\"energyArc\":\"e.g. Warm -> Uplifting\",\"tracks\":[{\"query\":\"song title artist\",\"reason\":\"concise 1-sentence reason\"}]}\n"
-            f"User request: {prompt_text or mood_preset}\n"
-            f"Preferred languages: {', '.join(languages) if languages else 'Hindi, English, Punjabi'}\n"
-            f"Liked artists context: {', '.join(a for a in liked_artists if a) or 'varied'}\n"
-            "Provide 7 real, popular, searchable song queries."
+            "Return ONLY compact JSON: {\"inferredMood\":\"1-2 words\",\"queries\":[\"song artist\",...]}\n"
+            f"Request: {prompt_text or mood_preset}\n"
+            f"Languages: {', '.join(languages) if languages else 'Hindi, English, Punjabi'}\n"
+            "Give 7 real searchable song queries. No descriptions."
         )
-        raw_ai, provider_used = _call_groq_first(ai_prompt, timeout_sec=4.5, task="playlist_generation")
+        raw_ai, provider_used = _call_groq_first(ai_prompt, timeout_sec=3.0, task="playlist_generation")
         parsed_obj = _parse_dj_object(raw_ai)
-        plan = parsed_obj.get("tracks") or []
+        raw_list = parsed_obj.get("queries") or parsed_obj.get("tracks") or []
+        plan = [{"query": q} if isinstance(q, str) else q for q in raw_list if q]
         if plan:
             ai_used = True
             inferred_mood = str(parsed_obj.get("inferredMood") or inferred_mood).strip()
-            energy_arc = str(parsed_obj.get("energyArc") or energy_arc).strip()
-            _DJ_PLAN_CACHE[cache_key] = (time.time(), {"inferredMood": inferred_mood, "energyArc": energy_arc, "tracks": plan})
+            _DJ_PLAN_CACHE[cache_key] = (time.time(), {"inferredMood": inferred_mood, "energyArc": "", "tracks": plan})
 
     if not plan:
         seed = f"{mood_preset} {prompt_text}".strip()

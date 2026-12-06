@@ -226,14 +226,142 @@
     }
 
     @media (max-width: 768px) {
+      header {
+        padding: 14px 16px;
+      }
+      .brand-name {
+        font-size: 1.12rem;
+      }
+      .nav-actions {
+        gap: 10px;
+      }
+      .btn-primary, .btn-secondary {
+        padding: 9px 16px;
+        font-size: 0.85rem;
+      }
+      .hero {
+        margin: 44px auto 36px;
+        padding: 0 18px;
+      }
       .hero-title {
-        font-size: 2.6rem;
+        font-size: 2.15rem;
       }
       .hero-sub {
-        font-size: 1.05rem;
+        font-size: 0.98rem;
+      }
+      .features-section {
+        grid-template-columns: 1fr;
+        gap: 16px;
+        padding: 0 16px;
+        margin: 24px auto 48px;
+      }
+      .feature-card {
+        padding: 20px;
       }
     }
-  </style>
+    @media (max-width: 440px) {
+      .hero-buttons {
+        width: 100%;
+        flex-direction: column;
+      }
+      .hero-buttons a {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  
+    /* === Responsive & Accessibility Polish (Desktop 4K -> 320px Mobile) === */
+    :focus-visible {
+      outline: 2px solid var(--accent, #f95738);
+      outline-offset: 2px;
+    }
+
+    button:active:not(:disabled),
+    a.btn-primary:active,
+    a.btn-secondary:active,
+    .song-card:active,
+    .quick-pick-item:active {
+      transform: scale(0.97);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    .hero h1 { font-size: clamp(2.1rem, 5vw + 0.8rem, 4.1rem); }
+    .hero p { font-size: clamp(0.95rem, 1.2vw + 0.65rem, 1.2rem); }
+
+    @media (max-width: 380px) {
+      header { padding: 14px 16px; }
+      .brand-name { font-size: 1.08rem; }
+      .nav-actions { gap: 8px; }
+      .hero { padding: 48px 16px 36px; }
+      .features-grid { grid-template-columns: 1fr; padding: 0 16px 48px; }
+    }
+
+
+    /* === Unslopped Neutral Pro Design System === */
+    :root {
+      --vt-accent: #e4e4e7;
+      --vt-btn-bg: #22242d;
+      --vt-btn-hover: #2d303c;
+      --vt-btn-border: rgba(255, 255, 255, 0.11);
+    }
+    .nav-tab-pill.active,
+    .cat-pill.active,
+    .vt-chip.active,
+    .vt-switch.on {
+      background: #e4e4e7 !important;
+      color: #090a0d !important;
+      border-color: #e4e4e7 !important;
+    }
+    .vt-switch.on::after {
+      background: #090a0d !important;
+    }
+    .vt-btn-primary,
+    .btn-primary,
+    .btn-login,
+    .btn-download-apk {
+      background: #22242d !important;
+      color: #f4f5f8 !important;
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+      box-shadow: none !important;
+    }
+    .vt-btn-primary:hover,
+    .btn-primary:hover,
+    .btn-login:hover,
+    .btn-download-apk:hover {
+      background: #2e313d !important;
+    }
+    .vt-row-icon {
+      background: #1b1d25 !important;
+      color: #d4d4d8 !important;
+    }
+    .vt-profile-hero {
+      background: #121319 !important;
+    }
+    .vt-avatar-wrap img {
+      border-color: rgba(255, 255, 255, 0.18) !important;
+    }
+    .vt-avatar-edit-badge,
+    .vt-plan-pill {
+      background: #262934 !important;
+      color: #e4e4e7 !important;
+      border-color: rgba(255, 255, 255, 0.14) !important;
+    }
+    .vt-notif-dot {
+      background: #e4e4e7 !important;
+    }
+    .vt-group-lbl {
+      color: #9ba1b0 !important;
+    }
+
+</style>
 </head>
 <body>
 
@@ -292,7 +420,7 @@
   </main>
 
   <footer>
-    <p>&copy; 2026 VibeTunes. Built for music listeners.</p>
+    <p>&copy; 2026 VibeTunes. Open-source web &amp; Android music player.</p>
   </footer>
 
 </body>

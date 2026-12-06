@@ -5,12 +5,16 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.MediaPlayer;
 import android.media.session.MediaSession;
@@ -54,8 +58,23 @@ public class MediaPlaybackService extends Service {
     private PowerManager.WakeLock wakeLock;
     private WifiManager.WifiLock wifiLock;
     private NotificationManager notificationManager;
+    private AudioManager audioManager;
+    private AudioFocusRequest audioFocusRequest;
+    private boolean pausedByTransientFocus = false;
+    private boolean noisyReceiverRegistered = false;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService artExecutor = Executors.newSingleThreadExecutor();
+
+    private final BroadcastReceiver noisyAudioReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) {
+                pauseForAudioFocus(false);
+            }
+        }
+    };
+
+    private AudioManager.OnAudioFocusChangeListener audioFocusListener;
 
     private String currentTitle = "VibeTunes";
     private String currentArtist = "Streaming Music";
@@ -95,7 +114,36 @@ public class MediaPlaybackService extends Service {
     public void onCreate() {
         super.onCreate();
         notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        audioFocusListener = focusChange -> {
+            if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
+                if (usingNativePlayer && nativePrepared && mediaPlayer != null) {
+                    try { mediaPlayer.setVolume(0.22f, 0.22f); } catch (Exception ignored) {}
+                }
+                MainActivity.dispatchAudioDuck(true);
+            } else if (focusChange == AudioManager.AUDIOFOCUS_GAIN) {
+                if (usingNativePlayer && nativePrepared && mediaPlayer != null) {
+                    try { mediaPlayer.setVolume(1.0f, 1.0f); } catch (Exception ignored) {}
+                    if (pausedByTransientFocus && !currentIsPlaying) {
+                        pausedByTransientFocus = false;
+                        toggleNative();
+                    }
+                } else if (pausedByTransientFocus) {
+                    pausedByTransientFocus = false;
+                    MainActivity.dispatchMediaAction("play");
+                }
+                MainActivity.dispatchAudioDuck(false);
+            } else if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                pauseForAudioFocus(true);
+            } else if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
+                pauseForAudioFocus(false);
+            }
+        };
         createNotificationChannel();
+        try {
+            registerReceiver(noisyAudioReceiver, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
+            noisyReceiverRegistered = true;
+        } catch (Exception ignored) {}
 
         mediaSession = new MediaSession(this, "VibeTunesMediaSession");
         mediaSession.setFlags(
@@ -144,6 +192,54 @@ public class MediaPlaybackService extends Service {
                     ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY
                     : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
             wifiLock = wm.createWifiLock(lockMode, "VibeTunes::MediaWifiLock");
+        }
+    }
+
+    private void requestPlaybackAudioFocus() {
+        if (audioManager == null) return;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                if (audioFocusRequest == null) {
+                    audioFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                            .setAudioAttributes(new AudioAttributes.Builder()
+                                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                                    .build())
+                            .setWillPauseWhenDucked(false)
+                            .setAcceptsDelayedFocusGain(true)
+                            .setOnAudioFocusChangeListener(audioFocusListener, mainHandler)
+                            .build();
+                }
+                audioManager.requestAudioFocus(audioFocusRequest);
+            } else {
+                audioManager.requestAudioFocus(audioFocusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void abandonPlaybackAudioFocus() {
+        if (audioManager == null) return;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && audioFocusRequest != null) {
+                audioManager.abandonAudioFocusRequest(audioFocusRequest);
+            } else {
+                audioManager.abandonAudioFocus(audioFocusListener);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void pauseForAudioFocus(boolean isTransient) {
+        pausedByTransientFocus = isTransient && currentIsPlaying;
+        if (usingNativePlayer && nativePrepared && mediaPlayer != null && currentIsPlaying) {
+            try {
+                mediaPlayer.pause();
+                currentIsPlaying = false;
+                mainHandler.removeCallbacks(progressTicker);
+                updateSessionAndNotification();
+                MainActivity.dispatchNativePlaybackState(false, currentPositionMs / 1000.0, currentDurationMs / 1000.0);
+            } catch (Exception ignored) {}
+        } else if (currentIsPlaying) {
+            MainActivity.dispatchMediaAction("pause");
         }
     }
 
@@ -257,6 +353,7 @@ public class MediaPlaybackService extends Service {
         currentDurationMs = 0;
         mainHandler.removeCallbacks(progressTicker);
         acquireLocks();
+        requestPlaybackAudioFocus();
         updateSessionAndNotification();
 
         if (mediaPlayer != null) {
@@ -611,6 +708,11 @@ public class MediaPlaybackService extends Service {
     @Override
     public void onDestroy() {
         mainHandler.removeCallbacks(progressTicker);
+        abandonPlaybackAudioFocus();
+        if (noisyReceiverRegistered) {
+            try { unregisterReceiver(noisyAudioReceiver); } catch (Exception ignored) {}
+            noisyReceiverRegistered = false;
+        }
         releaseNativePlayer();
         releaseLocks();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {

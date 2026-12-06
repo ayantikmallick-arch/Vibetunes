@@ -377,12 +377,12 @@
     if (state.activeTab === 'dj') {
       body.innerHTML = `
         <div style="background:#121319;border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:16px;margin-bottom:14px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
-            <div>
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <div style="min-width:0;flex:1 1 200px;">
               <div style="font-size:1.02rem;font-weight:800;letter-spacing:-0.01em;">Mood DJ</div>
-              <div style="font-size:0.78rem;color:#9ba1b0;margin-top:2px;">Tell VibeTunes what you want to hear — mood and pacing are inferred automatically.</div>
+              <div style="font-size:0.78rem;color:#9ba1b0;margin-top:2px;">Tell VibeTunes what you want to hear — mood is inferred automatically.</div>
             </div>
-            ${state.inferredMood ? `<span style="padding:4px 10px;border-radius:999px;background:rgba(255,255,255,0.08);color:#e4e4e7;font-size:0.72rem;font-weight:700;white-space:nowrap;">${esc(state.inferredMood)}${state.energyArc ? ' · ' + esc(state.energyArc) : ''}</span>` : ''}
+            ${state.inferredMood ? `<span style="padding:4px 10px;border-radius:999px;background:rgba(255,255,255,0.08);color:#e4e4e7;font-size:0.72rem;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(state.inferredMood)}</span>` : ''}
           </div>
 
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -413,8 +413,7 @@
                 <img src="${esc(tr.image || './static/fallback_cover.svg')}" style="width:44px;height:44px;border-radius:6px;object-fit:cover;flex-shrink:0;" />
                 <div style="flex:1;min-width:0;cursor:pointer;" onclick="VibeTunesAI.playDjIndex(${i})">
                   <div style="font-size:0.86rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(tr.title || tr.song)}</div>
-                  <div style="font-size:0.74rem;color:#9ba1b0;">${esc(tr.artist || tr.primary_artists || '')}</div>
-                  <div style="font-size:0.72rem;color:#a1a1aa;margin-top:2px;">${esc(tr.aiReason || '')}</div>
+                  <div style="font-size:0.74rem;color:#9ba1b0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(tr.artist || tr.primary_artists || '')}</div>
                 </div>
                 <button type="button" onclick="VibeTunesAI.feedback('${esc(tr.id)}','like')" title="Like" style="padding:6px 9px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:#161720;color:#1ed760;font-size:0.74rem;cursor:pointer;">&hearts;</button>
                 <button type="button" onclick="VibeTunesAI.feedback('${esc(tr.id)}','skip')" title="Skip" style="padding:6px 9px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:#161720;color:#9ba1b0;font-size:0.72rem;cursor:pointer;">Skip</button>

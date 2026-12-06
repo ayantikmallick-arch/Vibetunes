@@ -16,6 +16,7 @@ admin_bp = Blueprint("admin_control", __name__)
 BASE_DIR = Path(__file__).resolve().parent
 ADMIN_STATE_PATH = os.environ.get("VT_ADMIN_STATE_PATH", "/tmp/vibetunes_admin_state.json")
 AUDIT_LOG_PATH = os.environ.get("VT_ADMIN_AUDIT_PATH", "/tmp/vibetunes_admin_audit.jsonl")
+SUPPORT_STORE_PATH = os.environ.get("VT_SUPPORT_PATH", "/tmp/vibetunes_support.json")
 
 ROLES = ("SUPER_ADMIN", "MUSIC_MANAGER", "MODERATOR", "ANALYST")
 
@@ -704,6 +705,63 @@ def admin_kill_switch():
     _save_state(st)
     _append_audit(request.admin_user["email"], request.admin_role, "kill_switch_toggle", key, "ok", {"disabled": st["settings"]["killSwitch"][key]})
     return jsonify({"status": True, "killSwitch": st["settings"]["killSwitch"]})
+
+
+@admin_bp.route("/api/support", methods=["POST"])
+def submit_support_message():
+    body = request.get_json() or {}
+    msg = str(body.get("message", "")).strip()
+    if not msg:
+        return jsonify({"status": False, "error": "Support message cannot be empty."}), 400
+    tickets = []
+    try:
+        if os.path.exists(SUPPORT_STORE_PATH):
+            tickets = json.loads(Path(SUPPORT_STORE_PATH).read_text(encoding="utf-8"))
+    except Exception:
+        tickets = []
+    ticket = {
+        "id": f"sup_{int(time.time() * 1000)}",
+        "name": str(body.get("name", "Listener"))[:80],
+        "email": str(body.get("email", ""))[:120],
+        "subject": str(body.get("subject", "In-App Support"))[:120],
+        "message": msg[:1500],
+        "source": str(body.get("source", "web"))[:16],
+        "status": "open",
+        "adminReply": "",
+        "createdAt": _now_iso(),
+    }
+    tickets.insert(0, ticket)
+    try:
+        Path(SUPPORT_STORE_PATH).write_text(json.dumps(tickets[:500], indent=2), encoding="utf-8")
+    except Exception:
+        pass
+    return jsonify({"status": True, "id": ticket["id"]})
+
+
+@admin_bp.route("/api/admin/support", methods=["GET", "PATCH"])
+@require_admin("moderation")
+def admin_support_inbox():
+    tickets = []
+    try:
+        if os.path.exists(SUPPORT_STORE_PATH):
+            tickets = json.loads(Path(SUPPORT_STORE_PATH).read_text(encoding="utf-8"))
+    except Exception:
+        tickets = []
+    if request.method == "GET":
+        return jsonify({"status": True, "tickets": tickets})
+    body = request.get_json() or {}
+    tid = str(body.get("id", "")).strip()
+    for t in tickets:
+        if t.get("id") == tid:
+            if "status" in body:
+                t["status"] = str(body["status"])
+            if "adminReply" in body:
+                t["adminReply"] = str(body["adminReply"])[:1000]
+            t["handledBy"] = request.admin_user["email"]
+            Path(SUPPORT_STORE_PATH).write_text(json.dumps(tickets[:500], indent=2), encoding="utf-8")
+            _append_audit(request.admin_user["email"], request.admin_role, "support_ticket_update", tid, "ok", {"status": t["status"]})
+            return jsonify({"status": True, "ticket": t})
+    return jsonify({"status": False, "error": "Ticket not found"}), 404
 
 
 @admin_bp.route("/api/admin/audit-logs", methods=["GET"])

@@ -5995,11 +5995,38 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     }
 
     function openFeedbackModal() {
-      openVtHubModal('Help & Feedback', `
+      openVtHubModal('Help & Support', `
+        <label class="vt-field-label">Subject</label>
+        <input class="vt-input" id="vtFeedbackSubject" placeholder="Bug report, song issue, or question" />
         <label class="vt-field-label">Message</label>
-        <textarea class="vt-input" id="vtFeedbackMsg" rows="4" placeholder="Describe a bug or feature request..."></textarea>
-        <button type="button" class="vt-btn-primary" onclick="const v=document.getElementById('vtFeedbackMsg').value.trim(); if(!v){return;} closeVtHubModal(); if(typeof showToast==='function')showToast('Thanks! Feedback noted.');">Submit Feedback</button>
+        <textarea class="vt-input" id="vtFeedbackMsg" rows="4" placeholder="Describe your issue or request..."></textarea>
+        <button type="button" class="vt-btn-primary" onclick="submitApkSupportTicket()">Send to Support</button>
       `);
+    }
+
+    async function submitApkSupportTicket() {
+      const subject = (document.getElementById('vtFeedbackSubject').value || 'In-App Support').trim();
+      const message = (document.getElementById('vtFeedbackMsg').value || '').trim();
+      if (!message) return;
+      try {
+        const res = await fetch('https://vibetunes-six.vercel.app/api/support', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: (apkCurrentUser && apkCurrentUser.name) || 'APK Listener',
+            email: (apkCurrentUser && apkCurrentUser.email) || '',
+            subject,
+            message,
+            source: 'apk'
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.status) throw new Error(data.error || 'Failed');
+        closeVtHubModal();
+        if (typeof showToast === 'function') showToast('Support message sent!');
+      } catch (e) {
+        if (typeof showToast === 'function') showToast('Could not send right now. Try again.');
+      }
     }
 
     function openAboutModal() {
@@ -6150,6 +6177,15 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
         } catch (e) {}
       }, 600);
     });
+  </script>
+  <script>
+    window.__setAudioDuck = function(duck) {
+      try {
+        if (typeof audioEl !== 'undefined' && audioEl) {
+          audioEl.volume = duck ? 0.22 : 1.0;
+        }
+      } catch (e) {}
+    };
   </script>
 </body>
 </html>

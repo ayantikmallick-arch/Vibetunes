@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import os
 import time
@@ -252,23 +253,39 @@ def route_chat(
     task: str = "mood_analysis",
     preferred_provider: str | None = None,
     explicit_model: str | None = None,
-    timeout_sec: float = 4.5,
+    timeout_sec: float = 3.5,
 ) -> tuple[str | None, str | None]:
-    """Intelligent model routing across Rotato providers with safe fallback."""
+    """Intelligent model routing across Rotato providers with parallel fast-race."""
     if preferred_provider and explicit_model:
         txt, err, _ = call_provider(preferred_provider, prompt, task=task, model=explicit_model, timeout_sec=timeout_sec, strict_model=True)
         return txt, preferred_provider if txt else None
 
     order = list(TASK_ROUTES.get(task, TASK_ROUTES["mood_analysis"]))
+    order = [pid for pid in order if PROVIDER_PROFILES.get(pid, {}).get("active", True)]
     order.sort(key=lambda pid: PROVIDER_PROFILES.get(pid, {}).get("priority", 99))
     if preferred_provider and preferred_provider in order:
         order.remove(preferred_provider)
         order.insert(0, preferred_provider)
 
-    for pid in order:
-        prof = PROVIDER_PROFILES.get(pid)
-        if not prof or not prof.get("active", True):
-            continue
+    # Race top 2 active providers in parallel for ultra-fast response, then sequential fallback
+    race_pids = order[:2]
+    rest_pids = order[2:]
+    if race_pids:
+        with ThreadPoolExecutor(max_workers=len(race_pids)) as pool:
+            futs = {pool.submit(call_provider, pid, prompt, task, None, timeout_sec): pid for pid in race_pids}
+            try:
+                for fut in as_completed(futs, timeout=timeout_sec + 0.2):
+                    pid = futs[fut]
+                    try:
+                        txt, _, _ = fut.result()
+                        if txt:
+                            return txt, pid
+                    except Exception:
+                        continue
+            except Exception:
+                pass
+
+    for pid in rest_pids:
         txt, _, _ = call_provider(pid, prompt, task=task, timeout_sec=timeout_sec)
         if txt:
             return txt, pid

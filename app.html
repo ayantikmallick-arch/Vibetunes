@@ -2726,6 +2726,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="#ef4444"/></svg>
         <span>YT Music</span>
       </button>
+      <button class="nav-tab-pill" id="tabBtnSupport" onclick="openWebSupportModal()" title="Help &amp; Support">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span>Support</span>
+      </button>
     </nav>
 
     <!-- Header Actions -->
@@ -5016,6 +5020,44 @@
         }
       } catch (e) {}
     })();
+  </script>
+  <script>
+    function openWebSupportModal() {
+      let m = document.getElementById('vtWebSupportModal');
+      if (!m) {
+        m = document.createElement('div');
+        m.id = 'vtWebSupportModal';
+        m.style.cssText = 'position:fixed;inset:0;background:rgba(5,6,10,0.82);backdrop-filter:blur(6px);z-index:550;display:flex;align-items:center;justify-content:center;padding:16px;';
+        m.innerHTML = `<div style="width:100%;max-width:440px;background:#121319;border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:20px;color:#f4f5f8;" onclick="event.stopPropagation()">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <strong style="font-size:1rem;">Help &amp; Support</strong>
+            <button type="button" onclick="document.getElementById('vtWebSupportModal').style.display='none'" style="background:#22242d;border:1px solid rgba(255,255,255,0.1);color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;">&times;</button>
+          </div>
+          <input id="webSupSub" placeholder="Subject" style="width:100%;padding:9px 11px;border-radius:8px;background:#090a0d;border:1px solid rgba(255,255,255,0.12);color:#fff;margin-bottom:10px;font-size:0.84rem;" />
+          <textarea id="webSupMsg" rows="4" placeholder="How can we help?" style="width:100%;padding:9px 11px;border-radius:8px;background:#090a0d;border:1px solid rgba(255,255,255,0.12);color:#fff;margin-bottom:12px;font-size:0.84rem;"></textarea>
+          <button type="button" onclick="submitWebSupport()" style="width:100%;padding:10px;border-radius:10px;background:#22242d;border:1px solid rgba(255,255,255,0.14);color:#fff;font-weight:700;cursor:pointer;">Send to Support</button>
+        </div>`;
+        m.addEventListener('click', (e) => { if (e.target === m) m.style.display = 'none'; });
+        document.body.appendChild(m);
+      }
+      m.style.display = 'flex';
+    }
+    async function submitWebSupport() {
+      const subject = (document.getElementById('webSupSub').value || 'Web Support').trim();
+      const message = (document.getElementById('webSupMsg').value || '').trim();
+      if (!message) return;
+      const u = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : {};
+      const res = await fetch('/api/support', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: u.name || 'Web Listener', email: u.email || '', subject, message, source: 'web' })
+      });
+      if (res.ok) {
+        document.getElementById('vtWebSupportModal').style.display = 'none';
+        document.getElementById('webSupMsg').value = '';
+        if (typeof showToast === 'function') showToast('Support message sent to Admin!');
+      }
+    }
   </script>
 </body>
 </html>
