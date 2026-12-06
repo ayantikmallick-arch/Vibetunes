@@ -2549,7 +2549,7 @@
           </button>
           <button type="button" class="vt-list-row" onclick="manualCheckAppUpdate()">
             <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
-            <span class="vt-row-body"><div class="vt-row-title">App Updates</div><div class="vt-row-sub" id="accountVerBadge">v1.1.6 (Up to date)</div></span>
+            <span class="vt-row-body"><div class="vt-row-title">App Updates</div><div class="vt-row-sub" id="accountVerBadge">v1.1.6.1 (Up to date)</div></span>
             <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
           </button>
           <button type="button" class="vt-list-row" onclick="openLanguageModal()">
@@ -2731,7 +2731,7 @@
           </button>
           <button type="button" class="vt-list-row" data-setting-item="about vibetunes version whats new" onclick="openAboutModal()">
             <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
-            <span class="vt-row-body"><div class="vt-row-title">About VibeTunes &amp; What's New</div><div class="vt-row-sub">Version 1.1.6</div></span>
+            <span class="vt-row-body"><div class="vt-row-title">About VibeTunes &amp; What's New</div><div class="vt-row-sub">Version 1.1.6.1</div></span>
             <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
           </button>
           <button type="button" class="vt-list-row" data-setting-item="privacy policy terms of service legal" onclick="openLegalModal()">
@@ -6032,7 +6032,7 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     }
 
     function openAboutModal() {
-      const ver = (window.AndroidBridge && window.AndroidBridge.getAppVersion) ? window.AndroidBridge.getAppVersion() : '1.1.6';
+      const ver = (window.AndroidBridge && window.AndroidBridge.getAppVersion) ? window.AndroidBridge.getAppVersion() : '1.1.6.1';
       openVtHubModal('About VibeTunes', `
         <div class="vt-row-title" style="font-size:1rem;">VibeTunes v${escapeHtml(ver)}</div>
         <div class="vt-row-sub" style="white-space:normal;margin-top:6px;">What's New: Redesigned Account &amp; Settings hubs, swipe-from-tray cleanup, and automatic playback resume across restarts.</div>
@@ -6065,7 +6065,7 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
       try {
         if (!currentTrack) return;
         const now = Date.now();
-        if (!force && now - vtLastResumeSaveAt < 2000) return;
+        if (!force && now - vtLastResumeSaveAt < 5000) return;
         vtLastResumeSaveAt = now;
         const curTime = (typeof apkUsingNativePlayer !== 'undefined' && apkUsingNativePlayer)
           ? (typeof apkNativePosition !== 'undefined' ? apkNativePosition : 0)
@@ -6077,13 +6077,13 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
           track: currentTrack,
           time: curTime,
           wasPlaying: isPlaying,
-          playlistQueue: (playlistQueue || []).slice(0, 30),
+          playlistQueue: force ? (playlistQueue || []).slice(0, 15) : [],
           currentQueueIndex: currentQueueIndex || 0,
           updatedAt: now
         };
         const raw = JSON.stringify(state);
         localStorage.setItem(VT_RESUME_KEY, raw);
-        if (window.AndroidBridge && window.AndroidBridge.savePersistentValue) {
+        if (force && window.AndroidBridge && window.AndroidBridge.savePersistentValue) {
           window.AndroidBridge.savePersistentValue(VT_RESUME_KEY, raw);
         }
       } catch (e) {}
@@ -6141,7 +6141,6 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     window.addEventListener('pagehide', () => saveResumeState(true));
     window.addEventListener('beforeunload', () => saveResumeState(true));
     let vtLastPreloadedForId = '';
-    let vtPreloadAudioEl = null;
 
     function check20sNextPreload(posSec, durSec) {
       try {
@@ -6160,23 +6159,10 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
           prefetchUpcomingQueue(currentTrack);
           return;
         }
-        if (nx && nx.media_url) {
-          if (window.AndroidBridge && window.AndroidBridge.preloadNextNativeTrack) {
-            window.AndroidBridge.preloadNextNativeTrack(
-              nx.media_url, nx.title || nx.song || '', nx.artist || nx.primary_artists || '', nx.album || '', nx.image || ''
-            );
-          }
-          if (!nx.media_url.includes('.m3u8')) {
-            if (!vtPreloadAudioEl) {
-              vtPreloadAudioEl = document.createElement('audio');
-              vtPreloadAudioEl.preload = 'auto';
-              vtPreloadAudioEl.muted = true;
-            }
-            if (vtPreloadAudioEl.src !== nx.media_url) {
-              vtPreloadAudioEl.src = nx.media_url;
-              vtPreloadAudioEl.load();
-            }
-          }
+        if (nx && nx.media_url && window.AndroidBridge && window.AndroidBridge.preloadNextNativeTrack) {
+          window.AndroidBridge.preloadNextNativeTrack(
+            nx.media_url, nx.title || nx.song || '', nx.artist || nx.primary_artists || '', nx.album || '', nx.image || ''
+          );
         }
       } catch (e) {}
     }
