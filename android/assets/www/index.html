@@ -2549,7 +2549,7 @@
           </button>
           <button type="button" class="vt-list-row" onclick="manualCheckAppUpdate()">
             <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
-            <span class="vt-row-body"><div class="vt-row-title">App Updates</div><div class="vt-row-sub" id="accountVerBadge">v1.1.5 (Up to date)</div></span>
+            <span class="vt-row-body"><div class="vt-row-title">App Updates</div><div class="vt-row-sub" id="accountVerBadge">v1.1.6 (Up to date)</div></span>
             <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
           </button>
           <button type="button" class="vt-list-row" onclick="openLanguageModal()">
@@ -2731,7 +2731,7 @@
           </button>
           <button type="button" class="vt-list-row" data-setting-item="about vibetunes version whats new" onclick="openAboutModal()">
             <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
-            <span class="vt-row-body"><div class="vt-row-title">About VibeTunes &amp; What's New</div><div class="vt-row-sub">Version 1.1.5</div></span>
+            <span class="vt-row-body"><div class="vt-row-title">About VibeTunes &amp; What's New</div><div class="vt-row-sub">Version 1.1.6</div></span>
             <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
           </button>
           <button type="button" class="vt-list-row" data-setting-item="privacy policy terms of service legal" onclick="openLegalModal()">
@@ -3584,6 +3584,8 @@
       const barProg = document.getElementById('progressFill');
       if (barProg && apkNativeDuration > 0) barProg.style.width = ((apkNativePosition / apkNativeDuration) * 100) + '%';
       updateApkLyricsTimeline(apkNativePosition);
+      if (typeof saveResumeState === 'function') saveResumeState(false);
+      if (typeof check20sNextPreload === 'function') check20sNextPreload(apkNativePosition, apkNativeDuration);
     };
 
     window.__onNativeTrackEnded = function() {
@@ -6030,7 +6032,7 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     }
 
     function openAboutModal() {
-      const ver = (window.AndroidBridge && window.AndroidBridge.getAppVersion) ? window.AndroidBridge.getAppVersion() : '1.1.5';
+      const ver = (window.AndroidBridge && window.AndroidBridge.getAppVersion) ? window.AndroidBridge.getAppVersion() : '1.1.6';
       openVtHubModal('About VibeTunes', `
         <div class="vt-row-title" style="font-size:1rem;">VibeTunes v${escapeHtml(ver)}</div>
         <div class="vt-row-sub" style="white-space:normal;margin-top:6px;">What's New: Redesigned Account &amp; Settings hubs, swipe-from-tray cleanup, and automatic playback resume across restarts.</div>
@@ -6066,7 +6068,7 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
         if (!force && now - vtLastResumeSaveAt < 2000) return;
         vtLastResumeSaveAt = now;
         const curTime = (typeof apkUsingNativePlayer !== 'undefined' && apkUsingNativePlayer)
-          ? (apkNativeCurTime || 0)
+          ? (typeof apkNativePosition !== 'undefined' ? apkNativePosition : 0)
           : (audioEl && isFinite(audioEl.currentTime) ? audioEl.currentTime : 0);
         const isPlaying = (typeof apkUsingNativePlayer !== 'undefined' && apkUsingNativePlayer)
           ? !!apkNativeIsPlaying
@@ -6138,8 +6140,52 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     });
     window.addEventListener('pagehide', () => saveResumeState(true));
     window.addEventListener('beforeunload', () => saveResumeState(true));
+    let vtLastPreloadedForId = '';
+    let vtPreloadAudioEl = null;
+
+    function check20sNextPreload(posSec, durSec) {
+      try {
+        if (!currentTrack || !durSec || durSec <= 22) return;
+        const remaining = durSec - posSec;
+        if (remaining > 20 || remaining < 1) return;
+        const tid = String(currentTrack.id || currentTrack.media_url || '');
+        if (!tid || vtLastPreloadedForId === tid) return;
+        vtLastPreloadedForId = tid;
+
+        let nx = (Array.isArray(manualQueue) && manualQueue[0]) || (Array.isArray(upcomingQueue) && upcomingQueue[0]) || null;
+        if (!nx && Array.isArray(playlistQueue) && playlistQueue.length > 1) {
+          nx = playlistQueue[(currentQueueIndex + 1) % playlistQueue.length];
+        }
+        if (!nx && typeof prefetchUpcomingQueue === 'function') {
+          prefetchUpcomingQueue(currentTrack);
+          return;
+        }
+        if (nx && nx.media_url) {
+          if (window.AndroidBridge && window.AndroidBridge.preloadNextNativeTrack) {
+            window.AndroidBridge.preloadNextNativeTrack(
+              nx.media_url, nx.title || nx.song || '', nx.artist || nx.primary_artists || '', nx.album || '', nx.image || ''
+            );
+          }
+          if (!nx.media_url.includes('.m3u8')) {
+            if (!vtPreloadAudioEl) {
+              vtPreloadAudioEl = document.createElement('audio');
+              vtPreloadAudioEl.preload = 'auto';
+              vtPreloadAudioEl.muted = true;
+            }
+            if (vtPreloadAudioEl.src !== nx.media_url) {
+              vtPreloadAudioEl.src = nx.media_url;
+              vtPreloadAudioEl.load();
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
     if (typeof audioEl !== 'undefined' && audioEl) {
-      audioEl.addEventListener('timeupdate', () => saveResumeState(false));
+      audioEl.addEventListener('timeupdate', () => {
+        saveResumeState(false);
+        if (isFinite(audioEl.duration)) check20sNextPreload(audioEl.currentTime || 0, audioEl.duration);
+      });
       audioEl.addEventListener('pause', () => saveResumeState(true));
     }
     window.addEventListener('DOMContentLoaded', () => {

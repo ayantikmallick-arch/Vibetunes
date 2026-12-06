@@ -415,6 +415,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        if (mWebView != null) {
+            mWebView.evaluateJavascript("if(typeof window.__saveResumeState==='function') window.__saveResumeState();", null);
+        }
         if (mWebView != null && isBackgroundPlayAllowed(this)) {
             mWebView.onResume();
             mWebView.resumeTimers();

@@ -229,6 +229,7 @@ public class MediaPlaybackService extends Service {
     }
 
     private void pauseForAudioFocus(boolean isTransient) {
+        // Keep notification & player intact; only pause playback cleanly
         pausedByTransientFocus = isTransient && currentIsPlaying;
         if (usingNativePlayer && nativePrepared && mediaPlayer != null && currentIsPlaying) {
             try {
@@ -239,6 +240,8 @@ public class MediaPlaybackService extends Service {
                 MainActivity.dispatchNativePlaybackState(false, currentPositionMs / 1000.0, currentDurationMs / 1000.0);
             } catch (Exception ignored) {}
         } else if (currentIsPlaying) {
+            currentIsPlaying = false;
+            updateSessionAndNotification();
             MainActivity.dispatchMediaAction("pause");
         }
     }
