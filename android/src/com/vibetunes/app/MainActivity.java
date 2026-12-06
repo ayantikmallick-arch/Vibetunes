@@ -33,6 +33,11 @@ public class MainActivity extends Activity {
     private static final String KEY_BG_PROMPTED = "bg_play_prompted_v2";
 
     private static MainActivity sInstance;
+    private static volatile boolean sInForeground = true;
+
+    public static boolean isInForeground() {
+        return sInForeground;
+    }
 
     private WebView mWebView;
     private AndroidBridge mBridge;
@@ -414,18 +419,22 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        sInForeground = false;
         super.onPause();
         if (mWebView != null) {
             mWebView.evaluateJavascript("if(typeof window.__saveResumeState==='function') window.__saveResumeState();", null);
-        }
-        if (mWebView != null && isBackgroundPlayAllowed(this)) {
-            mWebView.onResume();
-            mWebView.resumeTimers();
+            if (isBackgroundPlayAllowed(this) && !MediaPlaybackService.isNativePlaying()) {
+                mWebView.onResume();
+                mWebView.resumeTimers();
+            } else {
+                mWebView.onPause();
+            }
         }
     }
 
     @Override
     protected void onResume() {
+        sInForeground = true;
         super.onResume();
         if (mWebView != null) {
             mWebView.onResume();

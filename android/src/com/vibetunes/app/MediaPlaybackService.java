@@ -50,7 +50,12 @@ public class MediaPlaybackService extends Service {
 
     private MediaSession mediaSession;
     private MediaPlayer mediaPlayer;
+    private static volatile boolean sNativePlaying = false;
     private boolean usingNativePlayer = false;
+
+    public static boolean isNativePlaying() {
+        return sNativePlaying;
+    }
     private boolean nativePrepared = false;
     private boolean pendingPauseBeforePrepared = false;
     private String lastStreamUrl = "";
@@ -103,9 +108,11 @@ public class MediaPlaybackService extends Service {
                     currentPositionMs = pos;
                     if (dur > 0) currentDurationMs = dur;
                     updatePlaybackStateOnly();
-                    MainActivity.dispatchNativeTimeUpdate(pos / 1000.0, dur / 1000.0);
+                    if (MainActivity.isInForeground()) {
+                        MainActivity.dispatchNativeTimeUpdate(pos / 1000.0, dur / 1000.0);
+                    }
                 } catch (Exception ignored) {}
-                mainHandler.postDelayed(this, 400);
+                mainHandler.postDelayed(this, 1000);
             }
         }
     };
@@ -349,6 +356,7 @@ public class MediaPlaybackService extends Service {
     private void startNativePlayback(final String streamUrl) {
         lastStreamUrl = streamUrl != null ? streamUrl : "";
         usingNativePlayer = true;
+        sNativePlaying = true;
         nativePrepared = false;
         pendingPauseBeforePrepared = false;
         currentIsPlaying = true;
@@ -711,6 +719,7 @@ public class MediaPlaybackService extends Service {
     @Override
     public void onDestroy() {
         mainHandler.removeCallbacks(progressTicker);
+        sNativePlaying = false;
         abandonPlaybackAudioFocus();
         if (noisyReceiverRegistered) {
             try { unregisterReceiver(noisyAudioReceiver); } catch (Exception ignored) {}
