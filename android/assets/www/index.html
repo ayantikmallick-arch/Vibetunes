@@ -2549,7 +2549,7 @@
           </button>
           <button type="button" class="vt-list-row" onclick="manualCheckAppUpdate()">
             <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
-            <span class="vt-row-body"><div class="vt-row-title">App Updates</div><div class="vt-row-sub" id="accountVerBadge">v1.1.4 (Up to date)</div></span>
+            <span class="vt-row-body"><div class="vt-row-title">App Updates</div><div class="vt-row-sub" id="accountVerBadge">v1.1.5 (Up to date)</div></span>
             <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
           </button>
           <button type="button" class="vt-list-row" onclick="openLanguageModal()">
@@ -2731,7 +2731,7 @@
           </button>
           <button type="button" class="vt-list-row" data-setting-item="about vibetunes version whats new" onclick="openAboutModal()">
             <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
-            <span class="vt-row-body"><div class="vt-row-title">About VibeTunes &amp; What's New</div><div class="vt-row-sub">Version 1.1.4</div></span>
+            <span class="vt-row-body"><div class="vt-row-title">About VibeTunes &amp; What's New</div><div class="vt-row-sub">Version 1.1.5</div></span>
             <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
           </button>
           <button type="button" class="vt-list-row" data-setting-item="privacy policy terms of service legal" onclick="openLegalModal()">
@@ -6030,7 +6030,7 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     }
 
     function openAboutModal() {
-      const ver = (window.AndroidBridge && window.AndroidBridge.getAppVersion) ? window.AndroidBridge.getAppVersion() : '1.1.4';
+      const ver = (window.AndroidBridge && window.AndroidBridge.getAppVersion) ? window.AndroidBridge.getAppVersion() : '1.1.5';
       openVtHubModal('About VibeTunes', `
         <div class="vt-row-title" style="font-size:1rem;">VibeTunes v${escapeHtml(ver)}</div>
         <div class="vt-row-sub" style="white-space:normal;margin-top:6px;">What's New: Redesigned Account &amp; Settings hubs, swipe-from-tray cleanup, and automatic playback resume across restarts.</div>
