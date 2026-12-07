@@ -64,12 +64,14 @@ public class MainActivity extends Activity {
         mWebView = new BackgroundWebView(this);
         mWebView.setBackgroundColor(Color.parseColor("#090A0D"));
         mWebView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        mWebView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             mWebView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         }
 
         WebSettings settings = mWebView.getSettings();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            settings.setOffscreenPreRaster(true);
+        }
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);

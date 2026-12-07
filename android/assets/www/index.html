@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>VibeTunes — Mobile Music Stream</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js" defer></script>
   <script src="./vibetunes_api.js"></script>
 
   <style>
@@ -36,6 +36,18 @@
       margin: 0;
       padding: 0;
       -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    button, a, [role="button"], [onclick], .song-card, .backdrop-song-card, .dock-tab-btn, .chip, .vt-hub-item, .user-pl-card, .player-btn-circle, .np-play-circle {
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button:active, [role="button"]:active, .dock-tab-btn:active, .chip:active, .vt-hub-item:active, .user-pl-card:active, .vt-tapping {
+      transform: scale(0.97) !important;
+      opacity: 0.84 !important;
+      transition: transform 0.05s ease, opacity 0.05s ease !important;
     }
 
     body {
@@ -54,8 +66,7 @@
     header.vibe-nav {
       height: var(--nav-height);
       padding: 0 16px;
-      background: rgba(9, 10, 13, 0.95);
-      backdrop-filter: blur(12px);
+      background: #0d0e14;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -197,9 +208,12 @@
     .backdrop-card-overlay {
       position: absolute;
       inset: 0;
-      background: linear-gradient(90deg, rgba(14, 16, 24, 0.92) 0%, rgba(20, 24, 35, 0.85) 60%, rgba(14, 16, 24, 0.94) 100%);
-      backdrop-filter: blur(8px);
+      background: linear-gradient(90deg, rgba(14, 16, 24, 0.94) 0%, rgba(20, 24, 35, 0.88) 60%, rgba(14, 16, 24, 0.96) 100%);
       z-index: 1;
+    }
+
+    .song-card, .backdrop-song-card {
+      contain: layout style paint;
     }
 
     .backdrop-card-content {
@@ -407,24 +421,18 @@
       color: var(--text-dim);
     }
 
-    @keyframes playPulseGlow {
-      0% { box-shadow: 0 0 0 0 rgba(30, 215, 96, 0.55), 0 6px 20px rgba(30, 215, 96, 0.25); }
-      70% { box-shadow: 0 0 0 12px rgba(30, 215, 96, 0), 0 8px 26px rgba(30, 215, 96, 0.35); }
-      100% { box-shadow: 0 0 0 0 rgba(30, 215, 96, 0), 0 6px 20px rgba(30, 215, 96, 0.25); }
-    }
     .player-btn-circle.is-playing,
     .np-play-circle.is-playing {
-      animation: playPulseGlow 1.9s ease-out infinite !important;
-      box-shadow: 0 0 18px rgba(30, 215, 96, 0.45);
+      box-shadow: 0 0 12px rgba(30, 215, 96, 0.35);
     }
     .player-btn-circle, .np-play-circle {
-      transition: transform 0.16s ease, box-shadow 0.25s ease, background 0.2s ease;
+      transition: transform 0.08s ease, background 0.12s ease;
     }
     .player-btn-circle:active, .np-play-circle:active, .song-card:active, .backdrop-song-card:active {
-      transform: scale(0.97);
+      transform: scale(0.96);
     }
     .np-seek-slider::-webkit-slider-thumb {
-      box-shadow: 0 0 10px rgba(30, 215, 96, 0.8);
+      box-shadow: 0 0 8px rgba(30, 215, 96, 0.7);
     }
     /* Aesthetic Horizontal Profile Bar Sheet (Top-Left Avatar Tap) */
     .profile-quick-sheet {
@@ -432,14 +440,12 @@
       top: 62px;
       left: 12px;
       right: 12px;
-      background: rgba(18, 20, 28, 0.96);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #141620;
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 18px;
       padding: 14px;
       z-index: 950;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
       display: none;
       flex-direction: column;
       gap: 12px;
@@ -701,8 +707,7 @@
       left: 10px;
       right: 10px;
       height: 60px;
-      background: rgba(22, 24, 32, 0.95);
-      backdrop-filter: blur(16px);
+      background: #161822;
       border: 1px solid var(--border);
       border-radius: 12px;
       display: none;
@@ -710,7 +715,7 @@
       padding: 0 12px;
       gap: 10px;
       z-index: 90;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.65);
     }
 
     .bottom-player-bar.active {
@@ -933,13 +938,12 @@
 
     .np-backdrop-bg {
       position: fixed;
-      inset: -40px;
+      inset: -20px;
       background-size: cover;
       background-position: center;
-      filter: blur(48px) saturate(1.4) brightness(0.38);
+      filter: blur(18px) brightness(0.4);
       z-index: 0;
       pointer-events: none;
-      transition: background-image 0.4s ease;
     }
 
     .np-backdrop-scrim {
@@ -1120,8 +1124,7 @@
     .legal-modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.8);
-      backdrop-filter: blur(8px);
+      background: rgba(0, 0, 0, 0.85);
       z-index: 300;
       display: none;
       align-items: center;
@@ -1510,9 +1513,9 @@
 
 
     @keyframes vibeEqBounce {
-      0%   { height: 4px; }
-      50%  { height: 15px; }
-      100% { height: 6px; }
+      0%   { transform: scaleY(0.28); }
+      50%  { transform: scaleY(1); }
+      100% { transform: scaleY(0.42); }
     }
     .vibe-eq-bars {
       display: inline-flex;
@@ -1523,7 +1526,9 @@
     }
     .vibe-eq-bars span {
       width: 3px;
-      height: 10px;
+      height: 15px;
+      transform-origin: bottom;
+      will-change: transform;
       background: #1ed760;
       border-radius: 2px;
       animation: vibeEqBounce 0.75s ease-in-out infinite alternate;
@@ -1534,18 +1539,13 @@
     .vibe-eq-bars span:nth-child(4) { animation-delay: 0.15s; animation-duration: 0.75s; }
     .vibe-eq-bars.paused span {
       animation-play-state: paused !important;
-      height: 4px !important;
-    }
-    @keyframes vibeCardPulse {
-      0%   { box-shadow: 0 0 10px rgba(30, 215, 96, 0.14); border-color: rgba(30, 215, 96, 0.55); }
-      50%  { box-shadow: 0 0 22px rgba(30, 215, 96, 0.32); border-color: rgba(30, 215, 96, 0.95); }
-      100% { box-shadow: 0 0 10px rgba(30, 215, 96, 0.14); border-color: rgba(30, 215, 96, 0.55); }
+      transform: scaleY(0.28) !important;
     }
     .song-card.is-playing-now,
     .backdrop-song-card.is-playing-now {
       border-color: #1ed760 !important;
       background: linear-gradient(90deg, rgba(30, 215, 96, 0.16) 0%, rgba(30, 215, 96, 0.06) 55%, rgba(30, 215, 96, 0.14) 100%) !important;
-      animation: vibeCardPulse 1.8s ease-in-out infinite !important;
+      box-shadow: 0 0 12px rgba(30, 215, 96, 0.22);
       cursor: default !important;
     }
     .song-card.is-playing-now .song-title-text,
@@ -1695,8 +1695,7 @@
     .update-modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.78);
-      backdrop-filter: blur(8px);
+      background: rgba(0, 0, 0, 0.85);
       z-index: 400;
       display: none;
       align-items: center;
@@ -2103,8 +2102,7 @@
     .vt-modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(5, 5, 9, 0.78);
-      backdrop-filter: blur(6px);
+      background: rgba(5, 5, 9, 0.84);
       z-index: 450;
       display: none;
       align-items: flex-end;
@@ -3366,11 +3364,37 @@
       return false; // let native double tap exit
     };
 
+    // Instant tactile press feedback (<16ms visual response on touch)
+    (function setupInstantTapFeedback() {
+      let activeTapEl = null;
+      const clearTap = () => {
+        if (activeTapEl) {
+          activeTapEl.classList.remove('vt-tapping');
+          activeTapEl = null;
+        }
+      };
+      document.addEventListener('pointerdown', (e) => {
+        const target = e.target && e.target.closest ? e.target.closest('button, [role="button"], .dock-tab-btn, .chip, .vt-hub-item, .user-pl-card, .song-card, .backdrop-song-card') : null;
+        if (target && !target.disabled) {
+          clearTap();
+          activeTapEl = target;
+          target.classList.add('vt-tapping');
+        }
+      }, { passive: true });
+      document.addEventListener('pointerup', clearTap, { passive: true });
+      document.addEventListener('pointercancel', clearTap, { passive: true });
+    })();
+
+    let _lastLikedRenderSig = '';
+    let _lastAccountRenderSig = '';
+    let _lastPlaylistsRenderAt = 0;
+
     // Navigation Tab Switching
     function switchTab(tab) {
+      const sameTab = currentTab === tab;
       currentTab = tab;
-      document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
-      document.querySelectorAll('.dock-tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-view.active').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.dock-tab-btn.active').forEach(b => b.classList.remove('active'));
 
       if (tab === 'home') {
         document.getElementById('viewHome').classList.add('active');
@@ -3379,22 +3403,36 @@
         document.getElementById('viewSearch').classList.add('active');
         document.getElementById('dockBtnSearch').classList.add('active');
         const input = document.getElementById('searchInput');
-        if (input) setTimeout(() => input.focus(), 100);
+        if (input) setTimeout(() => input.focus(), 80);
       } else if (tab === 'playlists') {
         document.getElementById('viewPlaylists').classList.add('active');
         document.getElementById('dockBtnPlaylists').classList.add('active');
-        if (window.VibeTunesPlaylistsHub) VibeTunesPlaylistsHub.render('#apkPlaylistsHubHost', true);
+        const now = Date.now();
+        if (window.VibeTunesPlaylistsHub && (now - _lastPlaylistsRenderAt > 4000)) {
+          _lastPlaylistsRenderAt = now;
+          requestAnimationFrame(() => VibeTunesPlaylistsHub.render('#apkPlaylistsHubHost', true));
+        }
       } else if (tab === 'liked') {
         document.getElementById('viewLiked').classList.add('active');
         document.getElementById('dockBtnLiked').classList.add('active');
-        renderLikedSongs();
+        const sig = String(userLikedList.length) + ':' + (userLikedList[0] ? (userLikedList[0].id || userLikedList[0].title) : '');
+        if (sig !== _lastLikedRenderSig) {
+          _lastLikedRenderSig = sig;
+          renderLikedSongs();
+        }
       } else if (tab === 'account') {
         document.getElementById('viewAccount').classList.add('active');
         document.getElementById('dockBtnAccount').classList.add('active');
-        renderAccountView();
+        const accSig = (apkCurrentUser ? apkCurrentUser.email : 'anon') + ':' + userLikedList.length + ':' + userCustomPlaylists.length + ':' + playHistoryStack.length + ':' + apkAutoplayEnabled;
+        if (accSig !== _lastAccountRenderSig) {
+          _lastAccountRenderSig = accSig;
+          renderAccountView();
+        }
       }
-      const arena = document.getElementById('mainArena');
-      if (arena) arena.scrollTop = 0;
+      if (!sameTab) {
+        const arena = document.getElementById('mainArena');
+        if (arena) arena.scrollTop = 0;
+      }
     }
 
     // Dynamic Greeting
@@ -3783,7 +3821,7 @@
       }
       isNavigatingHistory = false;
       currentTrack = track;
-      recordTrackListen(track);
+      setTimeout(() => recordTrackListen(track), 0);
       // Seed instant local next track immediately so Next button is 0ms
       if (upcomingQueue.length === 0 && Array.isArray(playlistQueue) && playlistQueue.length > 1) {
         for (let off = 1; off <= 2; off++) {
@@ -3796,10 +3834,11 @@
         const nx = firstPreload;
         window.AndroidBridge.preloadNextNativeTrack(nx.media_url, nx.title || nx.song || '', nx.artist || nx.primary_artists || '', nx.album || '', nx.image || '');
       }
-      prefetchUpcomingQueue(track);
-      setTimeout(syncApkPlayingIndicators, 20);
-      loadApkLyrics(track);
-      syncApkMediaNotification();
+      setTimeout(() => {
+        prefetchUpcomingQueue(track);
+        loadApkLyrics(track);
+        syncApkMediaNotification();
+      }, 0);
       const bar = document.getElementById('playerBar');
       bar.classList.add('active');
 
@@ -4861,30 +4900,43 @@
       let fallbackMatchedOnce = false;
       cards.forEach(card => {
         const cid = String(card.getAttribute('data-track-id') || '').trim();
-        const cTitleEl = card.querySelector('.song-title-text, .backdrop-title');
-        const cArtistEl = card.querySelector('.song-artist-text, .backdrop-artist');
-        const cTitle = cTitleEl ? cTitleEl.textContent.toLowerCase().trim() : '';
-        const cArtist = cArtistEl ? cArtistEl.textContent.toLowerCase().trim() : '';
         let isMatch = Boolean(activeId && cid && cid === activeId);
-        if (!isMatch && !hasExactIdInDom && !fallbackMatchedOnce && activeTitle && cTitle === activeTitle) {
-          if (!activeArtist || !cArtist || cArtist === activeArtist || cArtist.includes(activeArtist) || activeArtist.includes(cArtist)) {
-            isMatch = true;
-            fallbackMatchedOnce = true;
+        if (!isMatch && !hasExactIdInDom && !fallbackMatchedOnce && activeTitle) {
+          const cTitleEl = card.querySelector('.song-title-text, .backdrop-title');
+          const cTitle = cTitleEl ? cTitleEl.textContent.toLowerCase().trim() : '';
+          if (cTitle === activeTitle) {
+            const cArtistEl = card.querySelector('.song-artist-text, .backdrop-artist');
+            const cArtist = cArtistEl ? cArtistEl.textContent.toLowerCase().trim() : '';
+            if (!activeArtist || !cArtist || cArtist === activeArtist || cArtist.includes(activeArtist) || activeArtist.includes(cArtist)) {
+              isMatch = true;
+              fallbackMatchedOnce = true;
+            }
           }
         }
+        const wasMatch = card.classList.contains('is-playing-now');
+        if (wasMatch === isMatch && !isMatch) return;
         card.classList.toggle('is-playing-now', isMatch);
+        const eqHtml = isMatch ? `<div class="vibe-eq-bars ${isPaused ? 'paused' : ''}"><span></span><span></span><span></span><span></span><span></span></div>` : '';
         const btn = card.querySelector('.song-card-play-btn');
         if (btn) {
-          btn.innerHTML = isMatch
-            ? `<div class="vibe-eq-bars ${isPaused ? 'paused' : ''}"><span></span><span></span><span></span><span></span><span></span></div>`
-            : '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>';
+          if (isMatch) {
+            const eq = btn.querySelector('.vibe-eq-bars');
+            if (eq) eq.classList.toggle('paused', isPaused);
+            else btn.innerHTML = eqHtml;
+          } else {
+            btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>';
+          }
           btn.disabled = isMatch;
         }
         const rowBtn = card.querySelector('.mobile-row-play-btn');
         if (rowBtn) {
-          rowBtn.innerHTML = isMatch
-            ? `<div class="vibe-eq-bars ${isPaused ? 'paused' : ''}"><span></span><span></span><span></span><span></span><span></span></div>`
-            : '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>';
+          if (isMatch) {
+            const eq = rowBtn.querySelector('.vibe-eq-bars');
+            if (eq) eq.classList.toggle('paused', isPaused);
+            else rowBtn.innerHTML = eqHtml;
+          } else {
+            rowBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>';
+          }
           rowBtn.disabled = isMatch;
         }
       });

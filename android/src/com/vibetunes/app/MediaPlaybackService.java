@@ -107,6 +107,7 @@ public class MediaPlaybackService extends Service {
     private String nextAlbum = "";
     private String nextImageUrl = "";
 
+    private int progressTickCount = 0;
     private final Runnable progressTicker = new Runnable() {
         @Override
         public void run() {
@@ -116,7 +117,9 @@ public class MediaPlaybackService extends Service {
                     long dur = mediaPlayer.getDuration();
                     currentPositionMs = pos;
                     if (dur > 0) currentDurationMs = dur;
-                    updatePlaybackStateOnly();
+                    if (++progressTickCount % 10 == 0) {
+                        updatePlaybackStateOnly();
+                    }
                     if (MainActivity.isInForeground()) {
                         MainActivity.dispatchNativeTimeUpdate(pos / 1000.0, dur / 1000.0);
                     }
