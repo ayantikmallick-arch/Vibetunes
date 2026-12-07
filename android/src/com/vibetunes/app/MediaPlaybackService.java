@@ -15,6 +15,7 @@ import android.graphics.BitmapFactory;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
+import android.media.MediaDataSource;
 import android.media.MediaMetadata;
 import android.media.MediaPlayer;
 import android.media.session.MediaSession;
@@ -28,17 +29,16 @@ import android.os.PowerManager;
 import android.os.Process;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
-import java.net.InetAddress;
-import java.net.ServerSocket;
-import java.net.Socket;
 import java.net.URL;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 public class MediaPlaybackService extends Service {
@@ -303,6 +303,9 @@ public class MediaPlaybackService extends Service {
             nextArtist = intent.getStringExtra("artist") != null ? intent.getStringExtra("artist") : "";
             nextAlbum = intent.getStringExtra("album") != null ? intent.getStringExtra("album") : "";
             nextImageUrl = intent.getStringExtra("imageUrl") != null ? intent.getStringExtra("imageUrl") : "";
+            if (!nextUrl.isEmpty()) {
+                preloadStreamAsync(nextUrl);
+            }
             return START_STICKY;
         } else if (ACTION_PLAY_URL.equals(action)) {
             String url = intent.getStringExtra("url");
@@ -360,144 +363,317 @@ public class MediaPlaybackService extends Service {
         }
     }
 
-    private ServerSocket proxyServer;
-    private volatile boolean proxyActive = false;
-    private final AtomicLong proxyTotalLen = new AtomicLong(-1);
-    private final AtomicLong proxyDownloadedLen = new AtomicLong(0);
-    private final AtomicBoolean proxyDone = new AtomicBoolean(false);
-    private File proxyCacheFile;
+    private final AtomicLong playbackGen = new AtomicLong(0);
+    private final ExecutorService prepExecutor = Executors.newSingleThreadExecutor();
+    private volatile CachedTrackStream activeStream = null;
+    private volatile CachedTrackStream preloadedStream = null;
 
-    private void stopStreamProxy() {
-        proxyActive = false;
-        if (proxyServer != null) {
-            try { proxyServer.close(); } catch (Exception ignored) {}
-            proxyServer = null;
+    private static class CachedTrackStream {
+        final String url;
+        final File cacheFile;
+        final Object lock = new Object();
+        final ConcurrentHashMap<Long, byte[]> tailCache = new ConcurrentHashMap<>();
+        volatile long totalLength = -1;
+        volatile long downloadedBytes = 0;
+        volatile boolean headersReady = false;
+        volatile boolean completed = false;
+        volatile boolean failed = false;
+        volatile boolean cancelled = false;
+        private Thread dlThread;
+
+        CachedTrackStream(String url, File cacheFile) {
+            this.url = url;
+            this.cacheFile = cacheFile;
         }
-    }
 
-    private String startStreamProxy(final String remoteUrl) {
-        stopStreamProxy();
-        if (remoteUrl == null || !remoteUrl.startsWith("http") || remoteUrl.contains(".m3u8")) {
-            return remoteUrl;
-        }
-        try {
-            proxyCacheFile = new File(getCacheDir(), "vt_active_stream.bin");
-            if (proxyCacheFile.exists()) proxyCacheFile.delete();
-            proxyTotalLen.set(-1);
-            proxyDownloadedLen.set(0);
-            proxyDone.set(false);
-            proxyActive = true;
-            proxyServer = new ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"));
-            final int port = proxyServer.getLocalPort();
-
-            Thread dlThread = new Thread(() -> {
-                try { Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO); } catch (Exception ignored) {}
-                HttpURLConnection conn = null;
-                try (RandomAccessFile raf = new RandomAccessFile(proxyCacheFile, "rw")) {
-                    conn = (HttpURLConnection) new URL(remoteUrl).openConnection();
-                    conn.setConnectTimeout(8000);
-                    conn.setReadTimeout(12000);
-                    conn.setRequestProperty("User-Agent", "VibeTunesAndroid/1.1");
-                    long len = conn.getContentLengthLong();
-                    proxyTotalLen.set(len);
-                    try (InputStream is = conn.getInputStream()) {
-                        byte[] buf = new byte[65536];
-                        int n;
-                        while (proxyActive && (n = is.read(buf)) != -1) {
-                            synchronized (proxyCacheFile) {
-                                raf.write(buf, 0, n);
-                                proxyDownloadedLen.addAndGet(n);
-                            }
-                        }
-                    }
-                } catch (Exception ignored) {
-                } finally {
-                    proxyDone.set(true);
-                    if (conn != null) conn.disconnect();
-                }
-            }, "VT-StreamBuffer");
+        void start() {
+            if (dlThread != null) return;
+            dlThread = new Thread(this::downloadLoop, "VT-StreamDL");
             dlThread.setPriority(Thread.MAX_PRIORITY);
             dlThread.start();
+        }
 
-            Thread srvThread = new Thread(() -> {
-                while (proxyActive && proxyServer != null && !proxyServer.isClosed()) {
-                    try {
-                        final Socket sock = proxyServer.accept();
-                        new Thread(() -> serveProxyClient(sock)).start();
-                    } catch (Exception ignored) { break; }
+        void cancel() {
+            cancelled = true;
+            synchronized (lock) {
+                lock.notifyAll();
+            }
+            if (cacheFile != null && cacheFile.exists()) {
+                try { cacheFile.delete(); } catch (Exception ignored) {}
+            }
+        }
+
+        private HttpURLConnection openFollowRedirects(String target, long rangeStart, long rangeEnd) throws IOException {
+            String cur = target;
+            for (int hop = 0; hop < 5; hop++) {
+                HttpURLConnection conn = (HttpURLConnection) new URL(cur).openConnection();
+                conn.setInstanceFollowRedirects(false);
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(15000);
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36");
+                conn.setRequestProperty("Accept-Encoding", "identity");
+                if (rangeStart >= 0) {
+                    String rng = "bytes=" + rangeStart + "-" + (rangeEnd >= rangeStart ? String.valueOf(rangeEnd) : "");
+                    conn.setRequestProperty("Range", rng);
                 }
-            }, "VT-ProxyAccept");
-            srvThread.start();
+                conn.connect();
+                int code = conn.getResponseCode();
+                if (code >= 300 && code < 400) {
+                    String loc = conn.getHeaderField("Location");
+                    conn.disconnect();
+                    if (loc == null || loc.isEmpty()) break;
+                    cur = new URL(new URL(cur), loc).toString();
+                    continue;
+                }
+                return conn;
+            }
+            throw new IOException("Too many redirects");
+        }
 
-            return "http://127.0.0.1:" + port + "/stream.m4a";
-        } catch (Exception e) {
-            stopStreamProxy();
-            return remoteUrl;
+        private void downloadLoop() {
+            try { Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO); } catch (Exception ignored) {}
+            RandomAccessFile raf = null;
+            try {
+                if (cacheFile.exists()) cacheFile.delete();
+                raf = new RandomAccessFile(cacheFile, "rw");
+                int retries = 0;
+                while (!cancelled && !completed && retries <= 6) {
+                    HttpURLConnection conn = null;
+                    try {
+                        long resumeFrom = downloadedBytes;
+                        conn = openFollowRedirects(url, resumeFrom > 0 ? resumeFrom : -1, -1);
+                        int code = conn.getResponseCode();
+                        if (code >= 400) {
+                            if (resumeFrom > 0 && code == 416) {
+                                completed = true;
+                                break;
+                            }
+                            throw new IOException("HTTP " + code);
+                        }
+                        if (resumeFrom > 0 && code == 200) {
+                            // Server ignored Range header; restart from 0 cleanly
+                            downloadedBytes = 0;
+                            raf.seek(0);
+                        }
+                        if (totalLength < 0) {
+                            long cl = conn.getContentLengthLong();
+                            String cr = conn.getHeaderField("Content-Range");
+                            if (cr != null && cr.contains("/")) {
+                                try {
+                                    long parsed = Long.parseLong(cr.substring(cr.lastIndexOf('/') + 1).trim());
+                                    if (parsed > 0) totalLength = parsed;
+                                } catch (Exception ignored) {}
+                            }
+                            if (totalLength < 0 && cl > 0) {
+                                totalLength = resumeFrom > 0 && code == 206 ? resumeFrom + cl : cl;
+                            }
+                        }
+                        headersReady = true;
+                        synchronized (lock) { lock.notifyAll(); }
+
+                        try (InputStream is = conn.getInputStream()) {
+                            byte[] buf = new byte[65536];
+                            int n;
+                            while (!cancelled && (n = is.read(buf)) != -1) {
+                                raf.write(buf, 0, n);
+                                downloadedBytes += n;
+                                synchronized (lock) { lock.notifyAll(); }
+                            }
+                        }
+                        if (cancelled) break;
+                        if (totalLength > 0 && downloadedBytes < totalLength) {
+                            retries++;
+                            try { Thread.sleep(150L * retries); } catch (InterruptedException ignored) {}
+                            continue;
+                        }
+                        if (totalLength < 0 && downloadedBytes > 0) {
+                            totalLength = downloadedBytes;
+                        }
+                        completed = true;
+                    } catch (Exception e) {
+                        retries++;
+                        if (retries > 6 || cancelled) {
+                            failed = true;
+                            headersReady = true;
+                            synchronized (lock) { lock.notifyAll(); }
+                            break;
+                        }
+                        try { Thread.sleep(Math.min(1200L, 180L * retries)); } catch (InterruptedException ignored) {}
+                    } finally {
+                        if (conn != null) {
+                            try { conn.disconnect(); } catch (Exception ignored) {}
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                failed = true;
+            } finally {
+                headersReady = true;
+                synchronized (lock) { lock.notifyAll(); }
+                if (raf != null) {
+                    try { raf.close(); } catch (Exception ignored) {}
+                }
+            }
+        }
+
+        byte[] fetchTailChunk(long chunkBase) {
+            byte[] existing = tailCache.get(chunkBase);
+            if (existing != null) return existing;
+            if (totalLength <= 0 || chunkBase >= totalLength) return null;
+            HttpURLConnection conn = null;
+            try {
+                long end = Math.min(totalLength - 1, chunkBase + 131071L);
+                conn = openFollowRedirects(url, chunkBase, end);
+                int code = conn.getResponseCode();
+                if (code == 206 || code == 200) {
+                    try (InputStream is = conn.getInputStream()) {
+                        int expected = (int) (end - chunkBase + 1);
+                        byte[] out = new byte[expected];
+                        int off = 0;
+                        while (off < expected) {
+                            int r = is.read(out, off, expected - off);
+                            if (r <= 0) break;
+                            off += r;
+                        }
+                        if (off > 0) {
+                            if (off < expected) {
+                                byte[] trimmed = new byte[off];
+                                System.arraycopy(out, 0, trimmed, 0, off);
+                                out = trimmed;
+                            }
+                            tailCache.put(chunkBase, out);
+                            return out;
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            } finally {
+                if (conn != null) {
+                    try { conn.disconnect(); } catch (Exception ignored) {}
+                }
+            }
+            return null;
         }
     }
 
-    private void serveProxyClient(Socket sock) {
-        try (Socket s = sock;
-             InputStream sin = s.getInputStream();
-             OutputStream sout = s.getOutputStream()) {
-            byte[] reqBuf = new byte[2048];
-            int r = sin.read(reqBuf);
-            String req = r > 0 ? new String(reqBuf, 0, r) : "";
-            long startByte = 0;
-            for (String line : req.split("\r\n")) {
-                if (line.toLowerCase().startsWith("range: bytes=")) {
-                    String rng = line.substring(13).split("-")[0].trim();
-                    try { startByte = Long.parseLong(rng); } catch (Exception ignored) {}
+    private static class BufferedMediaDataSource extends MediaDataSource {
+        private final CachedTrackStream stream;
+        private RandomAccessFile readRaf;
+        private FileChannel channel;
+
+        BufferedMediaDataSource(CachedTrackStream stream) {
+            this.stream = stream;
+        }
+
+        private synchronized FileChannel getChannel() throws IOException {
+            if (channel == null) {
+                readRaf = new RandomAccessFile(stream.cacheFile, "r");
+                channel = readRaf.getChannel();
+            }
+            return channel;
+        }
+
+        @Override
+        public long getSize() {
+            long deadline = System.currentTimeMillis() + 8000L;
+            synchronized (stream.lock) {
+                while (!stream.headersReady && !stream.failed && !stream.cancelled && System.currentTimeMillis() < deadline) {
+                    try { stream.lock.wait(100); } catch (InterruptedException ignored) { break; }
                 }
             }
-            // Wait briefly for initial header/length if just started
-            int waits = 0;
-            while (proxyActive && proxyDownloadedLen.get() <= startByte && !proxyDone.get() && waits < 80) {
-                Thread.sleep(25);
-                waits++;
-            }
-            long total = proxyTotalLen.get();
-            StringBuilder hdr = new StringBuilder();
-            if (startByte > 0 && total > 0) {
-                hdr.append("HTTP/1.1 206 Partial Content\r\n");
-                hdr.append("Content-Range: bytes ").append(startByte).append("-").append(total - 1).append("/").append(total).append("\r\n");
-                hdr.append("Content-Length: ").append(total - startByte).append("\r\n");
-            } else {
-                hdr.append("HTTP/1.1 200 OK\r\n");
-                if (total > 0) hdr.append("Content-Length: ").append(total).append("\r\n");
-            }
-            hdr.append("Content-Type: audio/mp4\r\nAccept-Ranges: bytes\r\nConnection: close\r\n\r\n");
-            sout.write(hdr.toString().getBytes());
-            sout.flush();
+            return stream.totalLength > 0 ? stream.totalLength : -1;
+        }
 
-            try (RandomAccessFile raf = new RandomAccessFile(proxyCacheFile, "r")) {
-                long pos = startByte;
-                byte[] buf = new byte[32768];
-                while (proxyActive) {
-                    long avail = proxyDownloadedLen.get();
-                    if (pos < avail) {
-                        int toRead = (int) Math.min(buf.length, avail - pos);
-                        int read;
-                        synchronized (proxyCacheFile) {
-                            raf.seek(pos);
-                            read = raf.read(buf, 0, toRead);
-                        }
-                        if (read > 0) {
-                            sout.write(buf, 0, read);
-                            pos += read;
-                        }
-                    } else if (proxyDone.get()) {
-                        break;
-                    } else {
-                        Thread.sleep(20);
+        @Override
+        public int readAt(long position, byte[] buffer, int offset, int size) throws IOException {
+            if (size <= 0) return 0;
+            if (stream.cancelled) return -1;
+            long total = stream.totalLength;
+            if (total > 0 && position >= total) return -1;
+
+            // Fast path: if MediaExtractor seeks far ahead (e.g. moov atom at end of MP4), serve via Range chunk
+            if (position >= stream.downloadedBytes && total > 0 && (position - stream.downloadedBytes) > 196608L && !stream.completed) {
+                long chunkBase = (position / 131072L) * 131072L;
+                byte[] chunk = stream.fetchTailChunk(chunkBase);
+                if (chunk != null) {
+                    int chunkOff = (int) (position - chunkBase);
+                    if (chunkOff >= 0 && chunkOff < chunk.length) {
+                        int n = Math.min(size, chunk.length - chunkOff);
+                        System.arraycopy(chunk, chunkOff, buffer, offset, n);
+                        return n;
                     }
                 }
-                sout.flush();
             }
-        } catch (Exception ignored) {}
+
+            long deadline = System.currentTimeMillis() + 12000L;
+            synchronized (stream.lock) {
+                while (!stream.cancelled && stream.downloadedBytes <= position && !stream.completed && !stream.failed) {
+                    if (System.currentTimeMillis() >= deadline) break;
+                    try { stream.lock.wait(100); } catch (InterruptedException ignored) { break; }
+                }
+            }
+
+            long avail = stream.downloadedBytes;
+            if (avail <= position) {
+                return -1;
+            }
+            int toRead = (int) Math.min(size, avail - position);
+            ByteBuffer bb = ByteBuffer.wrap(buffer, offset, toRead);
+            int totalRead = 0;
+            FileChannel ch = getChannel();
+            while (totalRead < toRead) {
+                int r = ch.read(bb, position + totalRead);
+                if (r <= 0) break;
+                totalRead += r;
+            }
+            return totalRead > 0 ? totalRead : -1;
+        }
+
+        @Override
+        public void close() {
+            synchronized (this) {
+                if (channel != null) {
+                    try { channel.close(); } catch (Exception ignored) {}
+                    channel = null;
+                }
+                if (readRaf != null) {
+                    try { readRaf.close(); } catch (Exception ignored) {}
+                    readRaf = null;
+                }
+            }
+        }
+    }
+
+    private void preloadStreamAsync(final String url) {
+        if (url == null || !url.startsWith("http") || url.contains(".m3u8")) return;
+        CachedTrackStream curPre = preloadedStream;
+        if (curPre != null && url.equals(curPre.url) && !curPre.failed && !curPre.cancelled) {
+            return;
+        }
+        if (curPre != null) {
+            curPre.cancel();
+            preloadedStream = null;
+        }
+        CachedTrackStream next = new CachedTrackStream(url, new File(getCacheDir(), "vt_pre_" + System.nanoTime() + ".m4a"));
+        preloadedStream = next;
+        next.start();
+    }
+
+    private void stopActiveAndPreloadedStreams() {
+        CachedTrackStream cur = activeStream;
+        activeStream = null;
+        if (cur != null) cur.cancel();
+        CachedTrackStream pre = preloadedStream;
+        preloadedStream = null;
+        if (pre != null) pre.cancel();
     }
 
     private void startNativePlayback(final String streamUrl) {
+        startNativePlaybackWithRetry(streamUrl, false);
+    }
+
+    private void startNativePlaybackWithRetry(final String streamUrl, final boolean isQualityFallback) {
+        final long gen = playbackGen.incrementAndGet();
         lastStreamUrl = streamUrl != null ? streamUrl : "";
         usingNativePlayer = true;
         sNativePlaying = true;
@@ -511,74 +687,114 @@ public class MediaPlaybackService extends Service {
         requestPlaybackAudioFocus();
         updateSessionAndNotification();
 
-        if (mediaPlayer != null) {
-            try { mediaPlayer.reset(); } catch (Exception ignored) {}
-        } else {
-            mediaPlayer = new MediaPlayer();
-        }
+        prepExecutor.execute(() -> {
+            if (playbackGen.get() != gen) return;
+            CachedTrackStream chosenStream = null;
+            boolean isHls = streamUrl == null || !streamUrl.startsWith("http") || streamUrl.contains(".m3u8");
+            if (!isHls) {
+                CachedTrackStream pre = preloadedStream;
+                if (pre != null && streamUrl.equals(pre.url) && !pre.failed && !pre.cancelled) {
+                    chosenStream = pre;
+                    preloadedStream = null;
+                } else {
+                    chosenStream = new CachedTrackStream(streamUrl, new File(getCacheDir(), "vt_cur_" + gen + ".m4a"));
+                    chosenStream.start();
+                }
+                CachedTrackStream prevActive = activeStream;
+                activeStream = chosenStream;
+                if (prevActive != null && prevActive != chosenStream) {
+                    prevActive.cancel();
+                }
+            }
+            final CachedTrackStream finalStream = chosenStream;
 
-        try {
-            mediaPlayer.setAudioAttributes(
-                    new AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_MEDIA)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                            .build()
-            );
-            mediaPlayer.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
-            final String playSource = startStreamProxy(streamUrl);
-            mediaPlayer.setDataSource(playSource);
-            mediaPlayer.setOnPreparedListener(mp -> {
-                nativePrepared = true;
-                currentDurationMs = Math.max(0, mp.getDuration());
-                currentPositionMs = 0;
-                if (pendingPauseBeforePrepared) {
-                    pendingPauseBeforePrepared = false;
-                    currentIsPlaying = false;
-                    updateSessionAndNotification();
-                    MainActivity.dispatchNativePlaybackState(false, 0, currentDurationMs / 1000.0);
+            mainHandler.post(() -> {
+                if (playbackGen.get() != gen) {
                     return;
                 }
-                currentIsPlaying = true;
-                mp.start();
-                updateSessionAndNotification();
-                MainActivity.dispatchNativePlaybackState(true, 0, currentDurationMs / 1000.0);
-                mainHandler.removeCallbacks(progressTicker);
-                mainHandler.post(progressTicker);
-            });
-            mediaPlayer.setOnCompletionListener(mp -> {
-                currentIsPlaying = false;
-                mainHandler.removeCallbacks(progressTicker);
-                if (nextUrl != null && !nextUrl.isEmpty()) {
-                    String u = nextUrl;
-                    currentTitle = nextTitle.isEmpty() ? currentTitle : nextTitle;
-                    currentArtist = nextArtist.isEmpty() ? currentArtist : nextArtist;
-                    currentAlbum = nextAlbum;
-                    if (!nextImageUrl.isEmpty() && !nextImageUrl.equals(currentImageUrl)) {
-                        currentArtBitmap = null;
-                        currentImageUrl = nextImageUrl;
-                        if (nextImageUrl.startsWith("http")) fetchAlbumArtAsync(nextImageUrl);
-                    }
-                    nextUrl = "";
-                    startNativePlayback(u);
-                    MainActivity.dispatchNativeTrackAutoAdvanced(currentTitle, currentArtist, u);
+                if (mediaPlayer != null) {
+                    try { mediaPlayer.reset(); } catch (Exception ignored) {}
                 } else {
-                    updateSessionAndNotification();
-                    MainActivity.dispatchNativeTrackEnded();
+                    mediaPlayer = new MediaPlayer();
+                }
+                try {
+                    mediaPlayer.setAudioAttributes(
+                            new AudioAttributes.Builder()
+                                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                                    .build()
+                    );
+                    mediaPlayer.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
+                    if (finalStream != null) {
+                        mediaPlayer.setDataSource(new BufferedMediaDataSource(finalStream));
+                    } else {
+                        mediaPlayer.setDataSource(streamUrl);
+                    }
+                    mediaPlayer.setOnPreparedListener(mp -> {
+                        if (playbackGen.get() != gen) return;
+                        nativePrepared = true;
+                        currentDurationMs = Math.max(0, mp.getDuration());
+                        currentPositionMs = 0;
+                        if (pendingPauseBeforePrepared) {
+                            pendingPauseBeforePrepared = false;
+                            currentIsPlaying = false;
+                            updateSessionAndNotification();
+                            MainActivity.dispatchNativePlaybackState(false, 0, currentDurationMs / 1000.0);
+                            return;
+                        }
+                        currentIsPlaying = true;
+                        mp.start();
+                        updateSessionAndNotification();
+                        MainActivity.dispatchNativePlaybackState(true, 0, currentDurationMs / 1000.0);
+                        mainHandler.removeCallbacks(progressTicker);
+                        mainHandler.post(progressTicker);
+                    });
+                    mediaPlayer.setOnCompletionListener(mp -> {
+                        if (playbackGen.get() != gen) return;
+                        currentIsPlaying = false;
+                        mainHandler.removeCallbacks(progressTicker);
+                        if (nextUrl != null && !nextUrl.isEmpty()) {
+                            String u = nextUrl;
+                            currentTitle = nextTitle.isEmpty() ? currentTitle : nextTitle;
+                            currentArtist = nextArtist.isEmpty() ? currentArtist : nextArtist;
+                            currentAlbum = nextAlbum;
+                            if (!nextImageUrl.isEmpty() && !nextImageUrl.equals(currentImageUrl)) {
+                                currentArtBitmap = null;
+                                currentImageUrl = nextImageUrl;
+                                if (nextImageUrl.startsWith("http")) fetchAlbumArtAsync(nextImageUrl);
+                            }
+                            nextUrl = "";
+                            startNativePlaybackWithRetry(u, false);
+                            MainActivity.dispatchNativeTrackAutoAdvanced(currentTitle, currentArtist, u);
+                        } else {
+                            updateSessionAndNotification();
+                            MainActivity.dispatchNativeTrackEnded();
+                        }
+                    });
+                    mediaPlayer.setOnErrorListener((mp, what, extra) -> {
+                        if (playbackGen.get() != gen) return true;
+                        if (!isQualityFallback && streamUrl != null && streamUrl.contains("_320.mp4")) {
+                            startNativePlaybackWithRetry(streamUrl.replace("_320.mp4", "_160.mp4"), true);
+                            return true;
+                        }
+                        nativePrepared = false;
+                        currentIsPlaying = false;
+                        mainHandler.removeCallbacks(progressTicker);
+                        MainActivity.dispatchNativePlaybackError();
+                        return true;
+                    });
+                    mediaPlayer.prepareAsync();
+                } catch (Exception e) {
+                    if (!isQualityFallback && streamUrl != null && streamUrl.contains("_320.mp4")) {
+                        startNativePlaybackWithRetry(streamUrl.replace("_320.mp4", "_160.mp4"), true);
+                        return;
+                    }
+                    nativePrepared = false;
+                    currentIsPlaying = false;
+                    MainActivity.dispatchNativePlaybackError();
                 }
             });
-            mediaPlayer.setOnErrorListener((mp, what, extra) -> {
-                nativePrepared = false;
-                currentIsPlaying = false;
-                mainHandler.removeCallbacks(progressTicker);
-                MainActivity.dispatchNativePlaybackError();
-                return true;
-            });
-            mediaPlayer.prepareAsync();
-        } catch (Exception e) {
-            nativePrepared = false;
-            currentIsPlaying = false;
-            MainActivity.dispatchNativePlaybackError();
-        }
+        });
     }
 
     private void toggleNative() {
@@ -626,6 +842,7 @@ public class MediaPlaybackService extends Service {
     }
 
     private void releaseNativePlayer() {
+        playbackGen.incrementAndGet();
         usingNativePlayer = false;
         nativePrepared = false;
         mainHandler.removeCallbacks(progressTicker);
@@ -634,6 +851,9 @@ public class MediaPlaybackService extends Service {
             try { mediaPlayer.release(); } catch (Exception ignored) {}
             mediaPlayer = null;
         }
+        CachedTrackStream cur = activeStream;
+        activeStream = null;
+        if (cur != null) cur.cancel();
     }
 
     private void fetchAlbumArtAsync(final String urlStr) {
@@ -870,7 +1090,7 @@ public class MediaPlaybackService extends Service {
             try { unregisterReceiver(noisyAudioReceiver); } catch (Exception ignored) {}
             noisyReceiverRegistered = false;
         }
-        stopStreamProxy();
+        stopActiveAndPreloadedStreams();
         releaseNativePlayer();
         releaseLocks();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -886,6 +1106,7 @@ public class MediaPlaybackService extends Service {
             mediaSession.release();
         }
         artExecutor.shutdownNow();
+        prepExecutor.shutdownNow();
         super.onDestroy();
     }
 
