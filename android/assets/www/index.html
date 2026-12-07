@@ -2243,9 +2243,98 @@
       color: #9ba1b0 !important;
     }
 
+
+    /* === Animated Opening Splash & Skeleton Loaders === */
+    #vtSplashScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #09090D;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      transition: opacity 0.28s ease-out, visibility 0.28s ease-out;
+    }
+    #vtSplashScreen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .vt-splash-logo {
+      width: 78px;
+      height: 78px;
+      border-radius: 20px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      animation: vtLogoPulse 1.4s ease-in-out infinite;
+    }
+    @keyframes vtLogoPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .vt-splash-bar {
+      width: 140px;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      position: relative;
+    }
+    .vt-splash-bar::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      border-radius: 999px;
+      background: #e4e4e7;
+      animation: vtBarSlide 1s ease-in-out infinite;
+    }
+    @keyframes vtBarSlide {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(240%); }
+    }
+    .vt-skel-card {
+      background: #14151c;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 10px;
+      overflow: hidden;
+    }
+    .vt-skel-box {
+      border-radius: 8px;
+      background: linear-gradient(90deg, #1a1c25 25%, #242733 50%, #1a1c25 75%);
+      background-size: 200% 100%;
+      animation: vtShimmer 1.2s linear infinite;
+    }
+    @keyframes vtShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    #vtOfflineBanner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      margin: 0 0 12px;
+      border-radius: 12px;
+      background: #181922;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.8rem;
+      color: #d4d4d8;
+    }
+
 </style>
 </head>
 <body>
+  <!-- Animated Opening Splash Screen -->
+  <div id="vtSplashScreen">
+    <img src="./static/logo.jpg" alt="VibeTunes" class="vt-splash-logo" onerror="this.src='./static/fallback_cover.svg';">
+    <div style="font-size:1.25rem;font-weight:800;letter-spacing:-0.02em;color:#f4f5f8;">VibeTunes</div>
+    <div class="vt-splash-bar"></div>
+  </div>
 
   <!-- Top Navigation Header (Account kept separate in bottom nav; Settings gear opens separate Settings screen) -->
   <header class="vibe-nav">
@@ -2272,6 +2361,10 @@
 
     <!-- TAB 1: HOME VIEW -->
     <div class="tab-view active" id="viewHome">
+      <div id="vtOfflineBanner">
+        <span>Slow or offline connection. Showing cached data.</span>
+        <button type="button" onclick="window.location.reload()" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:#252732;color:#fff;font-size:0.74rem;font-weight:700;cursor:pointer;">Retry</button>
+      </div>
       <!-- Quick Picks: 2 backdrop cards in a row -->
       <section>
         <div class="section-header-title">
@@ -2549,7 +2642,7 @@
           </button>
           <button type="button" class="vt-list-row" onclick="manualCheckAppUpdate()">
             <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
-            <span class="vt-row-body"><div class="vt-row-title">App Updates</div><div class="vt-row-sub" id="accountVerBadge">v1.1.6.3 (Up to date)</div></span>
+            <span class="vt-row-body"><div class="vt-row-title">App Updates</div><div class="vt-row-sub" id="accountVerBadge">v1.1.7 (Up to date)</div></span>
             <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
           </button>
           <button type="button" class="vt-list-row" onclick="openLanguageModal()">
@@ -2731,7 +2824,7 @@
           </button>
           <button type="button" class="vt-list-row" data-setting-item="about vibetunes version whats new" onclick="openAboutModal()">
             <span class="vt-row-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
-            <span class="vt-row-body"><div class="vt-row-title">About VibeTunes &amp; What's New</div><div class="vt-row-sub">Version 1.1.6.3</div></span>
+            <span class="vt-row-body"><div class="vt-row-title">About VibeTunes &amp; What's New</div><div class="vt-row-sub">Version 1.1.7</div></span>
             <span class="vt-row-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
           </button>
           <button type="button" class="vt-list-row" data-setting-item="privacy policy terms of service legal" onclick="openLegalModal()">
@@ -3681,10 +3774,6 @@
         audioEl.load();
       } catch (e) {}
       stopApkYtPlayer();
-
-if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
-        try { window.AndroidBridge.stopNativeAudio(); } catch (e) {}
-      }
       apkUsingNativePlayer = false;
       apkNativeIsPlaying = false;
 
@@ -3838,11 +3927,16 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     }
 
     function togglePlayPause() {
+      if (!currentTrack) return;
       if (apkUsingNativePlayer && window.AndroidBridge && window.AndroidBridge.toggleNativePlayPause) {
-        if (currentTrack) window.AndroidBridge.toggleNativePlayPause();
+        // Immediate 0ms optimistic UI toggle
+        apkNativeIsPlaying = !apkNativeIsPlaying;
+        isPlaying = apkNativeIsPlaying;
+        updatePlayPauseIcons();
+        syncApkPlayingIndicators();
+        window.AndroidBridge.toggleNativePlayPause();
         return;
       }
-      if (!currentTrack) return;
       if (apkUsingYtPlayer && apkYtPlayer) {
         if (apkYtIsPlaying) apkYtPlayer.pauseVideo();
         else apkYtPlayer.playVideo();
@@ -3885,6 +3979,12 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
           prefetchUpcomingQueue(nextSong);
         }
         return;
+      }
+      if (Array.isArray(window.__songRegistry) && window.__songRegistry.length > 0) {
+        const curId = currentTrack ? String(currentTrack.id || '') : '';
+        const pool = window.__songRegistry.filter(s => String(s.id || '') !== curId);
+        const pick = (pool.length ? pool : window.__songRegistry)[0];
+        if (pick) { playTrack(pick); return; }
       }
       if (currentTrack) {
         const backend = 'https://vibetunes-six.vercel.app';
@@ -4410,6 +4510,9 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
       loadApkLyrics(currentTrack);
       if (window.AndroidBridge && window.AndroidBridge.setKeepScreenOn) {
         window.AndroidBridge.setKeepScreenOn(true);
+      }
+      if (typeof updateApkLyricsTimeline === 'function') {
+        updateApkLyricsTimeline(apkUsingNativePlayer ? (apkNativePosition || 0) : (audioEl.currentTime || 0));
       }
     }
 
@@ -6032,7 +6135,7 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     }
 
     function openAboutModal() {
-      const ver = (window.AndroidBridge && window.AndroidBridge.getAppVersion) ? window.AndroidBridge.getAppVersion() : '1.1.6.3';
+      const ver = (window.AndroidBridge && window.AndroidBridge.getAppVersion) ? window.AndroidBridge.getAppVersion() : '1.1.7';
       openVtHubModal('About VibeTunes', `
         <div class="vt-row-title" style="font-size:1rem;">VibeTunes v${escapeHtml(ver)}</div>
         <div class="vt-row-sub" style="white-space:normal;margin-top:6px;">What's New: Redesigned Account &amp; Settings hubs, swipe-from-tray cleanup, and automatic playback resume across restarts.</div>
@@ -6176,7 +6279,9 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
     }
     window.addEventListener('DOMContentLoaded', () => {
       applyVtPrefsToUI();
-      setTimeout(restoreResumeStateOnBoot, 350);
+      restoreResumeStateOnBoot();
+      renderHomeSkeletons();
+      setTimeout(hideVtSplash, 1100);
     });
   </script>
   <script src="./static/spotify_import.js"></script>
@@ -6218,6 +6323,39 @@ if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
         }
       } catch (e) {}
     };
+  </script>
+
+  <script>
+    function hideVtSplash() {
+      const sp = document.getElementById('vtSplashScreen');
+      if (sp) sp.classList.add('hidden');
+    }
+
+    function renderHomeSkeletons() {
+      const bg = document.getElementById('backdropGrid');
+      const sg = document.getElementById('suggestedSongsGrid');
+      if (bg && !bg.children.length) {
+        bg.innerHTML = Array.from({ length: 4 }, () =>
+          '<div class="vt-skel-card" style="display:flex;align-items:center;gap:10px;"><div class="vt-skel-box" style="width:44px;height:44px;flex-shrink:0;"></div><div style="flex:1;"><div class="vt-skel-box" style="height:12px;width:75%;margin-bottom:6px;"></div><div class="vt-skel-box" style="height:10px;width:50%;"></div></div></div>'
+        ).join('');
+      }
+      if (sg && !sg.children.length) {
+        sg.innerHTML = Array.from({ length: 4 }, () =>
+          '<div class="vt-skel-card"><div class="vt-skel-box" style="aspect-ratio:1/1;width:100%;margin-bottom:8px;"></div><div class="vt-skel-box" style="height:12px;width:80%;margin-bottom:6px;"></div><div class="vt-skel-box" style="height:10px;width:55%;"></div></div>'
+        ).join('');
+      }
+      const off = document.getElementById('vtOfflineBanner');
+      if (off) off.style.display = navigator.onLine ? 'none' : 'flex';
+    }
+
+    window.addEventListener('offline', () => {
+      const off = document.getElementById('vtOfflineBanner');
+      if (off) off.style.display = 'flex';
+    });
+    window.addEventListener('online', () => {
+      const off = document.getElementById('vtOfflineBanner');
+      if (off) off.style.display = 'none';
+    });
   </script>
 </body>
 </html>

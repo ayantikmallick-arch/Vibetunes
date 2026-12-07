@@ -121,7 +121,7 @@ public class MediaPlaybackService extends Service {
                         MainActivity.dispatchNativeTimeUpdate(pos / 1000.0, dur / 1000.0);
                     }
                 } catch (Exception ignored) {}
-                mainHandler.postDelayed(this, 1000);
+                mainHandler.postDelayed(this, MainActivity.isInForeground() ? 500 : 1000);
             }
         }
     };

@@ -1268,76 +1268,96 @@ def get_synced_lyrics():
 
     headers = {"User-Agent": "VibeTunesApp/3.0"}
 
-    # 1. Exact LRCLIB query
-    try:
-        params = {"track_name": cleaned_title or title}
-        if first_artist:
-            params["artist_name"] = first_artist
-        if duration and duration.isdigit() and int(duration) > 0:
-            params["duration"] = int(duration)
-
-        res = requests.get("https://lrclib.net/api/get", params=params, headers=headers, timeout=5)
-        if res.status_code == 200:
-            data = res.json()
-            synced = data.get("syncedLyrics")
-            if synced:
-                parsed = parse_lrc(synced)
-                if parsed:
-                    return jsonify({
-                        "status": True,
-                        "synced": True,
-                        "lines": parsed
-                    })
-    except Exception:
-        pass
-
-    # 2. Search query on LRCLIB
-    search_queries = [
-        f"{cleaned_title} {first_artist}".strip(),
-        cleaned_title
-    ]
-    for q in search_queries:
-        if not q:
-            continue
+    # Race LRCLIB (exact + search), Lyrica, and JioSaavn simultaneously
+    def _fetch_lrclib_get():
         try:
-            res = requests.get("https://lrclib.net/api/search", params={"q": q}, headers=headers, timeout=5)
+            params = {"track_name": cleaned_title or title}
+            if first_artist:
+                params["artist_name"] = first_artist
+            if duration and duration.isdigit() and int(duration) > 0:
+                params["duration"] = int(duration)
+            res = requests.get("https://lrclib.net/api/get", params=params, headers=headers, timeout=3.5)
             if res.status_code == 200:
-                results = res.json()
-                if isinstance(results, list):
-                    for item in results:
-                        synced = item.get("syncedLyrics")
-                        if synced:
-                            parsed = parse_lrc(synced)
-                            if parsed:
-                                return jsonify({
-                                    "status": True,
-                                    "synced": True,
-                                    "lines": parsed
-                                })
-                    for item in results:
-                        plain = item.get("plainLyrics")
-                        if plain:
-                            return jsonify({
-                                "status": True,
-                                "synced": False,
-                                "plain": plain
-                            })
+                data = res.json()
+                if data.get("syncedLyrics"):
+                    parsed = parse_lrc(data["syncedLyrics"])
+                    if parsed:
+                        return {"status": True, "synced": True, "source": "lrclib", "lines": parsed}
+                if data.get("plainLyrics"):
+                    return {"status": True, "synced": False, "source": "lrclib", "plain": data["plainLyrics"]}
         except Exception:
             pass
+        return None
 
-    # 3. Fallback to JioSaavn
-    if song_id:
+    def _fetch_lrclib_search():
+        q = f"{cleaned_title} {first_artist}".strip() or title
+        if not q:
+            return None
+        try:
+            res = requests.get("https://lrclib.net/api/search", params={"q": q}, headers=headers, timeout=3.5)
+            if res.status_code == 200 and isinstance(res.json(), list):
+                results = res.json()
+                for item in results:
+                    if item.get("syncedLyrics"):
+                        parsed = parse_lrc(item["syncedLyrics"])
+                        if parsed:
+                            return {"status": True, "synced": True, "source": "lrclib_search", "lines": parsed}
+                for item in results:
+                    if item.get("plainLyrics"):
+                        return {"status": True, "synced": False, "source": "lrclib_search", "plain": item["plainLyrics"]}
+        except Exception:
+            pass
+        return None
+
+    def _fetch_lyrica():
+        if not (cleaned_title or title):
+            return None
+        for url, params in (
+            ("https://lyrica-api.vercel.app/lyrics", {"song": cleaned_title or title, "artist": first_artist}),
+            (f"https://api.lyrics.ovh/v1/{requests.utils.quote(first_artist or 'unknown')}/{requests.utils.quote(cleaned_title or title)}", None),
+        ):
+            try:
+                res = requests.get(url, params=params, headers=headers, timeout=3.5)
+                if res.status_code == 200:
+                    d = res.json() if res.content else {}
+                    raw = d.get("syncedLyrics") or d.get("lrc") or d.get("lyrics") or (d.get("data") or {}).get("lyrics")
+                    if isinstance(raw, str) and raw.strip():
+                        parsed = parse_lrc(raw)
+                        if parsed:
+                            return {"status": True, "synced": True, "source": "lyrica", "lines": parsed}
+                        return {"status": True, "synced": False, "source": "lyrica", "plain": raw.strip()}
+            except Exception:
+                continue
+        return None
+
+    def _fetch_jio():
+        if not song_id:
+            return None
         try:
             jio_lyric = jiosaavn.get_lyrics(song_id)
             if jio_lyric:
-                clean_jio = jio_lyric.replace("<br>", "\n").replace("<br/>", "\n")
-                return jsonify({
-                    "status": True,
-                    "synced": False,
-                    "plain": clean_jio
-                })
+                return {"status": True, "synced": False, "source": "jiosaavn", "plain": jio_lyric.replace("<br>", "\n").replace("<br/>", "\n")}
         except Exception:
             pass
+        return None
+
+    best_plain = None
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futs = [pool.submit(fn) for fn in (_fetch_lrclib_get, _fetch_lrclib_search, _fetch_lyrica, _fetch_jio)]
+        for fut in futs:
+            try:
+                r = fut.result(timeout=4.0)
+                if r and r.get("synced"):
+                    LYRICS_CACHE[l_cache_key] = r
+                    return jsonify(r)
+                if r and not best_plain:
+                    best_plain = r
+            except Exception:
+                continue
+
+    if best_plain:
+        LYRICS_CACHE[l_cache_key] = best_plain
+        return jsonify(best_plain)
 
     return jsonify({
         "status": False,
