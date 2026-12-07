@@ -427,6 +427,9 @@ public class MainActivity extends Activity {
                 mWebView.onResume();
                 mWebView.resumeTimers();
             } else {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    mWebView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_WAIVED, true);
+                }
                 mWebView.onPause();
             }
         }
@@ -437,6 +440,9 @@ public class MainActivity extends Activity {
         sInForeground = true;
         super.onResume();
         if (mWebView != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                mWebView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
+            }
             mWebView.onResume();
             mWebView.resumeTimers();
         }

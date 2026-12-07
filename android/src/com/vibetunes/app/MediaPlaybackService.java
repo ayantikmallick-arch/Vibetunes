@@ -25,12 +25,21 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.Process;
 
+import java.io.File;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.URL;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class MediaPlaybackService extends Service {
 
@@ -120,6 +129,7 @@ public class MediaPlaybackService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        try { Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO); } catch (Exception ignored) {}
         notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         audioFocusListener = focusChange -> {
@@ -195,10 +205,7 @@ public class MediaPlaybackService extends Service {
         }
         WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
         if (wm != null) {
-            int lockMode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                    ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY
-                    : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
-            wifiLock = wm.createWifiLock(lockMode, "VibeTunes::MediaWifiLock");
+            wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "VibeTunes::MediaWifiLock");
         }
     }
 
@@ -353,6 +360,143 @@ public class MediaPlaybackService extends Service {
         }
     }
 
+    private ServerSocket proxyServer;
+    private volatile boolean proxyActive = false;
+    private final AtomicLong proxyTotalLen = new AtomicLong(-1);
+    private final AtomicLong proxyDownloadedLen = new AtomicLong(0);
+    private final AtomicBoolean proxyDone = new AtomicBoolean(false);
+    private File proxyCacheFile;
+
+    private void stopStreamProxy() {
+        proxyActive = false;
+        if (proxyServer != null) {
+            try { proxyServer.close(); } catch (Exception ignored) {}
+            proxyServer = null;
+        }
+    }
+
+    private String startStreamProxy(final String remoteUrl) {
+        stopStreamProxy();
+        if (remoteUrl == null || !remoteUrl.startsWith("http") || remoteUrl.contains(".m3u8")) {
+            return remoteUrl;
+        }
+        try {
+            proxyCacheFile = new File(getCacheDir(), "vt_active_stream.bin");
+            if (proxyCacheFile.exists()) proxyCacheFile.delete();
+            proxyTotalLen.set(-1);
+            proxyDownloadedLen.set(0);
+            proxyDone.set(false);
+            proxyActive = true;
+            proxyServer = new ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"));
+            final int port = proxyServer.getLocalPort();
+
+            Thread dlThread = new Thread(() -> {
+                try { Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO); } catch (Exception ignored) {}
+                HttpURLConnection conn = null;
+                try (RandomAccessFile raf = new RandomAccessFile(proxyCacheFile, "rw")) {
+                    conn = (HttpURLConnection) new URL(remoteUrl).openConnection();
+                    conn.setConnectTimeout(8000);
+                    conn.setReadTimeout(12000);
+                    conn.setRequestProperty("User-Agent", "VibeTunesAndroid/1.1");
+                    long len = conn.getContentLengthLong();
+                    proxyTotalLen.set(len);
+                    try (InputStream is = conn.getInputStream()) {
+                        byte[] buf = new byte[65536];
+                        int n;
+                        while (proxyActive && (n = is.read(buf)) != -1) {
+                            synchronized (proxyCacheFile) {
+                                raf.write(buf, 0, n);
+                                proxyDownloadedLen.addAndGet(n);
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {
+                } finally {
+                    proxyDone.set(true);
+                    if (conn != null) conn.disconnect();
+                }
+            }, "VT-StreamBuffer");
+            dlThread.setPriority(Thread.MAX_PRIORITY);
+            dlThread.start();
+
+            Thread srvThread = new Thread(() -> {
+                while (proxyActive && proxyServer != null && !proxyServer.isClosed()) {
+                    try {
+                        final Socket sock = proxyServer.accept();
+                        new Thread(() -> serveProxyClient(sock)).start();
+                    } catch (Exception ignored) { break; }
+                }
+            }, "VT-ProxyAccept");
+            srvThread.start();
+
+            return "http://127.0.0.1:" + port + "/stream.m4a";
+        } catch (Exception e) {
+            stopStreamProxy();
+            return remoteUrl;
+        }
+    }
+
+    private void serveProxyClient(Socket sock) {
+        try (Socket s = sock;
+             InputStream sin = s.getInputStream();
+             OutputStream sout = s.getOutputStream()) {
+            byte[] reqBuf = new byte[2048];
+            int r = sin.read(reqBuf);
+            String req = r > 0 ? new String(reqBuf, 0, r) : "";
+            long startByte = 0;
+            for (String line : req.split("\r\n")) {
+                if (line.toLowerCase().startsWith("range: bytes=")) {
+                    String rng = line.substring(13).split("-")[0].trim();
+                    try { startByte = Long.parseLong(rng); } catch (Exception ignored) {}
+                }
+            }
+            // Wait briefly for initial header/length if just started
+            int waits = 0;
+            while (proxyActive && proxyDownloadedLen.get() <= startByte && !proxyDone.get() && waits < 80) {
+                Thread.sleep(25);
+                waits++;
+            }
+            long total = proxyTotalLen.get();
+            StringBuilder hdr = new StringBuilder();
+            if (startByte > 0 && total > 0) {
+                hdr.append("HTTP/1.1 206 Partial Content\r\n");
+                hdr.append("Content-Range: bytes ").append(startByte).append("-").append(total - 1).append("/").append(total).append("\r\n");
+                hdr.append("Content-Length: ").append(total - startByte).append("\r\n");
+            } else {
+                hdr.append("HTTP/1.1 200 OK\r\n");
+                if (total > 0) hdr.append("Content-Length: ").append(total).append("\r\n");
+            }
+            hdr.append("Content-Type: audio/mp4\r\nAccept-Ranges: bytes\r\nConnection: close\r\n\r\n");
+            sout.write(hdr.toString().getBytes());
+            sout.flush();
+
+            try (RandomAccessFile raf = new RandomAccessFile(proxyCacheFile, "r")) {
+                long pos = startByte;
+                byte[] buf = new byte[32768];
+                while (proxyActive) {
+                    long avail = proxyDownloadedLen.get();
+                    if (pos < avail) {
+                        int toRead = (int) Math.min(buf.length, avail - pos);
+                        int read;
+                        synchronized (proxyCacheFile) {
+                            raf.seek(pos);
+                            read = raf.read(buf, 0, toRead);
+                        }
+                        if (read > 0) {
+                            sout.write(buf, 0, read);
+                            pos += read;
+                        }
+                    } else if (proxyDone.get()) {
+                        break;
+                    } else {
+                        Thread.sleep(20);
+                    }
+                }
+                sout.flush();
+            }
+        } catch (Exception ignored) {}
+    }
+
     private void startNativePlayback(final String streamUrl) {
         lastStreamUrl = streamUrl != null ? streamUrl : "";
         usingNativePlayer = true;
@@ -381,7 +525,8 @@ public class MediaPlaybackService extends Service {
                             .build()
             );
             mediaPlayer.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
-            mediaPlayer.setDataSource(streamUrl);
+            final String playSource = startStreamProxy(streamUrl);
+            mediaPlayer.setDataSource(playSource);
             mediaPlayer.setOnPreparedListener(mp -> {
                 nativePrepared = true;
                 currentDurationMs = Math.max(0, mp.getDuration());
@@ -725,6 +870,7 @@ public class MediaPlaybackService extends Service {
             try { unregisterReceiver(noisyAudioReceiver); } catch (Exception ignored) {}
             noisyReceiverRegistered = false;
         }
+        stopStreamProxy();
         releaseNativePlayer();
         releaseLocks();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
