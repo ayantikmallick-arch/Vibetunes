@@ -218,6 +218,9 @@
           <button type="button" class="vt-dev-btn" onclick="window.VibeTunesConnect.close()">&times;</button>
         </div>
         <div id="vtDevicesModalList" style="display:flex;flex-direction:column;gap:10px;"></div>
+        <div style="font-size:0.72rem;color:#9ba1b0;border-top:1px solid #262a38;padding-top:8px;">
+          Tip: Open VibeTunes on your Android phone, Windows PC, or Web browser with the <strong>same email</strong> to control playback remotely.
+        </div>
       </div>
     `;
     document.body.appendChild(modal);
@@ -228,9 +231,9 @@
     const btn = document.getElementById('vtConnectPillBtn');
     const email = getUserEmail();
     if (!btn || !lbl) return;
-    btn.style.display = email ? 'inline-flex' : 'none';
+    btn.style.display = 'inline-flex';
     const others = cachedDevices.filter(d => d.deviceId !== deviceId).length;
-    lbl.textContent = others > 0 ? `Devices (${others + 1})` : 'Devices';
+    lbl.textContent = !email ? 'Devices' : (others > 0 ? `Devices (${others + 1})` : 'Devices (1)');
   }
 
   function renderDevicesModalBody() {
