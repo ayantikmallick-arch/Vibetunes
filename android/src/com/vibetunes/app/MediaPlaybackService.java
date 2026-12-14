@@ -376,6 +376,11 @@ public class MediaPlaybackService extends Service {
         final File cacheFile;
         final Object lock = new Object();
         final ConcurrentHashMap<Long, byte[]> tailCache = new ConcurrentHashMap<>();
+        // In-memory RAM buffer (up to 24 MB) so background app switches never suffer disk/cgroup I/O stutters
+        private static final int MAX_RAM_BYTES = 24 * 1024 * 1024;
+        volatile byte[] ramBuf = new byte[262144];
+        volatile int ramLen = 0;
+        volatile boolean useFileFallback = false;
         volatile long totalLength = -1;
         volatile long downloadedBytes = 0;
         volatile boolean headersReady = false;
@@ -387,6 +392,24 @@ public class MediaPlaybackService extends Service {
         CachedTrackStream(String url, File cacheFile) {
             this.url = url;
             this.cacheFile = cacheFile;
+        }
+
+        void appendBytes(byte[] src, int len) {
+            if (!useFileFallback) {
+                if (ramLen + len <= MAX_RAM_BYTES) {
+                    if (ramLen + len > ramBuf.length) {
+                        int newCap = Math.min(MAX_RAM_BYTES, Math.max(ramBuf.length * 2, ramLen + len));
+                        byte[] next = new byte[newCap];
+                        System.arraycopy(ramBuf, 0, next, 0, ramLen);
+                        ramBuf = next;
+                    }
+                    System.arraycopy(src, 0, ramBuf, ramLen, len);
+                    ramLen += len;
+                } else {
+                    useFileFallback = true;
+                }
+            }
+            downloadedBytes += len;
         }
 
         void start() {
@@ -479,7 +502,7 @@ public class MediaPlaybackService extends Service {
                             int n;
                             while (!cancelled && (n = is.read(buf)) != -1) {
                                 raf.write(buf, 0, n);
-                                downloadedBytes += n;
+                                appendBytes(buf, n);
                                 synchronized (lock) { lock.notifyAll(); }
                             }
                         }
@@ -608,7 +631,7 @@ public class MediaPlaybackService extends Service {
                 }
             }
 
-            long deadline = System.currentTimeMillis() + 12000L;
+            long deadline = System.currentTimeMillis() + 25000L;
             synchronized (stream.lock) {
                 while (!stream.cancelled && stream.downloadedBytes <= position && !stream.completed && !stream.failed) {
                     if (System.currentTimeMillis() >= deadline) break;
@@ -621,6 +644,11 @@ public class MediaPlaybackService extends Service {
                 return -1;
             }
             int toRead = (int) Math.min(size, avail - position);
+            // Zero-disk-I/O RAM fast path
+            if (!stream.useFileFallback && position + toRead <= stream.ramLen) {
+                System.arraycopy(stream.ramBuf, (int) position, buffer, offset, toRead);
+                return toRead;
+            }
             ByteBuffer bb = ByteBuffer.wrap(buffer, offset, toRead);
             int totalRead = 0;
             FileChannel ch = getChannel();
@@ -962,15 +990,11 @@ public class MediaPlaybackService extends Service {
         if (!sig.equals(lastNotifSignature) || !isForegroundStarted) {
             lastNotifSignature = sig;
             Notification notification = buildMediaNotification();
-            if (!isForegroundStarted) {
-                isForegroundStarted = true;
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-                } else {
-                    startForeground(NOTIFICATION_ID, notification);
-                }
-            } else if (notificationManager != null) {
-                notificationManager.notify(NOTIFICATION_ID, notification);
+            isForegroundStarted = true;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            } else {
+                startForeground(NOTIFICATION_ID, notification);
             }
         }
     }
@@ -1064,6 +1088,12 @@ public class MediaPlaybackService extends Service {
 
     @Override
     public void onTaskRemoved(Intent rootIntent) {
+        // If playback is active or paused with a loaded track (e.g., paused for background sound), keep service & notification alive
+        if (usingNativePlayer && lastStreamUrl != null && !lastStreamUrl.isEmpty() && MainActivity.isBackgroundPlayAllowed(this)) {
+            updateSessionAndNotification();
+            super.onTaskRemoved(rootIntent);
+            return;
+        }
         mainHandler.removeCallbacks(progressTicker);
         currentIsPlaying = false;
         releaseNativePlayer();

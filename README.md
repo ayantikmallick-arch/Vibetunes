@@ -14,20 +14,19 @@ VibeTunes is an open-source music player for web and Android, with multi-provide
 
 * **Live Web App:** [https://vibetunes-six.vercel.app/](https://vibetunes-six.vercel.app/)
 * **Web Music Player:** [https://vibetunes-six.vercel.app/app](https://vibetunes-six.vercel.app/app)
-* **Direct Android APK Download (Latest v1.1.3):** [Download `vibetunes.apk`](https://github.com/ayantikmallick-arch/Vibetunes/releases/latest/download/vibetunes.apk)
+* **Direct Android APK Download (Latest v1.2.0):** [Download `vibetunes.apk`](https://github.com/ayantikmallick-arch/Vibetunes/releases/latest/download/vibetunes.apk)
 * **GitHub Releases:** [View All Releases](https://github.com/ayantikmallick-arch/Vibetunes/releases)
 
 ---
 
-## What's New in v1.0.9
+## What's New in v1.2.0
 
-- **Native Android Foreground Audio Engine:** Plays direct audio streams natively via `MediaPlayer` inside a foreground service with Wi-Fi lock and partial wake-lock support — zero stuttering or cutting when switching apps, changing tabs, or typing.
-- **Persistent Notification & Lock-Screen Controls:** Live song artwork, duration/progress scrubber, and working Previous / Play-Pause / Next buttons synced with the fullscreen Now Playing screen.
-- **Spotify-Style `+` FIFO Queue & Save to Play Later:** Tap `+` on any song row or card to queue tracks in exact order right after the current song, open the **Queue & Play Later** modal anytime, or save tracks for later listening.
-- **Google Login, Account Dashboard & Custom Playlists:** Sign in with Google (or Email + Password with OTP verification) to unlock your **Account** tab, create custom playlists with uploaded cover images, view Recently Played, and sync your library.
-- **In-App Auto-Update:** Checks GitHub Releases by semantic version and downloads & installs updates directly inside the app (with background download and Cancel support).
-- **Gemini + Acoustic/Mood Vibe Engine:** Combines Gemini AI, radio co-occurrence, and weighted cosine similarity (energy, happiness, rhythm, acousticness, tempo) with pre-fetched next tracks for instant switching.
-- **Mobile & Desktop Web Optimizations:** Pinned horizontal playback bar, modern 5-bar green spectrum visualizer (`#1ed760`), `MediaSession` lock-screen controls, and resilient HLS playback.
+- **Unified Spotify-Style History & Artist Profiles:** Recent history & Search recents now show played songs (`Song • Artist`) and searched artists (`Artist` with verified badge). Tap any artist to open their dedicated **Artist Profile** with a one-tap **Play** button that plays their songs sequentially one by one.
+- **Zero-Cut Background Audio & Persistent Notification:** Upgraded `MediaPlaybackService` with an in-memory RAM stream buffer (`BufferedMediaDataSource`), `stopWithTask="false"`, and `RENDERER_PRIORITY_BOUND` so audio never stutters when opening other apps and the notification bar stays intact when paused for background sound.
+- **User-Controlled Resume on Launch:** Restores your last played song cleanly in a paused state so playback only starts when you press Play.
+- **Non-Repeating Smart Autoplay:** Tracks session playback history to prevent song repeats across queue, registry, and AI/vibe recommendations, with 20-second ahead next-track pre-buffering.
+- **Instant Sub-100ms Touch Responsiveness:** Eliminated GPU-heavy blur layers, layout-thrashing animations, and synchronous click-path stalls, paired with `touch-action: manipulation` and instant `<16ms` tactile press feedback.
+- **Rotato Multi-Provider AI Gateway & Lyrica+LRCLIB Lyrics:** Fast AI Mood DJ & playlist generation backed by Rotato, plus parallel synced lyrics racing LRCLIB, Lyrica, and JioSaavn.
 
 ---
 
@@ -53,7 +52,7 @@ VibeTunes is an open-source music player for web and Android, with multi-provide
 | **Package Name** | `Vibetunes.music` |
 | **Target SDK** | Android 14 (API 34) |
 | **Minimum SDK** | Android 7.0 (API 24) |
-| **APK Size** | ~913 KiB (v1.0.9) |
+| **APK Size** | ~1.13 MB (v1.2.0) |
 | **Architecture** | Universal (ARM, ARM64, x86, x86_64) |
 | **Signing** | APK Signature Scheme v2 and v3 |
 

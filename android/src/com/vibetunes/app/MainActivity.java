@@ -430,9 +430,17 @@ public class MainActivity extends Activity {
                 mWebView.resumeTimers();
             } else {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    mWebView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_WAIVED, true);
+                    // Keep renderer BOUND (never WAIVED) when audio service is active so switching apps never kills the WebView
+                    mWebView.setRendererPriorityPolicy(
+                            MediaPlaybackService.isNativePlaying()
+                                    ? WebView.RENDERER_PRIORITY_BOUND
+                                    : WebView.RENDERER_PRIORITY_WAIVED,
+                            !MediaPlaybackService.isNativePlaying()
+                    );
                 }
-                mWebView.onPause();
+                if (!MediaPlaybackService.isNativePlaying()) {
+                    mWebView.onPause();
+                }
             }
         }
     }
