@@ -60,6 +60,16 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script>
     let authReady = false;
+    (function captureWinCallback() {
+      try {
+        const sp = new URLSearchParams(window.location.search);
+        const wc = sp.get('win_callback');
+        if (wc && (wc.startsWith('http://127.0.0.1:') || wc.startsWith('http://localhost:'))) {
+          sessionStorage.setItem('vt_win_callback', wc);
+        }
+      } catch (e) {}
+    })();
+
     async function initAuth() {
       let cfg = null;
       try {
@@ -93,6 +103,13 @@
         email: user.email || '',
         photo: user.photoURL || ''
       });
+      const winCb = sessionStorage.getItem('vt_win_callback') || '';
+      if (winCb && (winCb.startsWith('http://127.0.0.1:') || winCb.startsWith('http://localhost:'))) {
+        sessionStorage.removeItem('vt_win_callback');
+        const sep = winCb.includes('?') ? '&' : '?';
+        window.location.replace(winCb + sep + params.toString());
+        return;
+      }
       const deepLink = 'vibetunes://auth?' + params.toString();
       window.location.replace(deepLink);
     }
