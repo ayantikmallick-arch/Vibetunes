@@ -14,8 +14,8 @@ VibeTunes is an open-source music player for web and Android, with multi-provide
 
 * **Live Web App:** [https://vibetunes-six.vercel.app/](https://vibetunes-six.vercel.app/)
 * **Web Music Player:** [https://vibetunes-six.vercel.app/app](https://vibetunes-six.vercel.app/app)
-* **Direct Android APK Download (Latest v1.2.1):** [Download `vibetunes.apk`](https://github.com/ayantikmallick-arch/Vibetunes/releases/latest/download/vibetunes.apk)
-* **Direct Windows Installer Download (Latest v1.2.2):** [Download `VibeTunesSetup.exe`](https://github.com/ayantikmallick-arch/VibetunesWindows/releases/latest/download/VibeTunesSetup.exe) ([Windows Repo](https://github.com/ayantikmallick-arch/VibetunesWindows))
+* **Direct Android APK Download (Latest v1.2.2):** [Download `vibetunes.apk`](https://github.com/ayantikmallick-arch/Vibetunes/releases/latest/download/vibetunes.apk)
+* **Direct Windows Installer Download (Latest v1.2.3):** [Download `VibeTunesSetup.exe`](https://github.com/ayantikmallick-arch/VibetunesWindows/releases/latest/download/VibeTunesSetup.exe) ([Windows Repo](https://github.com/ayantikmallick-arch/VibetunesWindows))
 * **GitHub Releases:** [View All Releases](https://github.com/ayantikmallick-arch/Vibetunes/releases)
 
 ---

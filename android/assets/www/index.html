@@ -3807,7 +3807,7 @@
     }
 
     // Reusable Song Grid Renderer
-    function renderSongGrid(songs, container) {
+    function renderSongGrid(songs, container, append = false) {
       let html = '';
       songs.forEach((song, idx) => {
         const regIdx = registerTrackObj(song);
@@ -3855,7 +3855,9 @@
           </div>
         `;
       });
-      container.innerHTML = html; syncApkPlayingIndicators();
+      if (append) container.insertAdjacentHTML('beforeend', html);
+      else container.innerHTML = html;
+      syncApkPlayingIndicators();
     }
 
     // Playback functions
@@ -4275,6 +4277,7 @@
       document.getElementById('searchSuggestionsBox').style.display = 'none';
       document.getElementById('searchQuerySuggestions').innerHTML = '';
       apkSearchHasFullResults = false;
+      window.__apkPreviewResults = [];
       const results = document.getElementById('searchResultsSection');
       const browse = document.getElementById('genreBrowseSection');
       if (!q) { results.style.display = 'none'; browse.style.display = 'flex'; apkSearchResultCache = []; return; }
@@ -4290,6 +4293,7 @@
             renderSuggestions(suggestions.slice(0, 5), q);
             if (!apkSearchHasFullResults && suggestions.length) {
               const preview = suggestions.slice(0, 8).map(song => ({ ...song, song: song.title, primary_artists: song.artist, artist: song.artist }));
+              window.__apkPreviewResults = preview;
               renderSongGrid(preview, document.getElementById('searchResultsGrid'));
             }
           }
@@ -4345,6 +4349,7 @@
       document.getElementById('searchSuggestionsBox').style.display = 'none';
       document.getElementById('searchQuerySuggestions').innerHTML = '';
       apkSearchHasFullResults = false;
+      window.__apkPreviewResults = [];
       executeSearch(title, true);
     }
 
@@ -4370,10 +4375,30 @@
         apkSearchHasFullResults = true;
         if (songs && songs.length > 0) {
           apkSearchHasFullResults = true;
-          apkSearchResultCache = songs;
-          renderSearchArtistMatch(q, songs, smart);
-          renderSongGrid(songs, grid);
-        } else {
+          const prev = Array.isArray(window.__apkPreviewResults) ? window.__apkPreviewResults : [];
+          if (!smart && prev.length > 0) {
+            const seenKeys = new Set(prev.map(p => `${String(p.id || '').trim()}|${String(p.title || p.song || '').toLowerCase().trim()}`));
+            const extra = songs.filter(s => {
+              const id = String(s.id || '').trim();
+              const t = String(s.title || s.song || '').toLowerCase().trim();
+              for (const p of prev) {
+                if ((id && p.id && String(p.id).trim() === id) || (t && String(p.title || p.song || '').toLowerCase().trim() === t)) return false;
+              }
+              return true;
+            });
+            apkSearchResultCache = [...prev, ...extra];
+            renderSearchArtistMatch(q, apkSearchResultCache, smart);
+            if (extra.length > 0) {
+              const hasCards = grid.querySelector('.song-card, .backdrop-song-card');
+              if (hasCards) renderSongGrid(extra, grid, true);
+              else renderSongGrid(apkSearchResultCache, grid, false);
+            }
+          } else {
+            apkSearchResultCache = songs;
+            renderSearchArtistMatch(q, songs, smart);
+            renderSongGrid(songs, grid, false);
+          }
+        } else if (!Array.isArray(window.__apkPreviewResults) || window.__apkPreviewResults.length === 0) {
           grid.innerHTML = '<div style="color:var(--text-dim); padding:30px; grid-column:1/-1; text-align:center;">No songs found. Try another search.</div>';
         }
       } catch (e) {
