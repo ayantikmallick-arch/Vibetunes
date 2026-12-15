@@ -180,6 +180,7 @@ class VibeTunesAPI {
     const rawTitle = (track && (track.title || track.song) || '').trim();
     const rawArtist = (track && (track.artist || track.primary_artists || track.singers) || '').trim();
     const videoId = (track && track.videoId ? String(track.videoId).trim() : '');
+    const targetDur = parseInt(track && track.duration || 0) || 0;
     const cleanTitle = rawTitle
       .replace(/\(from\s+[^)]+\)/gi, '')
       .replace(/\[from\s+[^\]]+\]/gi, '')
@@ -193,32 +194,62 @@ class VibeTunesAPI {
 
     const sig = new AbortController().signal;
     const targetTitle = this._normalizeTitle(cleanTitle);
-    const artistTokens = (rawArtist.toLowerCase().match(/[a-z0-9]{2,}/g) || []).filter(w => w !== 'artist' && w !== 'feat');
+    const targetWords = targetTitle.split(/\s+/).filter(w => w.length > 1);
+    const artistTokens = (rawArtist.toLowerCase().match(/[a-z0-9]{2,}/g) || []).filter(w => w !== 'artist' && w !== 'feat' && w !== 'ft' && w !== 'various');
+    const badMods = ['lofi', 'slowed', 'reverb', 'remix', 'karaoke', 'instrumental', 'cover', '8d', 'mashup', 'ringtone'];
+
+    const scoreCandidate = (t) => {
+      if (!t || !t.media_url || isPodcastOrNonMusic(t)) return -100;
+      const candTitle = this._normalizeTitle(t.title || t.song || '');
+      if (!candTitle || !targetTitle) return -100;
+      let sc = 0;
+      if (candTitle === targetTitle) {
+        sc += 100;
+      } else {
+        const candWords = new Set(candTitle.split(/\s+/));
+        if (targetWords.length && targetWords.every(w => candWords.has(w))) {
+          sc += 75;
+        } else if (candTitle.includes(targetTitle) || targetTitle.includes(candTitle)) {
+          sc += 50;
+        } else {
+          return -100;
+        }
+      }
+      for (const mod of badMods) {
+        if (candTitle.includes(mod) && !targetTitle.includes(mod)) sc -= 80;
+      }
+      if (artistTokens.length > 0) {
+        const candArtist = (t.artist || t.primary_artists || t.singers || '').toLowerCase();
+        const hits = artistTokens.filter(tok => candArtist.includes(tok)).length;
+        sc += hits > 0 ? Math.min(60, hits * 35) : -60;
+      }
+      const cd = parseInt(t.duration || 0) || 0;
+      if (targetDur > 0 && cd > 0) {
+        const diff = Math.abs(targetDur - cd);
+        if (diff <= 5) sc += 30;
+        else if (diff <= 12) sc += 10;
+        else if (diff > 25) sc -= 50;
+      }
+      return sc;
+    };
 
     const pickMatch = (pool) => {
       if (!Array.isArray(pool) || !pool.length) return '';
-      const exact = pool.find(t => {
-        if (!t || !t.media_url || isPodcastOrNonMusic(t)) return false;
-        const candTitle = this._normalizeTitle(t.title || t.song || '');
-        if (!candTitle || (targetTitle && candTitle !== targetTitle && !candTitle.includes(targetTitle) && !targetTitle.includes(candTitle))) {
-          return false;
+      let bestUrl = '';
+      let bestSc = 69; // strict threshold so wrong songs are never returned
+      for (const t of pool) {
+        const sc = scoreCandidate(t);
+        if (sc > bestSc) {
+          bestSc = sc;
+          bestUrl = t.media_url;
         }
-        if (artistTokens.length === 0) return true;
-        const candArtist = (t.artist || t.primary_artists || '').toLowerCase();
-        return artistTokens.some(tok => candArtist.includes(tok));
-      });
-      if (exact) return exact.media_url;
-      const titleOnly = pool.find(t => {
-        if (!t || !t.media_url || isPodcastOrNonMusic(t)) return false;
-        const candTitle = this._normalizeTitle(t.title || t.song || '');
-        return candTitle && targetTitle && (candTitle === targetTitle || candTitle.includes(targetTitle) || targetTitle.includes(candTitle));
-      });
-      return titleOnly ? titleOnly.media_url : '';
+      }
+      return bestUrl;
     };
 
     const resolveViaBackend = async () => {
       const resp = await fetch(
-        `${VIBETUNES_BACKEND}/api/stream/resolve?title=${encodeURIComponent(cleanTitle)}&artist=${encodeURIComponent(primaryArtist)}&videoId=${encodeURIComponent(videoId)}`,
+        `${VIBETUNES_BACKEND}/api/stream/resolve?title=${encodeURIComponent(cleanTitle)}&artist=${encodeURIComponent(primaryArtist)}&videoId=${encodeURIComponent(videoId)}&duration=${targetDur}`,
         { signal: sig }
       );
       if (!resp.ok) throw new Error('no-backend-stream');
@@ -234,18 +265,18 @@ class VibeTunesAPI {
       throw new Error('no-match');
     };
 
-    const withDeadline = (p, ms = 7500) => Promise.race([
+    const withDeadline = (p, ms = 5500) => Promise.race([
       p,
       new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))
     ]);
 
     try {
       return await Promise.any([
-        withDeadline(resolveViaBackend(), 7500),
-        withDeadline(raceList(() => this._fetchJioSaavnDirect(q, sig)), 4500),
-        withDeadline(raceList(() => this._fetchJioSaavn(q, sig)), 4500),
-        withDeadline(raceList(() => this._fetchGaana(q, sig)), 5000),
-        withDeadline(raceList(() => this._fetchUnifiedBackend(q, sig)), 5000)
+        withDeadline(raceList(() => this._fetchJioSaavnDirect(q, sig)), 2500),
+        withDeadline(raceList(() => this._fetchJioSaavn(q, sig)), 2500),
+        withDeadline(raceList(() => this._fetchGaana(q, sig)), 3000),
+        withDeadline(raceList(() => this._fetchUnifiedBackend(q, sig)), 3000),
+        withDeadline(resolveViaBackend(), 6000)
       ]);
     } catch (_) {
       return '';

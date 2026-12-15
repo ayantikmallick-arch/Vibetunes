@@ -1441,6 +1441,58 @@ def _extract_ytdlp_audio(video_id: str = "", query: str = "") -> tuple:
         return ("", vid)
 
 
+_BAD_MODIFIERS = ("lofi", "slowed", "reverb", "remix", "karaoke", "instrumental", "cover", "8d", "mashup", "ringtone")
+
+def _score_stream_match(cand_title: str, cand_artist: str, cand_dur: int, target_title: str, target_artist: str, target_dur: int) -> int:
+    ct = clean_track_name(cand_title).lower().strip()
+    tt = clean_track_name(target_title).lower().strip()
+    if not ct or not tt:
+        return -100
+    ct_norm = re.sub(r"[^a-z0-9\s]", " ", ct).strip()
+    tt_norm = re.sub(r"[^a-z0-9\s]", " ", tt).strip()
+    if not ct_norm or not tt_norm:
+        return -100
+
+    score = 0
+    if ct_norm == tt_norm:
+        score += 100
+    else:
+        tt_words = [w for w in tt_norm.split() if len(w) > 1]
+        ct_words = set(ct_norm.split())
+        if tt_words and all(w in ct_words for w in tt_words):
+            score += 75
+        elif tt_norm in ct_norm or ct_norm in tt_norm:
+            score += 50
+        else:
+            return -100
+
+    for mod in _BAD_MODIFIERS:
+        if mod in ct_norm and mod not in tt_norm:
+            score -= 80
+
+    ta_low = (target_artist or "").lower()
+    ca_low = (cand_artist or "").lower()
+    if ta_low and ta_low not in ("artist", "unknown artist", "various artists"):
+        a_tokens = [w for w in re.findall(r"[a-z0-9]{2,}", ta_low) if w not in ("artist", "feat", "ft", "and", "the")]
+        if a_tokens:
+            hits = sum(1 for tok in a_tokens if tok in ca_low)
+            if hits > 0:
+                score += min(60, hits * 35)
+            else:
+                score -= 60
+
+    if target_dur > 0 and cand_dur > 0:
+        diff = abs(target_dur - cand_dur)
+        if diff <= 5:
+            score += 30
+        elif diff <= 12:
+            score += 10
+        elif diff > 25:
+            score -= 50
+
+    return score
+
+
 @app.route("/api/stream/resolve", methods=["GET", "POST"])
 def resolve_playable_stream_api():
     payload = request.get_json(silent=True) or {}
@@ -1448,6 +1500,10 @@ def resolve_playable_stream_api():
     artist = str(request.args.get("artist") or payload.get("artist") or "").strip()
     video_id = str(request.args.get("videoId") or payload.get("videoId") or "").strip()
     query = str(request.args.get("query") or payload.get("query") or "").strip()
+    try:
+        target_dur = int(float(request.args.get("duration") or payload.get("duration") or 0))
+    except Exception:
+        target_dur = 0
 
     clean_t = clean_track_name(title)
     primary_a = artist.split(",")[0].strip() if artist else ""
@@ -1455,57 +1511,70 @@ def resolve_playable_stream_api():
     if not full_q and not video_id:
         return jsonify({"status": False, "error": "title, query, or videoId required"}), 400
 
-    cache_key = f"{video_id}|{full_q.lower()}"
+    cache_key = f"{video_id}|{full_q.lower()}|{target_dur}"
     cached = STREAM_RESOLVE_CACHE.get(cache_key)
     if cached and (_vt_stream_time.time() - cached["ts"] < 1500):
         return jsonify({"status": True, **cached["data"]})
 
+    def _pick_best_from_list(items, prov):
+        best_item = None
+        best_sc = 59
+        for s in (items or []):
+            u = s.get("media_url") or ""
+            if not u:
+                continue
+            sc = _score_stream_match(
+                s.get("song") or s.get("title") or "",
+                s.get("primary_artists") or s.get("singers") or s.get("artist") or "",
+                int(s.get("duration") or 0) if str(s.get("duration") or "").isdigit() else 0,
+                title or full_q,
+                artist,
+                target_dur,
+            )
+            if sc > best_sc:
+                best_sc = sc
+                best_item = (prov, u, video_id, sc)
+        return best_item
+
     def _from_yt():
         u, vid = _extract_ytdlp_audio(video_id, full_q)
-        return ("ytmusic+yt-dlp", u, vid) if u else None
+        return ("ytmusic+yt-dlp", u, vid, 90) if u else None
 
     def _from_jio():
         try:
             res = jiosaavn.search_for_song(full_q, lyrics=False, songdata=True) or []
-            for s in res:
-                if s.get("media_url"):
-                    return ("jiosaavn", s["media_url"], video_id)
+            return _pick_best_from_list(res, "jiosaavn")
         except Exception:
-            pass
-        return None
+            return None
 
     def _from_jio_title():
         if not clean_t or clean_t.lower() == full_q.lower():
             return None
         try:
             res = jiosaavn.search_for_song(clean_t, lyrics=False, songdata=True) or []
-            for s in res:
-                if s.get("media_url"):
-                    return ("jiosaavn-title", s["media_url"], video_id)
+            return _pick_best_from_list(res, "jiosaavn-title")
         except Exception:
-            pass
-        return None
+            return None
 
     def _from_gaana():
         try:
             res = gaana_client.search_songs(full_q, limit=5) or []
-            for s in res:
-                if s.get("media_url"):
-                    return ("gaana", s["media_url"], video_id)
+            return _pick_best_from_list(res, "gaana")
         except Exception:
-            pass
-        return None
+            return None
 
     best = None
+    best_score = -1
     with ThreadPoolExecutor(max_workers=4) as pool:
         futs = [pool.submit(fn) for fn in (_from_jio, _from_gaana, _from_yt, _from_jio_title)]
-        for fut in as_completed(futs, timeout=7.5):
+        for fut in as_completed(futs, timeout=6.0):
             try:
                 r = fut.result()
-                if r and r[1]:
-                    prov, url, vid = r
-                    best = {"media_url": url, "provider": prov, "videoId": vid, "isHls": ".m3u8" in url}
-                    if ".mp4" in url or ".m4a" in url:
+                if r and r[1] and r[3] > best_score:
+                    prov, url, vid, sc = r
+                    best_score = sc
+                    best = {"media_url": url, "provider": prov, "videoId": vid, "isHls": ".m3u8" in url, "score": sc}
+                    if sc >= 110 and (".mp4" in url or ".m4a" in url):
                         break
             except Exception:
                 continue

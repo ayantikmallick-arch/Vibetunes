@@ -3867,6 +3867,18 @@
       if (append) container.insertAdjacentHTML('beforeend', html);
       else container.innerHTML = html;
       syncApkPlayingIndicators();
+      // Silently pre-warm top 3 tracks missing media_url so tapping plays in <200ms
+      if (window.vibetunesApi && typeof window.vibetunesApi.resolvePlayableStream === 'function') {
+        let warmed = 0;
+        for (const s of songs) {
+          if (s && !s.media_url && warmed < 3) {
+            warmed++;
+            window.vibetunesApi.resolvePlayableStream(s).then(u => {
+              if (u && !s.media_url) { s.media_url = u; s.isHls = u.includes('.m3u8'); }
+            }).catch(() => {});
+          }
+        }
+      }
     }
 
     // Playback functions
