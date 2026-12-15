@@ -1380,6 +1380,143 @@ def handle_404(e):
         "url": request.url
     }), 404
 
+import time as _vt_stream_time
+
+STREAM_RESOLVE_CACHE = {}
+
+def _extract_ytdlp_audio(video_id: str = "", query: str = "") -> tuple:
+    try:
+        import yt_dlp
+    except Exception:
+        return ("", "")
+
+    vid = (video_id or "").strip()
+    if not vid and query:
+        try:
+            yt_hits = ytmusic_client.search_songs(query, limit=3) or []
+            for hit in yt_hits:
+                if hit.get("videoId"):
+                    vid = hit["videoId"]
+                    break
+        except Exception:
+            pass
+
+    target_url = f"https://www.youtube.com/watch?v={vid}" if vid else f"ytsearch1:{query}"
+    if not target_url or target_url == "ytsearch1:":
+        return ("", vid)
+
+    ydl_opts = {
+        "format": "bestaudio[ext=m4a]/bestaudio[acodec^=mp4a]/bestaudio/best",
+        "quiet": True,
+        "no_warnings": True,
+        "noplaylist": True,
+        "skip_download": True,
+        "socket_timeout": 6,
+    }
+    try:
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(target_url, download=False)
+            if info and "entries" in info and info["entries"]:
+                info = info["entries"][0]
+            if not info:
+                return ("", vid)
+            direct_url = info.get("url") or ""
+            if not direct_url and isinstance(info.get("formats"), list):
+                audio_fmts = [
+                    f for f in info["formats"]
+                    if f.get("url") and f.get("acodec") not in (None, "none")
+                ]
+                audio_fmts.sort(
+                    key=lambda f: (
+                        1 if f.get("vcodec") in (None, "none") else 0,
+                        1 if f.get("ext") == "m4a" else 0,
+                        float(f.get("abr") or f.get("tbr") or 0),
+                    ),
+                    reverse=True,
+                )
+                if audio_fmts:
+                    direct_url = audio_fmts[0]["url"]
+            return (direct_url, info.get("id") or vid)
+    except Exception:
+        return ("", vid)
+
+
+@app.route("/api/stream/resolve", methods=["GET", "POST"])
+def resolve_playable_stream_api():
+    payload = request.get_json(silent=True) or {}
+    title = str(request.args.get("title") or payload.get("title") or "").strip()
+    artist = str(request.args.get("artist") or payload.get("artist") or "").strip()
+    video_id = str(request.args.get("videoId") or payload.get("videoId") or "").strip()
+    query = str(request.args.get("query") or payload.get("query") or "").strip()
+
+    clean_t = clean_track_name(title)
+    primary_a = artist.split(",")[0].strip() if artist else ""
+    full_q = query or f"{clean_t or title} {primary_a}".strip()
+    if not full_q and not video_id:
+        return jsonify({"status": False, "error": "title, query, or videoId required"}), 400
+
+    cache_key = f"{video_id}|{full_q.lower()}"
+    cached = STREAM_RESOLVE_CACHE.get(cache_key)
+    if cached and (_vt_stream_time.time() - cached["ts"] < 1500):
+        return jsonify({"status": True, **cached["data"]})
+
+    def _from_yt():
+        u, vid = _extract_ytdlp_audio(video_id, full_q)
+        return ("ytmusic+yt-dlp", u, vid) if u else None
+
+    def _from_jio():
+        try:
+            res = jiosaavn.search_for_song(full_q, lyrics=False, songdata=True) or []
+            for s in res:
+                if s.get("media_url"):
+                    return ("jiosaavn", s["media_url"], video_id)
+        except Exception:
+            pass
+        return None
+
+    def _from_jio_title():
+        if not clean_t or clean_t.lower() == full_q.lower():
+            return None
+        try:
+            res = jiosaavn.search_for_song(clean_t, lyrics=False, songdata=True) or []
+            for s in res:
+                if s.get("media_url"):
+                    return ("jiosaavn-title", s["media_url"], video_id)
+        except Exception:
+            pass
+        return None
+
+    def _from_gaana():
+        try:
+            res = gaana_client.search_songs(full_q, limit=5) or []
+            for s in res:
+                if s.get("media_url"):
+                    return ("gaana", s["media_url"], video_id)
+        except Exception:
+            pass
+        return None
+
+    best = None
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futs = [pool.submit(fn) for fn in (_from_jio, _from_gaana, _from_yt, _from_jio_title)]
+        for fut in as_completed(futs, timeout=7.5):
+            try:
+                r = fut.result()
+                if r and r[1]:
+                    prov, url, vid = r
+                    best = {"media_url": url, "provider": prov, "videoId": vid, "isHls": ".m3u8" in url}
+                    if ".mp4" in url or ".m4a" in url:
+                        break
+            except Exception:
+                continue
+
+    if best:
+        STREAM_RESOLVE_CACHE[cache_key] = {"ts": _vt_stream_time.time(), "data": best}
+        return jsonify({"status": True, **best})
+
+    return jsonify({"status": False, "error": "No stream found"}), 404
+
+
 @app.route("/api/health")
 def health():
     return jsonify({"status": "ok", "app": "VibeTunes"})

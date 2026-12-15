@@ -4301,6 +4301,31 @@
     function mountAndPlayTrack(song, shouldPlay = true, skipHistory = false) {
       // Skip only when this exact stream is already playing. A suggestion starts without a
       // stream URL, then resolves one asynchronously; an old audio.src must not block that switch.
+      const mediaUrl = song.media_url || song.media_preview_url || '';
+      if (!mediaUrl && shouldPlay) {
+        const titleStr = song.song || song.title || '';
+        const artistStr = song.primary_artists || song.singers || '';
+        const vid = song.videoId || '';
+        if (typeof showToast === 'function') showToast('Finding audio stream...');
+        fetch(`/api/stream/resolve?title=${encodeURIComponent(titleStr)}&artist=${encodeURIComponent(artistStr)}&videoId=${encodeURIComponent(vid)}`)
+          .then(r => r.json())
+          .then(data => {
+            if (data && data.status && data.media_url) {
+              song.media_url = data.media_url;
+              mountAndPlayTrack(song, true, skipHistory);
+            } else if (song.videoId) {
+              activeTrack = song;
+              playYtVideo(song.videoId);
+            } else if (typeof showToast === 'function') {
+              showToast('Stream unavailable for this track');
+            }
+          }).catch(() => {
+            if (song.videoId) playYtVideo(song.videoId);
+            else if (typeof showToast === 'function') showToast('Stream unavailable for this track');
+          });
+        return;
+      }
+
       if (shouldPlay && activeTrack && song && activeTrack.id && song.id && activeTrack.id === song.id && audio && !audio.paused && (!song.media_url || !audio.src || audio.src === song.media_url)) {
         return;
       }
@@ -4356,7 +4381,13 @@
       // Save to real History
       saveToHistory(song);
 
-      const mediaUrl = song.media_url || song.media_preview_url || '';
+      // Remove from userQueue/upcomingQueue if already queued
+      if (typeof userQueue !== 'undefined' && Array.isArray(userQueue)) {
+        const sid = String(song.id || '');
+        const st = String(song.song || song.title || '').toLowerCase().trim();
+        userQueue = userQueue.filter(q => !(q && ((sid && String(q.id || '') === sid) || (st && String(q.song || q.title || '').toLowerCase().trim() === st))));
+        if (typeof renderQueueList === 'function') renderQueueList();
+      }
       if (mediaUrl) {
         stopYtPlayer();
         if (mediaUrl.includes('.m3u8')) {

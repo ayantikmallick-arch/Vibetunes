@@ -177,41 +177,79 @@ class VibeTunesAPI {
   }
 
   async resolvePlayableStream(track) {
-    const title = (track && (track.title || track.song) || '').trim();
-    const artist = (track && (track.artist || track.primary_artists || track.singers) || '').trim();
-    const q = `${title} ${artist}`.trim();
-    if (!q) return '';
+    const rawTitle = (track && (track.title || track.song) || '').trim();
+    const rawArtist = (track && (track.artist || track.primary_artists || track.singers) || '').trim();
+    const videoId = (track && track.videoId ? String(track.videoId).trim() : '');
+    const cleanTitle = rawTitle
+      .replace(/\(from\s+[^)]+\)/gi, '')
+      .replace(/\[from\s+[^\]]+\]/gi, '')
+      .replace(/\(official[^)]*\)/gi, '')
+      .replace(/\[official[^\]]*\]/gi, '')
+      .replace(/\(lyrics?[^)]*\)/gi, '')
+      .trim() || rawTitle;
+    const primaryArtist = rawArtist.split(',')[0].trim();
+    const q = `${cleanTitle} ${primaryArtist}`.trim();
+    if (!q && !videoId) return '';
+
     const sig = new AbortController().signal;
-    const withTimeout = (promise, ms = 3500) => Promise.race([
-      promise,
-      new Promise(resolve => setTimeout(() => resolve([]), ms))
+    const targetTitle = this._normalizeTitle(cleanTitle);
+    const artistTokens = (rawArtist.toLowerCase().match(/[a-z0-9]{2,}/g) || []).filter(w => w !== 'artist' && w !== 'feat');
+
+    const pickMatch = (pool) => {
+      if (!Array.isArray(pool) || !pool.length) return '';
+      const exact = pool.find(t => {
+        if (!t || !t.media_url || isPodcastOrNonMusic(t)) return false;
+        const candTitle = this._normalizeTitle(t.title || t.song || '');
+        if (!candTitle || (targetTitle && candTitle !== targetTitle && !candTitle.includes(targetTitle) && !targetTitle.includes(candTitle))) {
+          return false;
+        }
+        if (artistTokens.length === 0) return true;
+        const candArtist = (t.artist || t.primary_artists || '').toLowerCase();
+        return artistTokens.some(tok => candArtist.includes(tok));
+      });
+      if (exact) return exact.media_url;
+      const titleOnly = pool.find(t => {
+        if (!t || !t.media_url || isPodcastOrNonMusic(t)) return false;
+        const candTitle = this._normalizeTitle(t.title || t.song || '');
+        return candTitle && targetTitle && (candTitle === targetTitle || candTitle.includes(targetTitle) || targetTitle.includes(candTitle));
+      });
+      return titleOnly ? titleOnly.media_url : '';
+    };
+
+    const resolveViaBackend = async () => {
+      const resp = await fetch(
+        `${VIBETUNES_BACKEND}/api/stream/resolve?title=${encodeURIComponent(cleanTitle)}&artist=${encodeURIComponent(primaryArtist)}&videoId=${encodeURIComponent(videoId)}`,
+        { signal: sig }
+      );
+      if (!resp.ok) throw new Error('no-backend-stream');
+      const data = await resp.json();
+      if (data && data.status && data.media_url) return data.media_url;
+      throw new Error('empty-backend-stream');
+    };
+
+    const raceList = async (promiseFn) => {
+      const list = await promiseFn();
+      const u = pickMatch(list);
+      if (u) return u;
+      throw new Error('no-match');
+    };
+
+    const withDeadline = (p, ms = 7500) => Promise.race([
+      p,
+      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))
     ]);
-    const [jioDirectRes, jioRes, uniRes] = await Promise.allSettled([
-      withTimeout(this._fetchJioSaavnDirect(q, sig)),
-      withTimeout(this._fetchJioSaavn(q, sig)),
-      withTimeout(this._fetchUnifiedBackend(q, sig))
-    ]);
-    const pool = [
-      ...(jioDirectRes.status === 'fulfilled' ? jioDirectRes.value : []),
-      ...(uniRes.status === 'fulfilled' ? uniRes.value : []),
-      ...(jioRes.status === 'fulfilled' ? jioRes.value : [])
-    ];
 
-    const targetTitle = this._normalizeTitle(title);
-    const artistTokens = (artist.toLowerCase().match(/[a-z0-9]{2,}/g) || []).filter(w => w !== 'artist' && w !== 'feat');
-
-    const match = pool.find(t => {
-      if (!t || !t.media_url || isPodcastOrNonMusic(t)) return false;
-      const candTitle = this._normalizeTitle(t.title || t.song || '');
-      if (!candTitle || (targetTitle && candTitle !== targetTitle && !candTitle.includes(targetTitle) && !targetTitle.includes(candTitle))) {
-        return false;
-      }
-      if (artistTokens.length === 0) return true;
-      const candArtist = (t.artist || t.primary_artists || '').toLowerCase();
-      return artistTokens.some(tok => candArtist.includes(tok));
-    });
-
-    return match ? match.media_url : '';
+    try {
+      return await Promise.any([
+        withDeadline(resolveViaBackend(), 7500),
+        withDeadline(raceList(() => this._fetchJioSaavnDirect(q, sig)), 4500),
+        withDeadline(raceList(() => this._fetchJioSaavn(q, sig)), 4500),
+        withDeadline(raceList(() => this._fetchGaana(q, sig)), 5000),
+        withDeadline(raceList(() => this._fetchUnifiedBackend(q, sig)), 5000)
+      ]);
+    } catch (_) {
+      return '';
+    }
   }
 
   _normalizeTitle(t) {
@@ -442,17 +480,13 @@ class VibeTunesAPI {
 
   // LRCLIB Dynamic Synced Lyrics Service
   async getSyncedLyrics(title, artist, duration = 0) {
-    title = String(title || '').trim();
-    artist = String(artist || '').trim();
-    if (!title) return { synced: false, lines: [] };
     const key = `${title.toLowerCase()}_${artist.toLowerCase()}`;
     if (CLIENT_LYRICS_CACHE.has(key)) {
       return CLIENT_LYRICS_CACHE.get(key);
     }
 
     const cleanTitle = title.replace(/\(From\s+[^)]+\)/gi, '').replace(/\[From\s+[^\]]+\]/gi, '').trim();
-    const cleanArtist = artist.replace(/\s*\([^)]*\)/g, '').trim();
-    const firstArtist = cleanArtist.split(/,|&| feat\.? | ft\.? /i)[0].trim();
+    const firstArtist = artist.split(',')[0].trim();
 
     try {
       // 1. Exact LRCLIB query
@@ -468,14 +502,6 @@ class VibeTunesAPI {
           const parsed = this._parseLrc(data.syncedLyrics);
           if (parsed.length > 0) {
             const res = { synced: true, lines: parsed };
-            CLIENT_LYRICS_CACHE.set(key, res);
-            return res;
-          }
-        }
-        if (data && data.plainLyrics) {
-          const plainLines = String(data.plainLyrics).split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(text => ({ time: -1, text }));
-          if (plainLines.length) {
-            const res = { synced: false, lines: plainLines };
             CLIENT_LYRICS_CACHE.set(key, res);
             return res;
           }
