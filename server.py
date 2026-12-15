@@ -1406,39 +1406,43 @@ def _extract_ytdlp_audio(video_id: str = "", query: str = "") -> tuple:
         return ("", vid)
 
     ydl_opts = {
-        "format": "bestaudio[ext=m4a]/bestaudio[acodec^=mp4a]/bestaudio/best",
         "quiet": True,
         "no_warnings": True,
         "noplaylist": True,
         "skip_download": True,
-        "socket_timeout": 6,
+        "ignore_no_formats_error": True,
+        "socket_timeout": 5,
     }
+    last_err = ""
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(target_url, download=False)
             if info and "entries" in info and info["entries"]:
                 info = info["entries"][0]
             if not info:
-                return ("", vid)
-            direct_url = info.get("url") or ""
-            if not direct_url and isinstance(info.get("formats"), list):
+                return ("", vid, "empty_info")
+            direct_url = ""
+            if isinstance(info.get("formats"), list):
                 audio_fmts = [
                     f for f in info["formats"]
-                    if f.get("url") and f.get("acodec") not in (None, "none")
+                    if f.get("url") and f.get("acodec") not in (None, "none") and "manifest" not in str(f.get("url", ""))
                 ]
                 audio_fmts.sort(
                     key=lambda f: (
                         1 if f.get("vcodec") in (None, "none") else 0,
-                        1 if f.get("ext") == "m4a" else 0,
+                        1 if f.get("ext") in ("m4a", "mp4") else 0,
                         float(f.get("abr") or f.get("tbr") or 0),
                     ),
                     reverse=True,
                 )
                 if audio_fmts:
                     direct_url = audio_fmts[0]["url"]
-            return (direct_url, info.get("id") or vid)
-    except Exception:
-        return ("", vid)
+            if not direct_url:
+                direct_url = info.get("url") or ""
+            return (direct_url, info.get("id") or vid, "")
+    except Exception as e:
+        last_err = str(e)[:200]
+        return ("", vid, last_err)
 
 
 _BAD_MODIFIERS = ("lofi", "slowed", "reverb", "remix", "karaoke", "instrumental", "cover", "8d", "mashup", "ringtone")
@@ -1536,8 +1540,12 @@ def resolve_playable_stream_api():
                 best_item = (prov, u, video_id, sc)
         return best_item
 
+    yt_debug = {}
     def _from_yt():
-        u, vid = _extract_ytdlp_audio(video_id, full_q)
+        u, vid, err = _extract_ytdlp_audio(video_id, full_q)
+        yt_debug["vid"] = vid
+        if err:
+            yt_debug["err"] = err
         return ("ytmusic+yt-dlp", u, vid, 90) if u else None
 
     def _from_jio():
@@ -1583,7 +1591,12 @@ def resolve_playable_stream_api():
         STREAM_RESOLVE_CACHE[cache_key] = {"ts": _vt_stream_time.time(), "data": best}
         return jsonify({"status": True, **best})
 
-    return jsonify({"status": False, "error": "No stream found"}), 404
+    return jsonify({
+        "status": False,
+        "error": "No stream found",
+        "videoId": yt_debug.get("vid") or video_id,
+        "yt_err": yt_debug.get("err", "") if request.args.get("debug") else "",
+    }), 404
 
 
 @app.route("/api/health")
