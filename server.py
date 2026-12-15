@@ -1575,26 +1575,35 @@ def resolve_playable_stream_api():
     best_score = -1
     with ThreadPoolExecutor(max_workers=4) as pool:
         futs = [pool.submit(fn) for fn in (_from_jio, _from_gaana, _from_yt, _from_jio_title)]
-        for fut in as_completed(futs, timeout=6.0):
-            try:
-                r = fut.result()
-                if r and r[1] and r[3] > best_score:
-                    prov, url, vid, sc = r
-                    best_score = sc
-                    best = {"media_url": url, "provider": prov, "videoId": vid, "isHls": ".m3u8" in url, "score": sc}
-                    if sc >= 110 and (".mp4" in url or ".m4a" in url):
-                        break
-            except Exception:
-                continue
+        try:
+            for fut in as_completed(futs, timeout=8.5):
+                try:
+                    r = fut.result()
+                    if r and r[1] and r[3] > best_score:
+                        prov, url, vid, sc = r
+                        best_score = sc
+                        best = {"media_url": url, "provider": prov, "videoId": vid, "isHls": ".m3u8" in url, "score": sc}
+                        if sc >= 110 and (".mp4" in url or ".m4a" in url):
+                            break
+                except Exception:
+                    continue
+        except Exception:
+            pass
 
     if best:
         STREAM_RESOLVE_CACHE[cache_key] = {"ts": _vt_stream_time.time(), "data": best}
         return jsonify({"status": True, **best})
 
+    fallback_vid = yt_debug.get("vid") or video_id
+    if fallback_vid:
+        res_vid = {"media_url": "", "provider": "ytmusic-embed", "videoId": fallback_vid, "isHls": False}
+        STREAM_RESOLVE_CACHE[cache_key] = {"ts": _vt_stream_time.time(), "data": res_vid}
+        return jsonify({"status": True, **res_vid})
+
     return jsonify({
         "status": False,
         "error": "No stream found",
-        "videoId": yt_debug.get("vid") or video_id,
+        "videoId": "",
         "yt_err": yt_debug.get("err", "") if request.args.get("debug") else "",
     }), 404
 

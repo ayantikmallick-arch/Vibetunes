@@ -252,9 +252,11 @@ class VibeTunesAPI {
         `${VIBETUNES_BACKEND}/api/stream/resolve?title=${encodeURIComponent(cleanTitle)}&artist=${encodeURIComponent(primaryArtist)}&videoId=${encodeURIComponent(videoId)}&duration=${targetDur}`,
         { signal: sig }
       );
-      if (!resp.ok) throw new Error('no-backend-stream');
-      const data = await resp.json();
-      if (data && data.status && data.media_url) return data.media_url;
+      const data = await resp.json().catch(() => null);
+      if (data && data.videoId && track && !track.videoId) {
+        track.videoId = data.videoId;
+      }
+      if (resp.ok && data && data.status && data.media_url) return data.media_url;
       throw new Error('empty-backend-stream');
     };
 

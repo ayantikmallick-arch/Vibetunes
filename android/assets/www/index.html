@@ -4067,6 +4067,9 @@
                 document.getElementById('playerTitle').textContent = track.title || track.song || 'Untitled';
                 document.getElementById('playerArtist').textContent = track.artist || track.primary_artists || track.singers || 'Artist';
                 document.getElementById('playerCover').src = track.image || './static/fallback_cover.svg';
+                setTimeout(() => recordTrackListen(track), 0);
+                loadApkLyrics(track);
+                syncApkMediaNotification();
                 playApkYtVideo(track.videoId);
               } else if (window.AndroidBridge && window.AndroidBridge.showToast) {
                 window.AndroidBridge.showToast('Audio stream unavailable for this track');
