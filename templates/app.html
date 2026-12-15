@@ -4301,15 +4301,39 @@
     function mountAndPlayTrack(song, shouldPlay = true, skipHistory = false) {
       // Skip only when this exact stream is already playing. A suggestion starts without a
       // stream URL, then resolves one asynchronously; an old audio.src must not block that switch.
+      const setWebDeckLoading = (on) => {
+        const b = document.getElementById('masterPlayBtn');
+        const p = document.getElementById('playIconSvg');
+        const pa = document.getElementById('pauseIconSvg');
+        if (!b) return;
+        let sp = document.getElementById('webPlaySpinSvg');
+        if (on) {
+          if (p) p.style.display = 'none';
+          if (pa) pa.style.display = 'none';
+          if (!sp) {
+            sp = document.createElement('span');
+            sp.id = 'webPlaySpinSvg';
+            sp.style.cssText = 'width:16px;height:16px;border:2.5px solid rgba(255,255,255,0.28);border-top-color:#fff;border-radius:50%;display:inline-block;animation:spin 0.65s linear infinite;';
+            b.appendChild(sp);
+          }
+          sp.style.display = 'inline-block';
+        } else {
+          if (sp) sp.style.display = 'none';
+          if (p) p.style.display = (audio && !audio.paused) ? 'none' : 'block';
+          if (pa) pa.style.display = (audio && !audio.paused) ? 'block' : 'none';
+        }
+      };
+
       const mediaUrl = song.media_url || song.media_preview_url || '';
       if (!mediaUrl && shouldPlay) {
         const titleStr = song.song || song.title || '';
         const artistStr = song.primary_artists || song.singers || '';
         const vid = song.videoId || '';
-        if (typeof showToast === 'function') showToast('Finding audio stream...');
+        setWebDeckLoading(true);
         fetch(`/api/stream/resolve?title=${encodeURIComponent(titleStr)}&artist=${encodeURIComponent(artistStr)}&videoId=${encodeURIComponent(vid)}`)
           .then(r => r.json())
           .then(data => {
+            setWebDeckLoading(false);
             if (data && data.status && data.media_url) {
               song.media_url = data.media_url;
               mountAndPlayTrack(song, true, skipHistory);
@@ -4320,6 +4344,7 @@
               showToast('Stream unavailable for this track');
             }
           }).catch(() => {
+            setWebDeckLoading(false);
             if (song.videoId) playYtVideo(song.videoId);
             else if (typeof showToast === 'function') showToast('Stream unavailable for this track');
           });

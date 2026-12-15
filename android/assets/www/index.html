@@ -421,6 +421,15 @@
       color: var(--text-dim);
     }
 
+    @keyframes vtBtnSpin { to { transform: rotate(360deg); } }
+    .vt-btn-spinner {
+      width: 16px; height: 16px;
+      border: 2.5px solid rgba(9, 10, 13, 0.25);
+      border-top-color: #090a0d;
+      border-radius: 50%;
+      display: inline-block;
+      animation: vtBtnSpin 0.65s linear infinite;
+    }
     .player-btn-circle.is-playing,
     .np-play-circle.is-playing {
       box-shadow: 0 0 12px rgba(30, 215, 96, 0.35);
@@ -4030,12 +4039,11 @@
       // Resolve stream BEFORE changing currentTrack or the playing banner if media_url is missing
       if (!track.media_url) {
         if (window.vibetunesApi && typeof window.vibetunesApi.resolvePlayableStream === 'function') {
-          if (window.AndroidBridge && window.AndroidBridge.showToast) {
-            window.AndroidBridge.showToast('Finding stream...');
-          }
+          setBottomPlayLoading(true);
           window.vibetunesApi.resolvePlayableStream(track)
             .then(resolvedUrl => {
               if (resolveGen !== window.__vtPlayResolveGen) return;
+              setBottomPlayLoading(false);
               if (resolvedUrl) {
                 track.media_url = resolvedUrl;
                 track.isHls = resolvedUrl.includes('.m3u8');
@@ -4053,6 +4061,7 @@
               }
             }).catch(() => {
               if (resolveGen !== window.__vtPlayResolveGen) return;
+              setBottomPlayLoading(false);
               if (track.videoId) {
                 currentTrack = track;
                 playApkYtVideo(track.videoId);
@@ -4068,6 +4077,7 @@
         }
         return false;
       }
+      setBottomPlayLoading(false);
 
       // Switch immediately: stop any currently playing audio/video first
       try {
@@ -4247,11 +4257,23 @@
       }
     }
 
+    window.__vtStreamLoading = false;
+    function setBottomPlayLoading(loading) {
+      window.__vtStreamLoading = !!loading;
+      const bar = document.getElementById('playerBar');
+      if (loading && bar) bar.classList.add('active');
+      updatePlayPauseIcons();
+    }
+
     function updatePlayPauseIcons() {
       const btn = document.getElementById('playerPlayPauseBtn');
       const npBtn = document.getElementById('npPlayBtn');
-      if (btn) btn.classList.toggle('is-playing', !!isPlaying);
-      if (npBtn) npBtn.classList.toggle('is-playing', !!isPlaying);
+      if (btn) btn.classList.toggle('is-playing', !!isPlaying && !window.__vtStreamLoading);
+      if (npBtn) npBtn.classList.toggle('is-playing', !!isPlaying && !window.__vtStreamLoading);
+      if (window.__vtStreamLoading) {
+        if (btn) btn.innerHTML = '<span class="vt-btn-spinner"></span>';
+        return;
+      }
       if (isPlaying) {
         btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>';
       } else {
