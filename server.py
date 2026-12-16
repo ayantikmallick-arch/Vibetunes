@@ -1622,7 +1622,7 @@ def resolve_playable_stream_api():
     pool = ThreadPoolExecutor(max_workers=3)
     futs = [pool.submit(fn) for fn in (_from_jio, _from_gaana, _from_jio_title)]
     try:
-        for fut in as_completed(futs, timeout=2.2):
+        for fut in as_completed(futs, timeout=1.5):
             try:
                 r = fut.result()
                 if r and r[1] and r[3] > best_score:

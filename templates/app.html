@@ -3025,7 +3025,7 @@
     <span id="vibeToastMsg">Resumed previous track.</span>
   </div>
 
-  <div id="ytFallbackHost" style="position:fixed;width:1px;height:1px;opacity:0.001;pointer-events:none;bottom:0;right:0;z-index:-1;"></div>
+  <div id="ytFallbackHost" style="position:fixed;width:200px;height:200px;opacity:0.001;pointer-events:none;bottom:0;right:0;z-index:-1;"></div>
   <audio id="vibeAudioPlayer" preload="metadata"></audio>
 
   <script src="https://www.youtube.com/iframe_api"></script>
@@ -4821,14 +4821,19 @@
       }
       if (!ytPlayer) {
         ytPlayer = new YT.Player('ytFallbackHost', {
-          height: '1',
-          width: '1',
+          height: '200',
+          width: '200',
+          host: 'https://www.youtube-nocookie.com',
           videoId: videoId,
           playerVars: { autoplay: 1, controls: 0, playsinline: 1, origin: window.location.origin },
           events: {
             onReady: (ev) => {
               ev.target.setVolume(Math.round((audio.volume || 0.9) * 100));
               ev.target.playVideo();
+            },
+            onError: () => {
+              ytIsPlaying = false;
+              if (typeof showToast === 'function') showToast('YouTube playback blocked for this track');
             },
             onStateChange: (ev) => {
               if (ev.data === YT.PlayerState.PLAYING) {

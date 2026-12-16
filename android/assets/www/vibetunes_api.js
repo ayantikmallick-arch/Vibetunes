@@ -287,7 +287,7 @@ class VibeTunesAPI {
           withDeadline(raceList(() => this._fetchJioSaavn(q, sig)), 2000),
           withDeadline(raceList(() => this._fetchGaana(q, sig)), 2500),
           withDeadline(raceList(() => this._fetchUnifiedBackend(q, sig)), 2500),
-          withDeadline(resolveViaBackend(), 4500)
+          withDeadline(resolveViaBackend(), 7500)
         ]);
         if (url) this._resolvedStreamCache.set(cacheKey, { ts: Date.now(), url });
         return url;
