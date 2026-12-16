@@ -79,24 +79,31 @@ def ensure_universal_cors(response):
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 SEARCH_QUERY_CACHE = {}
 
-# User playback state persistence file
-USER_SESSIONS_FILE = Path(__file__).resolve().parent / "user_sessions.json"
+# User playback state persistence file (use /tmp on read-only Vercel serverless filesystem)
+_BUNDLED_SESSIONS_FILE = Path(__file__).resolve().parent / "user_sessions.json"
+_TMP_SESSIONS_FILE = Path("/tmp/user_sessions.json")
+USER_SESSIONS_FILE = _TMP_SESSIONS_FILE if os.environ.get("VERCEL") else _BUNDLED_SESSIONS_FILE
 
 def load_user_sessions():
-    if USER_SESSIONS_FILE.exists():
-        try:
-            with open(USER_SESSIONS_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            return {}
+    for path in (USER_SESSIONS_FILE, _BUNDLED_SESSIONS_FILE):
+        if path.exists():
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception:
+                continue
     return {}
 
 def save_user_sessions(data):
     try:
         with open(USER_SESSIONS_FILE, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
-    except Exception as e:
-        print("Error saving user sessions:", e)
+    except Exception:
+        try:
+            with open(_TMP_SESSIONS_FILE, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2)
+        except Exception as e:
+            print("Error saving user sessions:", e)
 
 
 def clean_track_name(name: str) -> str:

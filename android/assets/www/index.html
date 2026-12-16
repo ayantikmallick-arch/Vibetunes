@@ -3867,13 +3867,16 @@
       if (append) container.insertAdjacentHTML('beforeend', html);
       else container.innerHTML = html;
       syncApkPlayingIndicators();
-      // Silently pre-warm top 3 tracks missing media_url so tapping plays in <200ms
-      if (window.vibetunesApi && typeof window.vibetunesApi.resolvePlayableStream === 'function') {
+      // Silently pre-warm top 3 tracks missing media_url in Search/Artist grids
+      const cid = container && container.id ? container.id : '';
+      if ((cid === 'searchResultsGrid' || cid === 'artistProfileSongsList') && window.vibetunesApi && typeof window.vibetunesApi.resolvePlayableStream === 'function') {
+        const reqAtStart = searchRequestId;
         let warmed = 0;
         for (const s of songs) {
           if (s && !s.media_url && warmed < 3) {
             warmed++;
             window.vibetunesApi.resolvePlayableStream(s).then(u => {
+              if (cid === 'searchResultsGrid' && reqAtStart !== searchRequestId) return;
               if (u && !s.media_url) { s.media_url = u; s.isHls = u.includes('.m3u8'); }
             }).catch(() => {});
           }
@@ -3911,7 +3914,16 @@
       apkUsingNativePlayer = true;
       apkNativeIsPlaying = !!playing;
       apkNativePosition = posSec || 0;
-      if (durSec > 0) apkNativeDuration = durSec;
+      if (durSec > 0) {
+        apkNativeDuration = durSec;
+        if (window.__vtPendingNativeSeekSec && window.__vtPendingNativeSeekSec > 1 && window.__vtPendingNativeSeekSec < durSec) {
+          const seekTarget = window.__vtPendingNativeSeekSec;
+          window.__vtPendingNativeSeekSec = 0;
+          if (window.AndroidBridge && window.AndroidBridge.seekNativeAudio) {
+            window.AndroidBridge.seekNativeAudio(Math.round(seekTarget * 1000));
+          }
+        }
+      }
       isPlaying = apkNativeIsPlaying;
       updatePlayPauseIcons();
       syncApkPlayingIndicators();
@@ -4038,6 +4050,46 @@
 
     window.__vtPlayResolveGen = 0;
 
+    function activateYtTrackUi(track) {
+      if (!track) return;
+      try { if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; } } catch (e) {}
+      try { audioEl.pause(); audioEl.removeAttribute('src'); audioEl.load(); } catch (e) {}
+      if (window.AndroidBridge && window.AndroidBridge.stopNativeAudio) {
+        try { window.AndroidBridge.stopNativeAudio(); } catch (e) {}
+      }
+      apkUsingNativePlayer = false;
+      apkNativeIsPlaying = false;
+      if (!isNavigatingHistory && currentTrack && currentTrack.id !== track.id) {
+        playHistoryStack.push(currentTrack);
+        if (playHistoryStack.length > 50) playHistoryStack.shift();
+      }
+      isNavigatingHistory = false;
+      currentTrack = track;
+      setTimeout(() => recordTrackListen(track), 0);
+      const bar = document.getElementById('playerBar');
+      if (bar) bar.classList.add('active');
+      document.getElementById('playerTitle').textContent = track.title || track.song || 'Untitled';
+      document.getElementById('playerArtist').textContent = track.artist || track.primary_artists || track.singers || 'Artist';
+      document.getElementById('playerCover').src = track.image || './static/fallback_cover.svg';
+      const npT = document.getElementById('lyricsTitle');
+      const npA = document.getElementById('lyricsArtist');
+      const npAlb = document.getElementById('npAlbumLabel');
+      const npArt = document.getElementById('npHeroArt');
+      const npBg = document.getElementById('npBackdropBg');
+      if (npT) npT.textContent = track.title || track.song || 'Song';
+      if (npA) npA.textContent = track.artist || track.primary_artists || track.singers || 'Artist';
+      if (npAlb) npAlb.textContent = track.album || 'VibeTunes';
+      if (npArt) npArt.src = track.image || './static/fallback_cover.svg';
+      if (npBg) npBg.style.backgroundImage = `url('${track.image || './static/fallback_cover.svg'}')`;
+      updateHeartButtonState();
+      setTimeout(() => {
+        prefetchUpcomingQueue(track);
+        loadApkLyrics(track);
+        syncApkMediaNotification();
+      }, 0);
+      playApkYtVideo(track.videoId);
+    }
+
     function playTrack(track) {
       if (!track) return false;
       if (isTrackCurrentlyPlaying(track)) {
@@ -4061,16 +4113,7 @@
                 track.isHls = resolvedUrl.includes('.m3u8');
                 playTrack(track);
               } else if (track.videoId) {
-                currentTrack = track;
-                const bar = document.getElementById('playerBar');
-                if (bar) bar.classList.add('active');
-                document.getElementById('playerTitle').textContent = track.title || track.song || 'Untitled';
-                document.getElementById('playerArtist').textContent = track.artist || track.primary_artists || track.singers || 'Artist';
-                document.getElementById('playerCover').src = track.image || './static/fallback_cover.svg';
-                setTimeout(() => recordTrackListen(track), 0);
-                loadApkLyrics(track);
-                syncApkMediaNotification();
-                playApkYtVideo(track.videoId);
+                activateYtTrackUi(track);
               } else if (window.AndroidBridge && window.AndroidBridge.showToast) {
                 window.AndroidBridge.showToast('Audio stream unavailable for this track');
               }
@@ -4078,15 +4121,13 @@
               if (resolveGen !== window.__vtPlayResolveGen) return;
               setBottomPlayLoading(false);
               if (track.videoId) {
-                currentTrack = track;
-                playApkYtVideo(track.videoId);
+                activateYtTrackUi(track);
               } else if (window.AndroidBridge && window.AndroidBridge.showToast) {
                 window.AndroidBridge.showToast('Audio stream unavailable for this track');
               }
             });
         } else if (track.videoId) {
-          currentTrack = track;
-          playApkYtVideo(track.videoId);
+          activateYtTrackUi(track);
         } else if (window.AndroidBridge && window.AndroidBridge.showToast) {
           window.AndroidBridge.showToast('Audio stream unavailable for this track');
         }
@@ -4114,10 +4155,12 @@
       isNavigatingHistory = false;
       currentTrack = track;
       setTimeout(() => recordTrackListen(track), 0);
-      // Seed instant local next track immediately so Next button is 0ms
+      // Seed instant local next track immediately without wrapping around playlistQueue
       if (upcomingQueue.length === 0 && Array.isArray(playlistQueue) && playlistQueue.length > 1) {
         for (let off = 1; off <= 2; off++) {
-          const cand = playlistQueue[(currentQueueIndex + off) % playlistQueue.length];
+          const nextIdx = currentQueueIndex + off;
+          if (nextIdx >= playlistQueue.length) break;
+          const cand = playlistQueue[nextIdx];
           if (cand && String(cand.id || '') !== String(track.id || '')) upcomingQueue.push(cand);
         }
       }
@@ -4241,13 +4284,15 @@
         const resumeSec = Number(pending.time || 0);
         playTrack(resumeTrack);
         if (resumeSec > 1) {
-          setTimeout(() => {
-            if (apkUsingNativePlayer && window.AndroidBridge && window.AndroidBridge.seekNativeAudio) {
-              window.AndroidBridge.seekNativeAudio(Math.round(resumeSec * 1000));
-            } else if (audioEl && isFinite(audioEl.duration) && resumeSec < audioEl.duration) {
-              audioEl.currentTime = resumeSec;
-            }
-          }, 650);
+          if (apkUsingNativePlayer) {
+            window.__vtPendingNativeSeekSec = resumeSec;
+          } else {
+            setTimeout(() => {
+              if (audioEl && isFinite(audioEl.duration) && resumeSec < audioEl.duration) {
+                audioEl.currentTime = resumeSec;
+              }
+            }, 650);
+          }
         }
         return;
       }
@@ -5276,8 +5321,9 @@
         apkYtPlayer = new YT.Player('ytFallbackHost', {
           height: '1',
           width: '1',
+          host: 'https://www.youtube-nocookie.com',
           videoId: videoId,
-          playerVars: { autoplay: 1, controls: 0, playsinline: 1 },
+          playerVars: { autoplay: 1, controls: 0, playsinline: 1, rel: 0, modestbranding: 1, fs: 0 },
           events: {
             onReady: (ev) => {
               ev.target.playVideo();
@@ -5286,6 +5332,9 @@
               if (ev.data === YT.PlayerState.PLAYING) {
                 apkYtIsPlaying = true;
                 isPlaying = true;
+                if (window.AndroidBridge && window.AndroidBridge.acquireWakeLock) {
+                  try { window.AndroidBridge.acquireWakeLock(); } catch (e) {}
+                }
                 updatePlayPauseIcons();
                 syncApkPlayingIndicators();
                 syncApkMediaNotification();
@@ -5304,6 +5353,20 @@
               apkYtIsPlaying = false;
               isPlaying = false;
               updatePlayPauseIcons();
+              if (currentTrack && !currentTrack._ytErrRetried && window.vibetunesApi && window.vibetunesApi.resolvePlayableStream) {
+                currentTrack._ytErrRetried = true;
+                const retryTr = { ...currentTrack, videoId: '' };
+                window.vibetunesApi.resolvePlayableStream(retryTr).then(u => {
+                  if (u) {
+                    currentTrack.media_url = u;
+                    currentTrack.isHls = u.includes('.m3u8');
+                    playTrack(currentTrack);
+                  } else if (window.AndroidBridge && window.AndroidBridge.showToast) {
+                    window.AndroidBridge.showToast('Audio stream unavailable for this track');
+                  }
+                }).catch(() => {});
+                return;
+              }
               if (window.AndroidBridge && window.AndroidBridge.showToast) {
                 window.AndroidBridge.showToast('Audio stream unavailable for this track');
               }
@@ -5323,10 +5386,14 @@
           const s = document.getElementById('apkNpSlider');
           const c = document.getElementById('apkNpCur');
           const t = document.getElementById('apkNpTot');
+          const barProg = document.getElementById('progressFill');
           if (s) s.value = (curr / dur) * 100;
+          if (barProg) barProg.style.width = ((curr / dur) * 100) + '%';
           if (c) c.textContent = formatApkDuration(curr) || '0:00';
           if (t) t.textContent = formatApkDuration(dur) || '0:00';
           updateApkLyricsTimeline(curr);
+          if (typeof check20sNextPreload === 'function') check20sNextPreload(curr, dur);
+          if (typeof saveResumeState === 'function') saveResumeState(false);
           if (dur > 0 && currentTrack && !currentTrack._notifDurSynced) { currentTrack._notifDurSynced = true; syncApkMediaNotification(); }
         }
       }, 300);

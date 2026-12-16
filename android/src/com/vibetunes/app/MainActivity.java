@@ -426,6 +426,9 @@ public class MainActivity extends Activity {
         if (mWebView != null) {
             mWebView.evaluateJavascript("if(typeof window.__saveResumeState==='function') window.__saveResumeState();", null);
             if (isBackgroundPlayAllowed(this) && !MediaPlaybackService.isNativePlaying()) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    mWebView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
+                }
                 mWebView.onResume();
                 mWebView.resumeTimers();
             } else {

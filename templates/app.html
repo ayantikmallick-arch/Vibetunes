@@ -4298,6 +4298,62 @@
       if (song) mountAndPlayTrack(song, true);
     }
 
+    function activateWebYtTrack(song) {
+      if (!song || !song.videoId) return;
+      if (activeTrack && String(activeTrack.id || '') !== String(song.id || '')) {
+        playHistoryStack.push(activeTrack);
+        if (playHistoryStack.length > 50) playHistoryStack.shift();
+      }
+      try { audio.pause(); } catch (e) {}
+      try { audio.currentTime = 0; } catch (e) {}
+      stopYtPlayer();
+      activeTrack = song;
+
+      const coverUrl = song.image || '/static/fallback_cover.svg';
+      const titleStr = song.song || song.title || 'Untitled';
+      const artistStr = song.primary_artists || song.singers || '';
+      const dt = document.getElementById('deckThumbImg');
+      const dti = document.getElementById('deckTrackTitle');
+      const dar = document.getElementById('deckTrackArtist');
+      if (dt) dt.src = coverUrl;
+      if (dti) dti.textContent = titleStr;
+      if (dar) dar.textContent = artistStr;
+      const npThumb = document.getElementById('npThumbImg');
+      const npTitle = document.getElementById('npTrackTitle');
+      const npArtist = document.getElementById('npTrackArtist');
+      if (npThumb) npThumb.src = coverUrl;
+      if (npTitle) npTitle.textContent = titleStr;
+      if (npArtist) npArtist.textContent = artistStr;
+      setTimeout(syncPlayingCardIndicators, 20);
+
+      const heart = document.getElementById('deckHeartToggle');
+      if (heart) heart.classList.toggle('liked', userLikedList.some(s => s.id === song.id));
+
+      if ('mediaSession' in navigator) {
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: titleStr,
+            artist: artistStr || 'VibeTunes',
+            album: song.album || 'VibeTunes',
+            artwork: coverUrl ? [{ src: coverUrl, sizes: '512x512', type: 'image/jpeg' }] : []
+          });
+        } catch (e) {}
+      }
+      saveToHistory(song);
+      if (typeof userQueue !== 'undefined' && Array.isArray(userQueue)) {
+        const sid = String(song.id || '');
+        const st = String(song.song || song.title || '').toLowerCase().trim();
+        userQueue = userQueue.filter(q => !(q && ((sid && String(q.id || '') === sid) || (st && String(q.song || q.title || '').toLowerCase().trim() === st))));
+        if (typeof renderQueueList === 'function') renderQueueList();
+      }
+      playYtVideo(song.videoId);
+      fetchVibeMatches(song).then(() => prefetchUpcomingQueue(song));
+      prefetchUpcomingQueue(song);
+      fetchLiveLyrics(song);
+      persistPlaybackState(true);
+      checkAndGenerateMadeForYou();
+    }
+
     function mountAndPlayTrack(song, shouldPlay = true, skipHistory = false) {
       // Skip only when this exact stream is already playing. A suggestion starts without a
       // stream URL, then resolves one asynchronously; an old audio.src must not block that switch.
@@ -4338,14 +4394,13 @@
               song.media_url = data.media_url;
               mountAndPlayTrack(song, true, skipHistory);
             } else if (song.videoId) {
-              activeTrack = song;
-              playYtVideo(song.videoId);
+              activateWebYtTrack(song);
             } else if (typeof showToast === 'function') {
               showToast('Stream unavailable for this track');
             }
           }).catch(() => {
             setWebDeckLoading(false);
-            if (song.videoId) playYtVideo(song.videoId);
+            if (song.videoId) activateWebYtTrack(song);
             else if (typeof showToast === 'function') showToast('Stream unavailable for this track');
           });
         return;

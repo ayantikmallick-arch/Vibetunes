@@ -308,6 +308,10 @@ public class MediaPlaybackService extends Service {
             nextImageUrl = intent.getStringExtra("imageUrl") != null ? intent.getStringExtra("imageUrl") : "";
             if (!nextUrl.isEmpty()) {
                 preloadStreamAsync(nextUrl);
+            } else {
+                CachedTrackStream pre = preloadedStream;
+                preloadedStream = null;
+                if (pre != null) pre.cancel();
             }
             return START_STICKY;
         } else if (ACTION_PLAY_URL.equals(action)) {
@@ -328,7 +332,12 @@ public class MediaPlaybackService extends Service {
             currentIsPlaying = playing;
             if (dur > 0) currentDurationMs = dur;
             if (pos >= 0) currentPositionMs = pos;
-            if (currentIsPlaying) acquireLocks(); else releaseLocks();
+            if (currentIsPlaying) {
+                acquireLocks();
+                requestPlaybackAudioFocus();
+            } else {
+                releaseLocks();
+            }
         }
         updateSessionAndNotification();
         return START_STICKY;
@@ -1089,7 +1098,7 @@ public class MediaPlaybackService extends Service {
     @Override
     public void onTaskRemoved(Intent rootIntent) {
         // If playback is active or paused with a loaded track (e.g., paused for background sound), keep service & notification alive
-        if (usingNativePlayer && lastStreamUrl != null && !lastStreamUrl.isEmpty() && MainActivity.isBackgroundPlayAllowed(this)) {
+        if ((usingNativePlayer || currentIsPlaying) && ((!lastStreamUrl.isEmpty()) || (!currentTitle.isEmpty())) && MainActivity.isBackgroundPlayAllowed(this)) {
             updateSessionAndNotification();
             super.onTaskRemoved(rootIntent);
             return;
