@@ -1431,7 +1431,7 @@ def _extract_ytdlp_audio(video_id: str = "", query: str = "", target_title: str 
         "noplaylist": True,
         "skip_download": True,
         "ignore_no_formats_error": True,
-        "socket_timeout": 5,
+        "socket_timeout": 3.5,
     }
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -1609,22 +1609,24 @@ def resolve_playable_stream_api():
 
     best = None
     best_score = -1
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        futs = [pool.submit(fn) for fn in (_from_jio, _from_gaana, _from_yt, _from_jio_title)]
-        try:
-            for fut in as_completed(futs, timeout=8.5):
-                try:
-                    r = fut.result()
-                    if r and r[1] and r[3] > best_score:
-                        prov, url, vid, sc = r
-                        best_score = sc
-                        best = {"media_url": url, "provider": prov, "videoId": vid, "isHls": ".m3u8" in url, "score": sc}
-                        if sc >= 110 and (".mp4" in url or ".m4a" in url):
-                            break
-                except Exception:
-                    continue
-        except Exception:
-            pass
+    pool = ThreadPoolExecutor(max_workers=4)
+    futs = [pool.submit(fn) for fn in (_from_jio, _from_gaana, _from_yt, _from_jio_title)]
+    try:
+        for fut in as_completed(futs, timeout=4.5):
+            try:
+                r = fut.result()
+                if r and r[1] and r[3] > best_score:
+                    prov, url, vid, sc = r
+                    best_score = sc
+                    best = {"media_url": url, "provider": prov, "videoId": vid, "isHls": ".m3u8" in url, "score": sc}
+                    if sc >= 95 and (".mp4" in url or ".m4a" in url):
+                        break
+            except Exception:
+                continue
+    except Exception:
+        pass
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
 
     if best:
         STREAM_RESOLVE_CACHE[cache_key] = {"ts": _vt_stream_time.time(), "data": best}

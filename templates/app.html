@@ -4407,20 +4407,26 @@
         const artistStr = song.primary_artists || song.singers || '';
         const vid = song.videoId || '';
         const dur = parseInt(song.duration || 0) || 0;
+        if (window._webResolveAbort) { try { window._webResolveAbort.abort(); } catch (e) {} }
+        const ctrl = new AbortController();
+        window._webResolveAbort = ctrl;
         setWebDeckLoading(true);
-        fetch(`/api/stream/resolve?title=${encodeURIComponent(titleStr)}&artist=${encodeURIComponent(artistStr)}&videoId=${encodeURIComponent(vid)}&duration=${dur}`)
+        fetch(`/api/stream/resolve?title=${encodeURIComponent(titleStr)}&artist=${encodeURIComponent(artistStr)}&videoId=${encodeURIComponent(vid)}&duration=${dur}`, { signal: ctrl.signal })
           .then(r => r.json())
           .then(data => {
+            if (ctrl.signal.aborted) return;
             setWebDeckLoading(false);
             if (data && data.status && data.media_url) {
               song.media_url = data.media_url;
               mountAndPlayTrack(song, true, skipHistory);
-            } else if (song.videoId) {
+            } else if (song.videoId || (data && data.videoId)) {
+              if (data && data.videoId && !song.videoId) song.videoId = data.videoId;
               activateWebYtTrack(song);
             } else if (typeof showToast === 'function') {
               showToast('Stream unavailable for this track');
             }
-          }).catch(() => {
+          }).catch((err) => {
+            if (err && err.name === 'AbortError') return;
             setWebDeckLoading(false);
             if (song.videoId) activateWebYtTrack(song);
             else if (typeof showToast === 'function') showToast('Stream unavailable for this track');

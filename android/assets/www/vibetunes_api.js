@@ -191,6 +191,12 @@ class VibeTunesAPI {
     const primaryArtist = rawArtist.split(',')[0].trim();
     const q = `${cleanTitle} ${primaryArtist}`.trim();
     if (!q && !videoId) return '';
+    const cacheKey = `${videoId}|${cleanTitle.toLowerCase()}|${primaryArtist.toLowerCase()}|${targetDur}`;
+    if (!this._resolvedStreamCache) this._resolvedStreamCache = new Map();
+    if (!this._inFlightResolves) this._inFlightResolves = new Map();
+    const cachedHit = this._resolvedStreamCache.get(cacheKey);
+    if (cachedHit && (Date.now() - cachedHit.ts < 300000)) return cachedHit.url;
+    if (this._inFlightResolves.has(cacheKey)) return this._inFlightResolves.get(cacheKey);
 
     const sig = new AbortController().signal;
     const targetTitle = this._normalizeTitle(cleanTitle);
@@ -274,17 +280,25 @@ class VibeTunesAPI {
       new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))
     ]);
 
-    try {
-      return await Promise.any([
-        withDeadline(raceList(() => this._fetchJioSaavnDirect(q, sig)), 2500),
-        withDeadline(raceList(() => this._fetchJioSaavn(q, sig)), 2500),
-        withDeadline(raceList(() => this._fetchGaana(q, sig)), 3000),
-        withDeadline(raceList(() => this._fetchUnifiedBackend(q, sig)), 3000),
-        withDeadline(resolveViaBackend(), 6000)
-      ]);
-    } catch (_) {
-      return '';
-    }
+    const resolvePromise = (async () => {
+      try {
+        const url = await Promise.any([
+          withDeadline(raceList(() => this._fetchJioSaavnDirect(q, sig)), 2000),
+          withDeadline(raceList(() => this._fetchJioSaavn(q, sig)), 2000),
+          withDeadline(raceList(() => this._fetchGaana(q, sig)), 2500),
+          withDeadline(raceList(() => this._fetchUnifiedBackend(q, sig)), 2500),
+          withDeadline(resolveViaBackend(), 4500)
+        ]);
+        if (url) this._resolvedStreamCache.set(cacheKey, { ts: Date.now(), url });
+        return url;
+      } catch (_) {
+        return '';
+      } finally {
+        this._inFlightResolves.delete(cacheKey);
+      }
+    })();
+    this._inFlightResolves.set(cacheKey, resolvePromise);
+    return resolvePromise;
   }
 
   _normalizeTitle(t) {
