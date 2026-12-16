@@ -14,13 +14,13 @@ VibeTunes is an open-source music player for **Web**, **Android**, and **Windows
 
 * **Live Web App:** [https://vibetunes-six.vercel.app/](https://vibetunes-six.vercel.app/)
 * **Web Music Player:** [https://vibetunes-six.vercel.app/app](https://vibetunes-six.vercel.app/app)
-* **Direct Android APK Download (Latest v1.2.7):** [Download `vibetunes.apk`](https://github.com/ayantikmallick-arch/Vibetunes/releases/latest/download/vibetunes.apk)
+* **Direct Android APK Download (Latest v1.2.8):** [Download `vibetunes.apk`](https://github.com/ayantikmallick-arch/Vibetunes/releases/latest/download/vibetunes.apk)
 * **Direct Windows Installer Download (Latest v1.2.8):** [Download `VibeTunesSetup.exe`](https://github.com/ayantikmallick-arch/VibetunesWindows/releases/latest/download/VibeTunesSetup.exe) ([Windows Repo](https://github.com/ayantikmallick-arch/VibetunesWindows))
 * **GitHub Releases:** [View All Releases](https://github.com/ayantikmallick-arch/Vibetunes/releases)
 
 ---
 
-## What's New in v1.2.7 (Android & Web) / v1.2.8 (Windows)
+## What's New in v1.2.8 (Android & Windows) / Web
 
 - **Native-Style Background & Foreground YouTube Playback:** YouTube (`videoId`) tracks now play smoothly in the background on Android (keeping WebView renderer priority important, audio focus, and wake lock) while updating the player bar, Now Playing sheet, progress slider, synced lyrics, history, and notification controls natively on both Mobile and Web.
 - **Unified Stream Resolution & Fast Search:** Two-phase waterfall resolves **JioSaavn and Gaana first** (~200–250ms direct MP4 hits with 403 fast-fail protection), then falls back to **YouTube Music API + `yt-dlp`** (and seamless YouTube IFrame playback if direct extraction is blocked), backed by in-flight deduplication, strict title/artist/modifier scoring, and race-free search pre-warming.
@@ -54,7 +54,7 @@ VibeTunes is an open-source music player for **Web**, **Android**, and **Windows
 | **Package Name** | `Vibetunes.music` |
 | **Target SDK** | Android 14 (API 34) |
 | **Minimum SDK** | Android 7.0 (API 24) |
-| **APK Size** | ~1.12 MB (v1.2.7) |
+| **APK Size** | ~1.12 MB (v1.2.8) |
 | **Architecture** | Universal (ARM, ARM64, x86, x86_64) |
 | **Signing** | APK Signature Scheme v2 and v3 |
 
