@@ -3931,6 +3931,22 @@
       currentFeedIdx = idx;
       mountAndPlayTrack(song, false);
       try {
+        const dur = parseInt(suggestion.duration || 0) || 0;
+        const resolveUrl = `/api/stream/resolve?title=${encodeURIComponent(suggestion.title || '')}&artist=${encodeURIComponent(suggestion.artist || '')}&videoId=${encodeURIComponent(suggestion.videoId || '')}&duration=${dur}`;
+        const rResp = await fetch(resolveUrl);
+        if (requestId !== suggestionPlaybackRequestId || activeTrack !== song) return;
+        const rData = await rResp.json().catch(() => null);
+        if (rData && rData.status && rData.media_url) {
+          song.media_url = rData.media_url;
+          if (rData.videoId) song.videoId = rData.videoId;
+          mountAndPlayTrack(song, true);
+          return;
+        }
+        if (rData && rData.videoId) {
+          song.videoId = rData.videoId;
+          activateWebYtTrack(song);
+          return;
+        }
         const query = `${suggestion.title} ${suggestion.artist || ''}`.trim();
         const response = await fetch(`/song/?query=${encodeURIComponent(query)}&songdata=true&lyrics=false&smart=false`);
         if (!response.ok) throw new Error(`Stream lookup returned ${response.status}`);
@@ -3938,12 +3954,17 @@
         if (requestId !== suggestionPlaybackRequestId || activeTrack !== song) return;
         const normalize = value => String(value || '').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
         const targetTitle = normalize(suggestion.title);
-        const playable = matches.find(item => item.media_url && normalize(item.song || item.title) === targetTitle)
-          || matches.find(item => item.media_url)
-          || matches.find(item => item.videoId);
-        if (!playable) throw new Error('No playable stream was found');
+        const artistToks = String(suggestion.artist || '').toLowerCase().match(/[a-z0-9]{2,}/g) || [];
+        const hasArtist = (item) => {
+          if (!artistToks.length) return true;
+          const ca = String(item.primary_artists || item.singers || item.artist || '').toLowerCase();
+          return artistToks.some(t => ca.includes(t));
+        };
+        const playable = (Array.isArray(matches) ? matches : []).find(item => item.media_url && normalize(item.song || item.title) === targetTitle && hasArtist(item))
+          || (Array.isArray(matches) ? matches : []).find(item => item.videoId && normalize(item.song || item.title) === targetTitle && hasArtist(item));
+        if (!playable) throw new Error('No matching playable stream was found');
         song.media_url = playable.media_url || '';
-        song.videoId = playable.videoId || '';
+        song.videoId = playable.videoId || song.videoId || '';
         mountAndPlayTrack(song, true);
       } catch (error) {
         if (requestId === suggestionPlaybackRequestId && activeTrack === song) showToast(`Could not start "${suggestion.title}". Try another match.`);
@@ -4385,8 +4406,9 @@
         const titleStr = song.song || song.title || '';
         const artistStr = song.primary_artists || song.singers || '';
         const vid = song.videoId || '';
+        const dur = parseInt(song.duration || 0) || 0;
         setWebDeckLoading(true);
-        fetch(`/api/stream/resolve?title=${encodeURIComponent(titleStr)}&artist=${encodeURIComponent(artistStr)}&videoId=${encodeURIComponent(vid)}`)
+        fetch(`/api/stream/resolve?title=${encodeURIComponent(titleStr)}&artist=${encodeURIComponent(artistStr)}&videoId=${encodeURIComponent(vid)}&duration=${dur}`)
           .then(r => r.json())
           .then(data => {
             setWebDeckLoading(false);

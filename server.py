@@ -1391,26 +1391,39 @@ import time as _vt_stream_time
 
 STREAM_RESOLVE_CACHE = {}
 
-def _extract_ytdlp_audio(video_id: str = "", query: str = "") -> tuple:
+def _extract_ytdlp_audio(video_id: str = "", query: str = "", target_title: str = "", target_artist: str = "", target_dur: int = 0) -> tuple:
     try:
         import yt_dlp
     except Exception:
-        return ("", "")
+        return ("", "", "yt_dlp_missing", -100)
 
     vid = (video_id or "").strip()
+    caller_had_vid = bool(vid)
+    best_hit_score = 120 if caller_had_vid else -100
     if not vid and query:
         try:
-            yt_hits = ytmusic_client.search_songs(query, limit=3) or []
+            yt_hits = ytmusic_client.search_songs(query, limit=5) or []
             for hit in yt_hits:
-                if hit.get("videoId"):
-                    vid = hit["videoId"]
-                    break
+                h_vid = hit.get("videoId") or ""
+                if not h_vid:
+                    continue
+                h_sc = _score_stream_match(
+                    hit.get("title") or hit.get("song") or "",
+                    hit.get("artist") or hit.get("primary_artists") or hit.get("singers") or "",
+                    int(hit.get("duration") or 0) if str(hit.get("duration") or "").isdigit() else 0,
+                    target_title or query,
+                    target_artist,
+                    target_dur,
+                )
+                if h_sc >= 70 and h_sc > best_hit_score:
+                    best_hit_score = h_sc
+                    vid = h_vid
         except Exception:
             pass
 
-    target_url = f"https://www.youtube.com/watch?v={vid}" if vid else f"ytsearch1:{query}"
-    if not target_url or target_url == "ytsearch1:":
-        return ("", vid)
+    if not vid:
+        return ("", "", "no_matching_yt_hit", -100)
+    target_url = f"https://www.youtube.com/watch?v={vid}"
 
     ydl_opts = {
         "quiet": True,
@@ -1420,14 +1433,27 @@ def _extract_ytdlp_audio(video_id: str = "", query: str = "") -> tuple:
         "ignore_no_formats_error": True,
         "socket_timeout": 5,
     }
-    last_err = ""
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(target_url, download=False)
             if info and "entries" in info and info["entries"]:
                 info = info["entries"][0]
             if not info:
-                return ("", vid, "empty_info")
+                return ("", vid, "empty_info", -100)
+            if not caller_had_vid and (target_title or query):
+                info_sc = _score_stream_match(
+                    info.get("track") or info.get("title") or "",
+                    info.get("artist") or info.get("uploader") or info.get("channel") or "",
+                    int(info.get("duration") or 0) if info.get("duration") else 0,
+                    target_title or query,
+                    target_artist,
+                    target_dur,
+                )
+                final_sc = max(best_hit_score, info_sc)
+                if final_sc < 70:
+                    return ("", "", "yt_mismatch", final_sc)
+            else:
+                final_sc = best_hit_score
             direct_url = ""
             if isinstance(info.get("formats"), list):
                 audio_fmts = [
@@ -1446,10 +1472,9 @@ def _extract_ytdlp_audio(video_id: str = "", query: str = "") -> tuple:
                     direct_url = audio_fmts[0]["url"]
             if not direct_url:
                 direct_url = info.get("url") or ""
-            return (direct_url, info.get("id") or vid, "")
+            return (direct_url, info.get("id") or vid, "", final_sc)
     except Exception as e:
-        last_err = str(e)[:200]
-        return ("", vid, last_err)
+        return ("", vid, str(e)[:200], best_hit_score)
 
 
 _BAD_MODIFIERS = ("lofi", "slowed", "reverb", "remix", "karaoke", "instrumental", "cover", "8d", "mashup", "ringtone")
@@ -1460,7 +1485,9 @@ def _score_stream_match(cand_title: str, cand_artist: str, cand_dur: int, target
     if not ct or not tt:
         return -100
     ct_norm = re.sub(r"[^a-z0-9\s]", " ", ct).strip()
+    ct_norm = re.sub(r"\s+", " ", ct_norm)
     tt_norm = re.sub(r"[^a-z0-9\s]", " ", tt).strip()
+    tt_norm = re.sub(r"\s+", " ", tt_norm)
     if not ct_norm or not tt_norm:
         return -100
 
@@ -1472,14 +1499,16 @@ def _score_stream_match(cand_title: str, cand_artist: str, cand_dur: int, target
         ct_words = set(ct_norm.split())
         if tt_words and all(w in ct_words for w in tt_words):
             score += 75
-        elif tt_norm in ct_norm or ct_norm in tt_norm:
+        elif len(tt_norm) >= 6 and re.search(rf"\b{re.escape(tt_norm)}\b", ct_norm):
+            score += 55
+        elif len(ct_norm) >= 6 and len(ct_words) >= max(2, int(len(tt_words) * 0.7)) and re.search(rf"\b{re.escape(ct_norm)}\b", tt_norm):
             score += 50
         else:
             return -100
 
     for mod in _BAD_MODIFIERS:
         if mod in ct_norm and mod not in tt_norm:
-            score -= 80
+            score -= 140
 
     ta_low = (target_artist or "").lower()
     ca_low = (cand_artist or "").lower()
@@ -1490,7 +1519,7 @@ def _score_stream_match(cand_title: str, cand_artist: str, cand_dur: int, target
             if hits > 0:
                 score += min(60, hits * 35)
             else:
-                score -= 60
+                score -= 120
 
     if target_dur > 0 and cand_dur > 0:
         diff = abs(target_dur - cand_dur)
@@ -1529,7 +1558,7 @@ def resolve_playable_stream_api():
 
     def _pick_best_from_list(items, prov):
         best_item = None
-        best_sc = 59
+        best_sc = 69
         for s in (items or []):
             u = s.get("media_url") or ""
             if not u:
@@ -1549,11 +1578,11 @@ def resolve_playable_stream_api():
 
     yt_debug = {}
     def _from_yt():
-        u, vid, err = _extract_ytdlp_audio(video_id, full_q)
+        u, vid, err, sc = _extract_ytdlp_audio(video_id, full_q, title or full_q, artist, target_dur)
         yt_debug["vid"] = vid
         if err:
             yt_debug["err"] = err
-        return ("ytmusic+yt-dlp", u, vid, 90) if u else None
+        return ("ytmusic+yt-dlp", u, vid, sc) if u and sc >= 70 else None
 
     def _from_jio():
         try:

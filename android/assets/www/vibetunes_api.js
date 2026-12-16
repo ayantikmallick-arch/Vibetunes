@@ -209,19 +209,21 @@ class VibeTunesAPI {
         const candWords = new Set(candTitle.split(/\s+/));
         if (targetWords.length && targetWords.every(w => candWords.has(w))) {
           sc += 75;
-        } else if (candTitle.includes(targetTitle) || targetTitle.includes(candTitle)) {
+        } else if (targetTitle.length >= 6 && candTitle.includes(targetTitle)) {
+          sc += 55;
+        } else if (candTitle.length >= 6 && candWords.size >= Math.max(2, Math.floor(targetWords.length * 0.7)) && targetTitle.includes(candTitle)) {
           sc += 50;
         } else {
           return -100;
         }
       }
       for (const mod of badMods) {
-        if (candTitle.includes(mod) && !targetTitle.includes(mod)) sc -= 80;
+        if (candTitle.includes(mod) && !targetTitle.includes(mod)) sc -= 140;
       }
       if (artistTokens.length > 0) {
         const candArtist = (t.artist || t.primary_artists || t.singers || '').toLowerCase();
         const hits = artistTokens.filter(tok => candArtist.includes(tok)).length;
-        sc += hits > 0 ? Math.min(60, hits * 35) : -60;
+        sc += hits > 0 ? Math.min(60, hits * 35) : -120;
       }
       const cd = parseInt(t.duration || 0) || 0;
       if (targetDur > 0 && cd > 0) {
