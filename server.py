@@ -1392,46 +1392,55 @@ import time as _vt_stream_time
 STREAM_RESOLVE_CACHE = {}
 
 def _extract_ytdlp_audio(video_id: str = "", query: str = "", target_title: str = "", target_artist: str = "", target_dur: int = 0) -> tuple:
-    try:
-        import yt_dlp
-    except Exception:
-        return ("", "", "yt_dlp_missing", -100)
-
     vid = (video_id or "").strip()
     caller_had_vid = bool(vid)
     best_hit_score = 120 if caller_had_vid else -100
-    if not vid and query:
-        try:
-            yt_hits = ytmusic_client.search_songs(query, limit=5) or []
-            for hit in yt_hits:
-                h_vid = hit.get("videoId") or ""
-                if not h_vid:
-                    continue
-                h_sc = _score_stream_match(
-                    hit.get("title") or hit.get("song") or "",
-                    hit.get("artist") or hit.get("primary_artists") or hit.get("singers") or "",
-                    int(hit.get("duration") or 0) if str(hit.get("duration") or "").isdigit() else 0,
-                    target_title or query,
-                    target_artist,
-                    target_dur,
-                )
-                if h_sc >= 70 and h_sc > best_hit_score:
-                    best_hit_score = h_sc
-                    vid = h_vid
-        except Exception:
-            pass
+    if not vid and (query or target_title):
+        search_queries = [q for q in (query, target_title) if q and q.strip()]
+        seen_q = set()
+        for sq in search_queries:
+            sq_low = sq.strip().lower()
+            if sq_low in seen_q:
+                continue
+            seen_q.add(sq_low)
+            try:
+                yt_hits = ytmusic_client.search_songs(sq.strip(), limit=5) or []
+                for hit in yt_hits:
+                    h_vid = hit.get("videoId") or ""
+                    if not h_vid:
+                        continue
+                    h_sc = _score_stream_match(
+                        hit.get("title") or hit.get("song") or "",
+                        hit.get("artist") or hit.get("primary_artists") or hit.get("singers") or "",
+                        int(hit.get("duration") or 0) if str(hit.get("duration") or "").isdigit() else 0,
+                        target_title or query,
+                        target_artist,
+                        target_dur,
+                    )
+                    if h_sc >= 70 and h_sc > best_hit_score:
+                        best_hit_score = h_sc
+                        vid = h_vid
+                if vid:
+                    break
+            except Exception:
+                pass
 
     if not vid:
         return ("", "", "no_matching_yt_hit", -100)
-    target_url = f"https://www.youtube.com/watch?v={vid}"
 
+    try:
+        import yt_dlp
+    except Exception:
+        return ("", vid, "yt_dlp_missing", best_hit_score)
+
+    target_url = f"https://www.youtube.com/watch?v={vid}"
     ydl_opts = {
         "quiet": True,
         "no_warnings": True,
         "noplaylist": True,
         "skip_download": True,
         "ignore_no_formats_error": True,
-        "socket_timeout": 3.5,
+        "socket_timeout": 2.5,
     }
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -1607,19 +1616,20 @@ def resolve_playable_stream_api():
         except Exception:
             return None
 
+    # Phase 1: JioSaavn & Gaana first (lowest latency, zero YouTube overhead)
     best = None
     best_score = -1
-    pool = ThreadPoolExecutor(max_workers=4)
-    futs = [pool.submit(fn) for fn in (_from_jio, _from_gaana, _from_yt, _from_jio_title)]
+    pool = ThreadPoolExecutor(max_workers=3)
+    futs = [pool.submit(fn) for fn in (_from_jio, _from_gaana, _from_jio_title)]
     try:
-        for fut in as_completed(futs, timeout=4.5):
+        for fut in as_completed(futs, timeout=2.2):
             try:
                 r = fut.result()
                 if r and r[1] and r[3] > best_score:
                     prov, url, vid, sc = r
                     best_score = sc
                     best = {"media_url": url, "provider": prov, "videoId": vid, "isHls": ".m3u8" in url, "score": sc}
-                    if sc >= 95 and (".mp4" in url or ".m4a" in url):
+                    if sc >= 95:
                         break
             except Exception:
                 continue
@@ -1629,6 +1639,14 @@ def resolve_playable_stream_api():
         pool.shutdown(wait=False, cancel_futures=True)
 
     if best:
+        STREAM_RESOLVE_CACHE[cache_key] = {"ts": _vt_stream_time.time(), "data": best}
+        return jsonify({"status": True, **best})
+
+    # Phase 2: YouTube Music + yt-dlp fallback only when JioSaavn & Gaana have no match
+    yt_res = _from_yt()
+    if yt_res and yt_res[1]:
+        prov, url, vid, sc = yt_res
+        best = {"media_url": url, "provider": prov, "videoId": vid, "isHls": ".m3u8" in url, "score": sc}
         STREAM_RESOLVE_CACHE[cache_key] = {"ts": _vt_stream_time.time(), "data": best}
         return jsonify({"status": True, **best})
 

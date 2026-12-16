@@ -5,6 +5,7 @@ and AES stream URL decryption based on ZingyTomato/GaanaPy.
 """
 
 import base64
+import time
 import requests
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from Crypto.Cipher import AES
@@ -19,6 +20,7 @@ class GaanaPyClient:
         self.key = ("gy1t#b@jl(b" + chr(36) + "wtme").encode("utf-8")
         self.search_url = "https://gaana.com/apiv2?country=IN&page=0&secType=track&type=search&keyword="
         self.detail_url = "https://gaana.com/apiv2?type=songDetail&seokey="
+        self._forbidden_until = 0.0
 
     def decrypt_link(self, encrypted_data: str) -> str:
         """Decrypts the encrypted stream URL payload from Gaana API."""
@@ -49,9 +51,14 @@ class GaanaPyClient:
 
     def _fetch_track_detail(self, seo_key: str):
         """Fetches detailed track metadata and streaming link for a specific song seokey."""
+        if time.time() < self._forbidden_until:
+            return None
         try:
             url = f"{self.detail_url}{seo_key}"
-            res = requests.post(url, headers=self.headers, timeout=5)
+            res = requests.post(url, headers=self.headers, timeout=3)
+            if res.status_code == 403:
+                self._forbidden_until = time.time() + 300.0
+                return None
             if res.status_code != 200:
                 return None
             data = res.json()
@@ -115,14 +122,14 @@ class GaanaPyClient:
         Searches Gaana for songs matching the query.
         Uses multi-threading to resolve track streaming links concurrently.
         """
-        if not query or not query.strip():
+        if not query or not query.strip() or time.time() < self._forbidden_until:
             return []
 
         clean_q = query.strip()
         search_endpoint = f"{self.search_url}{requests.utils.quote(clean_q)}"
 
         try:
-            res = requests.post(search_endpoint, headers=self.headers, timeout=6)
+            res = requests.post(search_endpoint, headers=self.headers, timeout=3)
             if res.status_code != 200:
                 return []
                 
