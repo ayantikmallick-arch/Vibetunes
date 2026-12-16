@@ -6,7 +6,7 @@
 [![Android: 7.0+](https://img.shields.io/badge/Android-7.0+-3ddc84.svg?style=flat-square&logo=android&logoColor=white)](https://github.com/ayantikmallick-arch/Vibetunes/releases/latest)
 [![Deployment: Vercel](https://img.shields.io/badge/Vercel-Deployed-000000.svg?style=flat-square&logo=vercel&logoColor=white)](https://vibetunes-six.vercel.app/)
 
-VibeTunes is an open-source music player for web and Android, with multi-provider search, live song suggestions, synced lyrics, curated playlists, Firebase sign-in, and background playback.
+VibeTunes is an open-source music player for **Web**, **Android**, and **Windows**, with multi-provider search, live song suggestions, synced lyrics, curated playlists, Firebase sign-in, AI Mood DJ, and background playback.
 
 ---
 
@@ -20,13 +20,14 @@ VibeTunes is an open-source music player for web and Android, with multi-provide
 
 ---
 
-## What's New in v1.2.0
+## What's New in v1.2.7 (Android & Web) / v1.2.8 (Windows)
 
-- **Unified Spotify-Style History & Artist Profiles:** Recent history & Search recents now show played songs (`Song • Artist`) and searched artists (`Artist` with verified badge). Tap any artist to open their dedicated **Artist Profile** with a one-tap **Play** button that plays their songs sequentially one by one.
-- **Zero-Cut Background Audio & Persistent Notification:** Upgraded `MediaPlaybackService` with an in-memory RAM stream buffer (`BufferedMediaDataSource`), `stopWithTask="false"`, and `RENDERER_PRIORITY_BOUND` so audio never stutters when opening other apps and the notification bar stays intact when paused for background sound.
-- **User-Controlled Resume on Launch:** Restores your last played song cleanly in a paused state so playback only starts when you press Play.
-- **Non-Repeating Smart Autoplay:** Tracks session playback history to prevent song repeats across queue, registry, and AI/vibe recommendations, with 20-second ahead next-track pre-buffering.
-- **Instant Sub-100ms Touch Responsiveness:** Eliminated GPU-heavy blur layers, layout-thrashing animations, and synchronous click-path stalls, paired with `touch-action: manipulation` and instant `<16ms` tactile press feedback.
+- **Native-Style Background & Foreground YouTube Playback:** YouTube (`videoId`) tracks now play smoothly in the background on Android (keeping WebView renderer priority important, audio focus, and wake lock) while updating the player bar, Now Playing sheet, progress slider, synced lyrics, history, and notification controls natively on both Mobile and Web.
+- **Unified Stream Resolution & Fast Search:** Combines JioSaavn, YouTube Music API, and `yt-dlp` resolution with sub-500ms playback start, loading indicator on the play button, automatic removal of played songs from queue, and race-free search pre-warming.
+- **Unified Spotify-Style History & Artist Profiles:** Recent history & Search recents show played songs (`Song • Artist`) and searched artists (`Artist` with verified badge). Tap any artist to open their dedicated **Artist Profile** with one-tap sequential **Play**.
+- **Zero-Cut Background Audio & Persistent Notification:** `MediaPlaybackService` with in-memory RAM stream buffer (`BufferedMediaDataSource`), `stopWithTask="false"`, and persistent notification controls across background transitions.
+- **User-Controlled Resume & Non-Repeating Autoplay:** Restores your last played song paused on launch (with accurate seek restoration) and prevents repeats across queue and AI/vibe recommendations, with 20-second ahead next-track pre-buffering.
+- **Windows Desktop & Setup Wizard (`v1.2.8`):** Full `.NET 8` + `WebView2` desktop app with `VibeTunesSetup.exe` installer, custom app icon, and browser-based Google & Phone OTP sign-in callbacks.
 - **Rotato Multi-Provider AI Gateway & Lyrica+LRCLIB Lyrics:** Fast AI Mood DJ & playlist generation backed by Rotato, plus parallel synced lyrics racing LRCLIB, Lyrica, and JioSaavn.
 
 ---
@@ -53,7 +54,7 @@ VibeTunes is an open-source music player for web and Android, with multi-provide
 | **Package Name** | `Vibetunes.music` |
 | **Target SDK** | Android 14 (API 34) |
 | **Minimum SDK** | Android 7.0 (API 24) |
-| **APK Size** | ~1.13 MB (v1.2.0) |
+| **APK Size** | ~1.12 MB (v1.2.7) |
 | **Architecture** | Universal (ARM, ARM64, x86, x86_64) |
 | **Signing** | APK Signature Scheme v2 and v3 |
 
