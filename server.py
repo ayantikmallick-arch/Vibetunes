@@ -25,9 +25,10 @@ if str(REPO_DIR) not in sys.path:
 
 import jiosaavn
 from gaanapy import gaana_client
-from musicbrainz import musicbrainz_client
 import ytmusic_client
 import vibe_engine
+from providers import metadata_resolver, provider_fallback, provider_registry
+from providers.core.track_matcher import TrackMatcher, clean_track_title
 
 # In-memory high-speed cache
 SEARCH_CACHE = {}
@@ -1070,10 +1071,11 @@ def search():
 
     # Run all catalog & streaming sources simultaneously in parallel
     with ThreadPoolExecutor(max_workers=8) as executor:
+        gaana_prov = provider_registry.get_streaming("gaana")
         f_jio = executor.submit(lambda: jiosaavn.search_for_song(query, lyrics, songdata))
-        f_gaana = executor.submit(lambda: gaana_client.search_songs(query, limit=12))
+        f_gaana = executor.submit(lambda: [t.to_legacy_dict() for t in gaana_prov.search_tracks(query, limit=12)] if gaana_prov else [])
         f_yt = executor.submit(lambda: ytmusic_client.search_songs(query, limit=18))
-        f_mb = executor.submit(lambda: musicbrainz_client.search_recordings(query, limit=8))
+        f_mb = executor.submit(lambda: [t.to_legacy_dict() for t in metadata_resolver.search_tracks(query, limit=8)])
         f_jio_short = executor.submit(lambda: jiosaavn.search_for_song(short_q, lyrics, songdata)) if short_q else None
         f_yt_short = executor.submit(lambda: ytmusic_client.search_songs(short_q, limit=12)) if short_q else None
         f_jio_original = executor.submit(lambda: jiosaavn.search_for_song(original_query, lyrics, songdata)) if original_query.casefold() != query.casefold() else None
@@ -1387,159 +1389,15 @@ def handle_404(e):
         "url": request.url
     }), 404
 
-import time as _vt_stream_time
-
-STREAM_RESOLVE_CACHE = {}
-
-def _extract_ytdlp_audio(video_id: str = "", query: str = "", target_title: str = "", target_artist: str = "", target_dur: int = 0) -> tuple:
-    vid = (video_id or "").strip()
-    caller_had_vid = bool(vid)
-    best_hit_score = 120 if caller_had_vid else -100
-    if not vid and (query or target_title):
-        search_queries = [q for q in (query, target_title) if q and q.strip()]
-        seen_q = set()
-        for sq in search_queries:
-            sq_low = sq.strip().lower()
-            if sq_low in seen_q:
-                continue
-            seen_q.add(sq_low)
-            try:
-                yt_hits = ytmusic_client.search_songs(sq.strip(), limit=5) or []
-                for hit in yt_hits:
-                    h_vid = hit.get("videoId") or ""
-                    if not h_vid:
-                        continue
-                    h_sc = _score_stream_match(
-                        hit.get("title") or hit.get("song") or "",
-                        hit.get("artist") or hit.get("primary_artists") or hit.get("singers") or "",
-                        int(hit.get("duration") or 0) if str(hit.get("duration") or "").isdigit() else 0,
-                        target_title or query,
-                        target_artist,
-                        target_dur,
-                    )
-                    if h_sc >= 70 and h_sc > best_hit_score:
-                        best_hit_score = h_sc
-                        vid = h_vid
-                if vid:
-                    break
-            except Exception:
-                pass
-
-    if not vid:
-        return ("", "", "no_matching_yt_hit", -100)
-
-    try:
-        import yt_dlp
-    except Exception:
-        return ("", vid, "yt_dlp_missing", best_hit_score)
-
-    target_url = f"https://www.youtube.com/watch?v={vid}"
-    ydl_opts = {
-        "quiet": True,
-        "no_warnings": True,
-        "noplaylist": True,
-        "skip_download": True,
-        "ignore_no_formats_error": True,
-        "socket_timeout": 2.5,
-    }
-    try:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(target_url, download=False)
-            if info and "entries" in info and info["entries"]:
-                info = info["entries"][0]
-            if not info:
-                return ("", vid, "empty_info", -100)
-            if not caller_had_vid and (target_title or query):
-                info_sc = _score_stream_match(
-                    info.get("track") or info.get("title") or "",
-                    info.get("artist") or info.get("uploader") or info.get("channel") or "",
-                    int(info.get("duration") or 0) if info.get("duration") else 0,
-                    target_title or query,
-                    target_artist,
-                    target_dur,
-                )
-                final_sc = max(best_hit_score, info_sc)
-                if final_sc < 70:
-                    return ("", "", "yt_mismatch", final_sc)
-            else:
-                final_sc = best_hit_score
-            direct_url = ""
-            if isinstance(info.get("formats"), list):
-                audio_fmts = [
-                    f for f in info["formats"]
-                    if f.get("url") and f.get("acodec") not in (None, "none") and "manifest" not in str(f.get("url", ""))
-                ]
-                audio_fmts.sort(
-                    key=lambda f: (
-                        1 if f.get("vcodec") in (None, "none") else 0,
-                        1 if f.get("ext") in ("m4a", "mp4") else 0,
-                        float(f.get("abr") or f.get("tbr") or 0),
-                    ),
-                    reverse=True,
-                )
-                if audio_fmts:
-                    direct_url = audio_fmts[0]["url"]
-            if not direct_url:
-                direct_url = info.get("url") or ""
-            return (direct_url, info.get("id") or vid, "", final_sc)
-    except Exception as e:
-        return ("", vid, str(e)[:200], best_hit_score)
-
-
-_BAD_MODIFIERS = ("lofi", "slowed", "reverb", "remix", "karaoke", "instrumental", "cover", "8d", "mashup", "ringtone")
-
 def _score_stream_match(cand_title: str, cand_artist: str, cand_dur: int, target_title: str, target_artist: str, target_dur: int) -> int:
-    ct = clean_track_name(cand_title).lower().strip()
-    tt = clean_track_name(target_title).lower().strip()
-    if not ct or not tt:
-        return -100
-    ct_norm = re.sub(r"[^a-z0-9\s]", " ", ct).strip()
-    ct_norm = re.sub(r"\s+", " ", ct_norm)
-    tt_norm = re.sub(r"[^a-z0-9\s]", " ", tt).strip()
-    tt_norm = re.sub(r"\s+", " ", tt_norm)
-    if not ct_norm or not tt_norm:
-        return -100
-
-    score = 0
-    if ct_norm == tt_norm:
-        score += 100
-    else:
-        tt_words = [w for w in tt_norm.split() if len(w) > 1]
-        ct_words = set(ct_norm.split())
-        if tt_words and all(w in ct_words for w in tt_words):
-            score += 75
-        elif len(tt_norm) >= 6 and re.search(rf"\b{re.escape(tt_norm)}\b", ct_norm):
-            score += 55
-        elif len(ct_norm) >= 6 and len(ct_words) >= max(2, int(len(tt_words) * 0.7)) and re.search(rf"\b{re.escape(ct_norm)}\b", tt_norm):
-            score += 50
-        else:
-            return -100
-
-    for mod in _BAD_MODIFIERS:
-        if mod in ct_norm and mod not in tt_norm:
-            score -= 140
-
-    ta_low = (target_artist or "").lower()
-    ca_low = (cand_artist or "").lower()
-    if ta_low and ta_low not in ("artist", "unknown artist", "various artists"):
-        a_tokens = [w for w in re.findall(r"[a-z0-9]{2,}", ta_low) if w not in ("artist", "feat", "ft", "and", "the")]
-        if a_tokens:
-            hits = sum(1 for tok in a_tokens if tok in ca_low)
-            if hits > 0:
-                score += min(60, hits * 35)
-            else:
-                score -= 120
-
-    if target_dur > 0 and cand_dur > 0:
-        diff = abs(target_dur - cand_dur)
-        if diff <= 5:
-            score += 30
-        elif diff <= 12:
-            score += 10
-        elif diff > 25:
-            score -= 50
-
-    return score
+    return TrackMatcher.score(
+        cand_title=cand_title,
+        cand_artist=cand_artist,
+        cand_duration_sec=cand_dur,
+        target_title=target_title,
+        target_artist=target_artist,
+        target_duration_sec=target_dur,
+    )
 
 
 @app.route("/api/stream/resolve", methods=["GET", "POST"])
@@ -1554,114 +1412,55 @@ def resolve_playable_stream_api():
     except Exception:
         target_dur = 0
 
-    clean_t = clean_track_name(title)
-    primary_a = artist.split(",")[0].strip() if artist else ""
-    full_q = query or f"{clean_t or title} {primary_a}".strip()
-    if not full_q and not video_id:
+    if not title and not query and not video_id:
         return jsonify({"status": False, "error": "title, query, or videoId required"}), 400
 
-    cache_key = f"{video_id}|{full_q.lower()}|{target_dur}"
-    cached = STREAM_RESOLVE_CACHE.get(cache_key)
-    if cached and (_vt_stream_time.time() - cached["ts"] < 1500):
-        return jsonify({"status": True, **cached["data"]})
-
-    def _pick_best_from_list(items, prov):
-        best_item = None
-        best_sc = 69
-        for s in (items or []):
-            u = s.get("media_url") or ""
-            if not u:
-                continue
-            sc = _score_stream_match(
-                s.get("song") or s.get("title") or "",
-                s.get("primary_artists") or s.get("singers") or s.get("artist") or "",
-                int(s.get("duration") or 0) if str(s.get("duration") or "").isdigit() else 0,
-                title or full_q,
-                artist,
-                target_dur,
-            )
-            if sc > best_sc:
-                best_sc = sc
-                best_item = (prov, u, video_id, sc)
-        return best_item
-
-    yt_debug = {}
-    def _from_yt():
-        u, vid, err, sc = _extract_ytdlp_audio(video_id, full_q, title or full_q, artist, target_dur)
-        yt_debug["vid"] = vid
-        if err:
-            yt_debug["err"] = err
-        return ("ytmusic+yt-dlp", u, vid, sc) if u and sc >= 70 else None
-
-    def _from_jio():
-        try:
-            res = jiosaavn.search_for_song(full_q, lyrics=False, songdata=True) or []
-            return _pick_best_from_list(res, "jiosaavn")
-        except Exception:
-            return None
-
-    def _from_jio_title():
-        if not clean_t or clean_t.lower() == full_q.lower():
-            return None
-        try:
-            res = jiosaavn.search_for_song(clean_t, lyrics=False, songdata=True) or []
-            return _pick_best_from_list(res, "jiosaavn-title")
-        except Exception:
-            return None
-
-    def _from_gaana():
-        try:
-            res = gaana_client.search_songs(full_q, limit=5) or []
-            return _pick_best_from_list(res, "gaana")
-        except Exception:
-            return None
-
-    # Phase 1: JioSaavn & Gaana first (lowest latency, zero YouTube overhead)
-    best = None
-    best_score = -1
-    pool = ThreadPoolExecutor(max_workers=3)
-    futs = [pool.submit(fn) for fn in (_from_jio, _from_gaana, _from_jio_title)]
-    try:
-        for fut in as_completed(futs, timeout=1.5):
-            try:
-                r = fut.result()
-                if r and r[1] and r[3] > best_score:
-                    prov, url, vid, sc = r
-                    best_score = sc
-                    best = {"media_url": url, "provider": prov, "videoId": vid, "isHls": ".m3u8" in url, "score": sc}
-                    if sc >= 95:
-                        break
-            except Exception:
-                continue
-    except Exception:
-        pass
-    finally:
-        pool.shutdown(wait=False, cancel_futures=True)
-
-    if best:
-        STREAM_RESOLVE_CACHE[cache_key] = {"ts": _vt_stream_time.time(), "data": best}
-        return jsonify({"status": True, **best})
-
-    # Phase 2: YouTube Music + yt-dlp fallback only when JioSaavn & Gaana have no match
-    yt_res = _from_yt()
-    if yt_res and yt_res[1]:
-        prov, url, vid, sc = yt_res
-        best = {"media_url": url, "provider": prov, "videoId": vid, "isHls": ".m3u8" in url, "score": sc}
-        STREAM_RESOLVE_CACHE[cache_key] = {"ts": _vt_stream_time.time(), "data": best}
-        return jsonify({"status": True, **best})
-
-    fallback_vid = yt_debug.get("vid") or video_id
-    if fallback_vid:
-        res_vid = {"media_url": "", "provider": "ytmusic-embed", "videoId": fallback_vid, "isHls": False}
-        STREAM_RESOLVE_CACHE[cache_key] = {"ts": _vt_stream_time.time(), "data": res_vid}
-        return jsonify({"status": True, **res_vid})
+    resolved = provider_fallback.resolve_stream(
+        title=title,
+        artist=artist,
+        duration_sec=target_dur,
+        video_id=video_id,
+        query=query,
+    )
+    if resolved:
+        return jsonify({"status": True, **resolved})
 
     return jsonify({
         "status": False,
         "error": "No stream found",
         "videoId": "",
-        "yt_err": yt_debug.get("err", "") if request.args.get("debug") else "",
     }), 404
+
+
+@app.route("/api/providers/health")
+def providers_health_api():
+    return jsonify({
+        "status": True,
+        "providers": provider_registry.check_all_health(timeout_sec=5.0),
+        "runtime": provider_registry.health_monitor.summary(),
+    })
+
+
+@app.route("/api/metadata/search")
+def metadata_search_api():
+    q = (request.args.get("q") or request.args.get("query") or "").strip()
+    kind = (request.args.get("type") or "track").strip().lower()
+    limit = min(25, max(1, int(request.args.get("limit") or 10)))
+    if not q:
+        return jsonify({"status": False, "error": "q is required"}), 400
+    if kind == "artist":
+        return jsonify({"status": True, "type": "artist", "results": metadata_resolver.search_artists(q, limit=limit)})
+    if kind == "album":
+        return jsonify({"status": True, "type": "album", "results": metadata_resolver.search_albums(q, limit=limit)})
+    tracks = metadata_resolver.search_tracks(q, limit=limit)
+    return jsonify({"status": True, "type": "track", "results": [t.to_legacy_dict() for t in tracks]})
+
+
+@app.route("/api/metadata/artist/<mbid>/discography")
+def metadata_artist_discography_api(mbid: str):
+    limit = min(50, max(1, int(request.args.get("limit") or 20)))
+    items = metadata_resolver.get_artist_discography(mbid, limit=limit)
+    return jsonify({"status": True, "mbid": mbid, "discography": items})
 
 
 @app.route("/api/health")

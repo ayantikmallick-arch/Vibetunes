@@ -2514,6 +2514,19 @@
       outline-offset: 2px;
     }
 
+    .song-art-img, .deck-thumb, #npThumbImg {
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+    }
+
+    .song-card, .playlist-card, .quick-pick-item {
+      transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .ctrl-btn, .icon-btn, .song-play-btn, .mobile-row-play-btn, .search-sugg-play-btn {
+      transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
     button:active:not(:disabled),
     a.btn-primary:active,
     a.btn-secondary:active,
@@ -4940,14 +4953,64 @@
       }
     }
 
+    function _setWebBuffering(on) {
+      const sp = document.getElementById('webPlaySpinSvg');
+      const p = document.getElementById('playIconSvg');
+      const pa = document.getElementById('pauseIconSvg');
+      if (on) {
+        if (sp) sp.style.display = 'inline-block';
+      } else {
+        if (sp) sp.style.display = 'none';
+        if (p) p.style.display = (audio && !audio.paused) ? 'none' : 'block';
+        if (pa) pa.style.display = (audio && !audio.paused) ? 'block' : 'none';
+      }
+    }
+
+    audio.addEventListener('waiting', () => { if (audio.src) _setWebBuffering(true); });
+    audio.addEventListener('playing', () => _setWebBuffering(false));
+    audio.addEventListener('canplay', () => _setWebBuffering(false));
+
     audio.addEventListener('play', () => {
+      _setWebBuffering(false);
       document.getElementById('playIconSvg').style.display = 'none';
       document.getElementById('pauseIconSvg').style.display = 'block';
     });
 
     audio.addEventListener('pause', () => {
+      _setWebBuffering(false);
       document.getElementById('playIconSvg').style.display = 'block';
       document.getElementById('pauseIconSvg').style.display = 'none';
+    });
+
+    audio.addEventListener('error', () => {
+      _setWebBuffering(false);
+      if (!audio.src || !activeTrack || usingYtPlayer) return;
+      if (!activeTrack._retriedWebStream) {
+        activeTrack._retriedWebStream = true;
+        const failed = activeTrack;
+        const t = failed.song || failed.title || '';
+        const a = failed.primary_artists || failed.singers || '';
+        const dur = parseInt(failed.duration || 0) || 0;
+        fetch(`/api/stream/resolve?title=${encodeURIComponent(t)}&artist=${encodeURIComponent(a)}&videoId=${encodeURIComponent(failed.videoId || '')}&duration=${dur}`)
+          .then(r => r.json())
+          .then(data => {
+            if (activeTrack !== failed) return;
+            if (data && data.status && data.media_url && data.media_url !== failed.media_url) {
+              failed.media_url = data.media_url;
+              mountAndPlayTrack(failed, true, true);
+            } else if (data && data.videoId) {
+              failed.videoId = data.videoId;
+              activateWebYtTrack(failed);
+            } else {
+              showToast('Playback error: unable to load stream');
+            }
+          })
+          .catch(() => {
+            if (activeTrack === failed) showToast('Playback error: unable to load stream');
+          });
+      } else {
+        showToast('Playback error: unable to load stream');
+      }
     });
 
     audio.addEventListener('timeupdate', () => {
