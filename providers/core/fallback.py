@@ -74,6 +74,8 @@ class ProviderFallback:
                         elif res.media_url and sc > direct_sc:
                             direct_sc = sc
                             direct_track = res
+                            if sc >= 95:
+                                break
                     except Exception:
                         self.registry.health_monitor.record_failure(name)
             except Exception:

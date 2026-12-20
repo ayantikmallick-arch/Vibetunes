@@ -282,13 +282,18 @@ class VibeTunesAPI {
 
     const resolvePromise = (async () => {
       try {
-        const url = await Promise.any([
-          withDeadline(raceList(() => this._fetchJioSaavnDirect(q, sig)), 2000),
-          withDeadline(raceList(() => this._fetchJioSaavn(q, sig)), 2000),
-          withDeadline(raceList(() => this._fetchGaana(q, sig)), 2500),
-          withDeadline(raceList(() => this._fetchUnifiedBackend(q, sig)), 2500),
-          withDeadline(resolveViaBackend(), 7500)
-        ]);
+        const fastCalls = [
+          withDeadline(raceList(() => this._fetchJioSaavnDirect(q, sig)), 1500),
+          withDeadline(raceList(() => this._fetchJioSaavn(q, sig)), 1500),
+          withDeadline(raceList(() => this._fetchUnifiedBackend(q, sig)), 1800)
+        ];
+        if (!videoId) {
+          fastCalls.push(withDeadline(raceList(() => this._fetchGaana(q, sig)), 1000));
+          fastCalls.push(withDeadline(resolveViaBackend(), 3800));
+        } else {
+          fastCalls.push(withDeadline(resolveViaBackend(), 1500));
+        }
+        const url = await Promise.any(fastCalls);
         if (url) this._resolvedStreamCache.set(cacheKey, { ts: Date.now(), url });
         return url;
       } catch (_) {

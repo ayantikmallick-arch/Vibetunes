@@ -299,6 +299,7 @@ public class MediaPlaybackService extends Service {
             return START_STICKY;
         } else if (ACTION_STOP_NATIVE.equals(action)) {
             releaseNativePlayer();
+            abandonPlaybackAudioFocus();
             return START_STICKY;
         } else if (ACTION_PRELOAD_NEXT.equals(action)) {
             nextUrl = intent.getStringExtra("url") != null ? intent.getStringExtra("url") : "";
@@ -334,7 +335,6 @@ public class MediaPlaybackService extends Service {
             if (pos >= 0) currentPositionMs = pos;
             if (currentIsPlaying) {
                 acquireLocks();
-                requestPlaybackAudioFocus();
             } else {
                 releaseLocks();
             }

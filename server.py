@@ -1472,7 +1472,7 @@ def yt_player_bridge():
 </head><body><div id="p"></div>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
-var player=null,ready=false,pendingVid={json.dumps(vid)},curr=0,dur=0;
+var player=null,ready=false,pendingVid={json.dumps(vid)},pendingCmd=null,curr=0,dur=0;
 function post(evt,extra){{try{{window.parent.postMessage(Object.assign({{type:'vt-yt',event:evt}},extra||{{}}),'*');}}catch(e){{}}}}
 function onYouTubeIframeAPIReady(){{
   player=new YT.Player('p',{{
@@ -1480,7 +1480,14 @@ function onYouTubeIframeAPIReady(){{
     videoId:pendingVid||'',
     playerVars:{{autoplay:1,controls:0,playsinline:1,rel:0,modestbranding:1,fs:0,origin:window.location.origin}},
     events:{{
-      onReady:function(e){{ready=true;if(pendingVid){{e.target.playVideo();}}post('ready');}},
+      onReady:function(e){{
+        ready=true;
+        if(pendingVid){{e.target.loadVideoById(pendingVid);e.target.playVideo();}}
+        if(pendingCmd==='play')e.target.playVideo();
+        else if(pendingCmd==='pause')e.target.pauseVideo();
+        pendingCmd=null;
+        post('ready');
+      }},
       onStateChange:function(e){{post('state',{{state:e.data}});}},
       onError:function(e){{post('error',{{code:e.data}});}}
     }}
@@ -1495,10 +1502,14 @@ setInterval(function(){{
 window.addEventListener('message',function(ev){{
   var d=ev.data;
   if(!d||d.type!=='vt-yt-cmd')return;
-  if(d.cmd==='load'&&d.videoId){{pendingVid=d.videoId;if(player&&ready){{player.loadVideoById(d.videoId);player.playVideo();}}}}
+  if(d.cmd==='load'&&d.videoId){{
+    pendingVid=d.videoId;
+    pendingCmd='play';
+    if(player&&ready){{player.loadVideoById(d.videoId);player.playVideo();}}
+  }}
+  else if(d.cmd==='play'){{pendingCmd='play';if(player&&ready)player.playVideo();}}
+  else if(d.cmd==='pause'){{pendingCmd='pause';if(player&&ready)player.pauseVideo();}}
   else if(!player||!ready)return;
-  else if(d.cmd==='play')player.playVideo();
-  else if(d.cmd==='pause')player.pauseVideo();
   else if(d.cmd==='seek'&&typeof d.sec==='number')player.seekTo(d.sec,true);
   else if(d.cmd==='volume'&&typeof d.vol==='number')player.setVolume(d.vol);
 }});
