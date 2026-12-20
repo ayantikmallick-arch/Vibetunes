@@ -10,11 +10,11 @@ VibeTunes is an open-source music streaming and discovery application for **Web*
 
 ---
 
-## Live Application & Downloads (v1.0.0 — First Release)
+## Live Application & Downloads (Latest: v1.0.1)
 
 * **Live Web App:** [https://vibetunes-six.vercel.app/](https://vibetunes-six.vercel.app/)
 * **Web Music Player:** [https://vibetunes-six.vercel.app/app](https://vibetunes-six.vercel.app/app)
-* **Android APK (v1.0.0):** [Download `vibetunes.apk`](https://github.com/ayantikmallick-arch/Vibetunes/releases/latest/download/vibetunes.apk)
+* **Android APK (v1.0.1):** [Download `vibetunes.apk`](https://github.com/ayantikmallick-arch/Vibetunes/releases/latest/download/vibetunes.apk)
 * **Windows Installer:** [Download `VibeTunesSetup.exe`](https://github.com/ayantikmallick-arch/VibetunesWindows/releases/latest/download/VibeTunesSetup.exe) ([Windows Repo](https://github.com/ayantikmallick-arch/VibetunesWindows))
 * **GitHub Releases:** [View Releases](https://github.com/ayantikmallick-arch/Vibetunes/releases)
 
@@ -37,7 +37,7 @@ VibeTunes is an open-source music streaming and discovery application for **Web*
 | Attribute | Specification |
 |---|---|
 | **Package Name** | `Vibetunes.music` |
-| **Version** | `1.0.0` |
+| **Version** | `1.0.1` |
 | **Target SDK** | Android 14 (API 34) |
 | **Minimum SDK** | Android 7.0 (API 24) |
 | **Architecture** | Universal (ARM, ARM64, x86, x86_64) |
