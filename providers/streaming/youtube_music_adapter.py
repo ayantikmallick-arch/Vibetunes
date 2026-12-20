@@ -14,6 +14,10 @@ from ..core.track_matcher import TrackMatcher, clean_track_title
 class YouTubeMusicProvider(StreamingProvider):
     name = "youtube-music"
 
+    def __init__(self, cache_ttl: int = 600) -> None:
+        self._cache_ttl = cache_ttl
+        self._search_cache: Dict[str, tuple[float, List[Track]]] = {}
+
     def get_capabilities(self) -> ProviderCapabilities:
         return ProviderCapabilities(
             metadata_search=True,
@@ -51,13 +55,21 @@ class YouTubeMusicProvider(StreamingProvider):
     def search_tracks(self, query: str, limit: int = 10) -> List[Track]:
         if not query or not query.strip():
             return []
+        clean_q = query.strip()
+        key = f"{clean_q.lower()}:{limit}"
+        now = time.time()
+        cached = self._search_cache.get(key)
+        if cached and (now - cached[0] < self._cache_ttl):
+            return cached[1]
         try:
-            items = ytmusic_client.search_songs(query.strip(), limit=limit) or []
+            items = ytmusic_client.search_songs(clean_q, limit=limit) or []
             out: List[Track] = []
             for item in items:
                 t = self._to_track(item, self.name)
                 if t:
                     out.append(t)
+            if out:
+                self._search_cache[key] = (now, out)
             return out
         except Exception:
             return []
