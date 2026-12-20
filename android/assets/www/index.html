@@ -4086,12 +4086,15 @@
         prefetchUpcomingQueue(track);
         loadApkLyrics(track);
         syncApkMediaNotification();
+        if (typeof saveResumeState === 'function') saveResumeState(true);
       }, 0);
+      window.__vtPendingBootResume = null;
       playApkYtVideo(track.videoId);
     }
 
     function playTrack(track) {
       if (!track) return false;
+      window.__vtPendingBootResume = null;
       if (isTrackCurrentlyPlaying(track)) {
         return false;
       }
@@ -4100,8 +4103,16 @@
 
       const resolveGen = ++window.__vtPlayResolveGen;
 
-      // Resolve stream BEFORE changing currentTrack or the playing banner if media_url is missing
+      // Resolve stream if media_url is missing, showing immediate banner feedback
       if (!track.media_url) {
+        const barEl = document.getElementById('playerBar');
+        if (barEl) barEl.classList.add('active');
+        const ptEl = document.getElementById('playerTitle');
+        const paEl = document.getElementById('playerArtist');
+        const pcEl = document.getElementById('playerCover');
+        if (ptEl) ptEl.textContent = track.title || track.song || 'Untitled';
+        if (paEl) paEl.textContent = track.artist || track.primary_artists || track.singers || 'Artist';
+        if (pcEl) pcEl.src = track.image || './static/fallback_cover.svg';
         if (window.vibetunesApi && typeof window.vibetunesApi.resolvePlayableStream === 'function') {
           setBottomPlayLoading(true);
           window.vibetunesApi.resolvePlayableStream(track)
@@ -5877,6 +5888,7 @@
 
     function handleAccountAuthAction() {
       if (apkCurrentUser) {
+        try { localStorage.setItem('vibetunes_last_account_profile', JSON.stringify(apkCurrentUser)); } catch (e) {}
         if (apkFirebaseReady && window.firebase) {
           try { firebase.auth().signOut(); } catch (e) {}
         }
@@ -5887,7 +5899,7 @@
         }
         updateApkAuthButton();
         renderAccountView();
-        if (window.AndroidBridge && window.AndroidBridge.showToast) window.AndroidBridge.showToast('Signed out');
+        if (window.AndroidBridge && window.AndroidBridge.showToast) window.AndroidBridge.showToast('Signed out (history & data preserved)');
         return;
       }
       handleAuthClick();
@@ -6763,9 +6775,9 @@
     }
 
     function confirmDeleteAccount() {
-      openVtHubModal('Delete Account?', `
-        <div class="vt-row-sub" style="white-space:normal;">This removes your local VibeTunes profile, playlists, and preferences from this device.</div>
-        <button type="button" class="vt-btn-danger" onclick="localStorage.clear();apkCurrentUser=null;closeVtHubModal();renderAccountView();if(typeof showToast==='function')showToast('Account data removed');">Confirm Delete</button>
+      openVtHubModal('Remove Local Profile?', `
+        <div class="vt-row-sub" style="white-space:normal;">Signs out your profile on this device while keeping your listening history, liked songs, and playlists intact.</div>
+        <button type="button" class="vt-btn-danger" onclick="localStorage.removeItem('vibetunes_apk_user');apkCurrentUser=null;updateApkAuthButton();closeVtHubModal();renderAccountView();if(typeof showToast==='function')showToast('Signed out (history preserved)');">Confirm</button>
       `);
     }
 
@@ -6777,14 +6789,18 @@
         vtLastResumeSaveAt = now;
         const curTime = (typeof apkUsingNativePlayer !== 'undefined' && apkUsingNativePlayer)
           ? (typeof apkNativePosition !== 'undefined' ? apkNativePosition : 0)
-          : (audioEl && isFinite(audioEl.currentTime) ? audioEl.currentTime : 0);
-        const isPlaying = (typeof apkUsingNativePlayer !== 'undefined' && apkUsingNativePlayer)
+          : (typeof apkUsingYtPlayer !== 'undefined' && apkUsingYtPlayer)
+            ? (typeof apkYtCurrSec !== 'undefined' ? apkYtCurrSec : 0)
+            : (audioEl && isFinite(audioEl.currentTime) ? audioEl.currentTime : 0);
+        const isPlayingNow = (typeof apkUsingNativePlayer !== 'undefined' && apkUsingNativePlayer)
           ? !!apkNativeIsPlaying
-          : (audioEl && !audioEl.paused);
+          : (typeof apkUsingYtPlayer !== 'undefined' && apkUsingYtPlayer)
+            ? !!apkYtIsPlaying
+            : (audioEl && !audioEl.paused);
         const state = {
           track: currentTrack,
           time: curTime,
-          wasPlaying: isPlaying,
+          wasPlaying: isPlayingNow,
           playlistQueue: force ? (playlistQueue || []).slice(0, 15) : [],
           currentQueueIndex: currentQueueIndex || 0,
           updatedAt: now
@@ -6805,7 +6821,7 @@
           || (window.AndroidBridge && window.AndroidBridge.getPersistentValue ? window.AndroidBridge.getPersistentValue(VT_RESUME_KEY) : '');
         if (!raw) return;
         const st = JSON.parse(raw);
-        if (!st || !st.track || !st.track.media_url) return;
+        if (!st || !st.track || (!st.track.media_url && !st.track.videoId)) return;
         currentTrack = st.track;
         if (Array.isArray(st.playlistQueue) && st.playlistQueue.length) {
           playlistQueue = st.playlistQueue;

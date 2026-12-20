@@ -3133,6 +3133,10 @@
     }
 
     function handleSignOut() {
+      try {
+        const u = localStorage.getItem('vibetimes_user');
+        if (u) localStorage.setItem('vibetimes_last_account_profile', u);
+      } catch (e) {}
       localStorage.removeItem('vibetimes_user');
       try { if (window.firebase && firebase.apps && firebase.apps.length) firebase.auth().signOut(); } catch (e) {}
       window.location.reload();
