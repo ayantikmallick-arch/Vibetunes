@@ -4306,8 +4306,23 @@
         return;
       }
       if (apkUsingYtPlayer && apkYtPlayer) {
-        if (apkYtIsPlaying) apkYtPlayer.pauseVideo();
-        else apkYtPlayer.playVideo();
+        if (apkYtIsPlaying) {
+          apkYtIsPlaying = false;
+          isPlaying = false;
+          updatePlayPauseIcons();
+          syncApkPlayingIndicators();
+          apkYtPlayer.pauseVideo();
+        } else {
+          apkYtIsPlaying = true;
+          isPlaying = true;
+          updatePlayPauseIcons();
+          syncApkPlayingIndicators();
+          apkYtPlayer.playVideo();
+        }
+        return;
+      }
+      if (!audioEl.src || audioEl.src === window.location.href) {
+        playTrack(currentTrack);
         return;
       }
       if (audioEl.paused) {
@@ -4327,17 +4342,20 @@
 
     function updatePlayPauseIcons() {
       const btn = document.getElementById('playerPlayPauseBtn');
-      const npBtn = document.getElementById('npPlayBtn');
-      if (btn) btn.classList.toggle('is-playing', !!isPlaying && !window.__vtStreamLoading);
-      if (npBtn) npBtn.classList.toggle('is-playing', !!isPlaying && !window.__vtStreamLoading);
+      const npPlay = document.getElementById('apkNpPlaySvg');
+      const npPause = document.getElementById('apkNpPauseSvg');
+      const playingNow = !!isPlaying && !window.__vtStreamLoading;
+      if (btn) btn.classList.toggle('is-playing', playingNow);
+      if (npPlay) npPlay.style.display = playingNow ? 'none' : 'block';
+      if (npPause) npPause.style.display = playingNow ? 'block' : 'none';
       if (window.__vtStreamLoading) {
         if (btn) btn.innerHTML = '<span class="vt-btn-spinner"></span>';
         return;
       }
       if (isPlaying) {
-        btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>';
+        if (btn) btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>';
       } else {
-        btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>';
+        if (btn) btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>';
       }
     }
 
@@ -5308,6 +5326,20 @@
         if (d.event === 'time') {
           if (typeof d.curr === 'number') apkYtCurrSec = d.curr;
           if (typeof d.dur === 'number') apkYtDurSec = d.dur;
+          if (apkYtDurSec > 0) {
+            const pct = (apkYtCurrSec / apkYtDurSec) * 100;
+            const s = document.getElementById('apkNpSlider');
+            const c = document.getElementById('apkNpCur');
+            const t = document.getElementById('apkNpTot');
+            const barProg = document.getElementById('progressFill');
+            if (s) s.value = pct;
+            if (c) c.textContent = formatTime(apkYtCurrSec);
+            if (t) t.textContent = formatTime(apkYtDurSec);
+            if (barProg) barProg.style.width = `${pct}%`;
+            if (typeof updateApkLyricsTimeline === 'function') updateApkLyricsTimeline(apkYtCurrSec);
+            if (typeof check20sNextPreload === 'function') check20sNextPreload(apkYtCurrSec, apkYtDurSec);
+            if (typeof saveResumeState === 'function') saveResumeState(false);
+          }
         } else if (d.event === 'state') {
           if (d.state === 1) {
             apkYtIsPlaying = true;

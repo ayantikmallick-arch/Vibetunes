@@ -4900,8 +4900,12 @@
         else ytPlayer.playVideo();
         return;
       }
+      if ((!audio.src || audio.src === window.location.href) && activeTrack) {
+        mountAndPlayTrack(activeTrack, true);
+        return;
+      }
       if (audio.paused) {
-        audio.play();
+        audio.play().catch(() => {});
       } else {
         audio.pause();
       }
