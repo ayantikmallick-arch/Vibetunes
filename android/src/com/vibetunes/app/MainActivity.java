@@ -550,7 +550,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (isFinishing()) {
+        if (isFinishing() && (!isBackgroundPlayAllowed(this) || !MediaPlaybackService.isNativePlaying())) {
             try {
                 stopService(new Intent(this, MediaPlaybackService.class));
             } catch (Exception ignored) {}

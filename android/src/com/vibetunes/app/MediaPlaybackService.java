@@ -879,6 +879,7 @@ public class MediaPlaybackService extends Service {
     private void releaseNativePlayer() {
         playbackGen.incrementAndGet();
         usingNativePlayer = false;
+        sNativePlaying = false;
         nativePrepared = false;
         mainHandler.removeCallbacks(progressTicker);
         if (mediaPlayer != null) {
@@ -1090,8 +1091,22 @@ public class MediaPlaybackService extends Service {
         }
     }
 
+    private void persistNativePositionForResume() {
+        try {
+            if (!usingNativePlayer || currentPositionMs <= 1000) return;
+            android.content.SharedPreferences prefs = getSharedPreferences("vibetunes_prefs", MODE_PRIVATE);
+            String raw = prefs.getString("vt_resume_state_v1", "");
+            if (raw == null || raw.isEmpty()) return;
+            org.json.JSONObject obj = new org.json.JSONObject(raw);
+            obj.put("time", currentPositionMs / 1000.0);
+            obj.put("updatedAt", System.currentTimeMillis());
+            prefs.edit().putString("vt_resume_state_v1", obj.toString()).commit();
+        } catch (Exception ignored) {}
+    }
+
     @Override
     public void onTaskRemoved(Intent rootIntent) {
+        persistNativePositionForResume();
         // If playback is active or paused with a loaded track (e.g., paused for background sound), keep service & notification alive
         if ((usingNativePlayer || currentIsPlaying) && ((!lastStreamUrl.isEmpty()) || (!currentTitle.isEmpty())) && MainActivity.isBackgroundPlayAllowed(this)) {
             updateSessionAndNotification();

@@ -2971,7 +2971,7 @@
 
       <div class="apk-np-controls">
         <div>
-          <input type="range" class="apk-np-slider" id="apkNpSlider" min="0" max="100" value="0" oninput="handleApkNpSeek(this.value)">
+          <input type="range" class="apk-np-slider" id="apkNpSlider" min="0" max="100" value="0" onpointerdown="window.__vtDraggingSlider=true" ontouchstart="window.__vtDraggingSlider=true" onmousedown="window.__vtDraggingSlider=true" oninput="handleApkNpSliderPreview(this.value)" onchange="window.__vtDraggingSlider=false;handleApkNpSeek(this.value)">
           <div class="apk-np-times"><span id="apkNpCur">0:00</span><span id="apkNpTot">0:00</span></div>
         </div>
         <div class="apk-np-btns">
@@ -3937,8 +3937,8 @@
       const s = document.getElementById('apkNpSlider');
       const c = document.getElementById('apkNpCur');
       const t = document.getElementById('apkNpTot');
-      if (apkNativeDuration > 0 && s) s.value = (apkNativePosition / apkNativeDuration) * 100;
-      if (c) c.textContent = formatApkDuration(apkNativePosition) || '0:00';
+      if (apkNativeDuration > 0 && s && !window.__vtDraggingSlider) s.value = (apkNativePosition / apkNativeDuration) * 100;
+      if (c && !window.__vtDraggingSlider) c.textContent = formatApkDuration(apkNativePosition) || '0:00';
       if (t && apkNativeDuration > 0) t.textContent = formatApkDuration(apkNativeDuration) || '0:00';
       const barProg = document.getElementById('progressFill');
       if (barProg && apkNativeDuration > 0) barProg.style.width = ((apkNativePosition / apkNativeDuration) * 100) + '%';
@@ -4306,17 +4306,17 @@
         window.__vtPendingBootResume = null;
         const resumeTrack = pending.track || currentTrack;
         const resumeSec = Number(pending.time || 0);
-        playTrack(resumeTrack);
         if (resumeSec > 1) {
-          if (apkUsingNativePlayer) {
-            window.__vtPendingNativeSeekSec = resumeSec;
-          } else {
-            setTimeout(() => {
-              if (audioEl && isFinite(audioEl.duration) && resumeSec < audioEl.duration) {
-                audioEl.currentTime = resumeSec;
-              }
-            }, 650);
-          }
+          window.__vtPendingNativeSeekSec = resumeSec;
+          window.__vtPendingYtSeekSec = resumeSec;
+        }
+        playTrack(resumeTrack);
+        if (resumeSec > 1 && !apkUsingNativePlayer && !apkUsingYtPlayer) {
+          setTimeout(() => {
+            if (audioEl && isFinite(audioEl.duration) && resumeSec < audioEl.duration) {
+              audioEl.currentTime = resumeSec;
+            }
+          }, 650);
         }
         return;
       }
@@ -5390,8 +5390,8 @@
               const c = document.getElementById('apkNpCur');
               const t = document.getElementById('apkNpTot');
               const barProg = document.getElementById('progressFill');
-              if (s) s.value = pct;
-              if (c) c.textContent = formatTime(apkYtCurrSec);
+              if (s && !window.__vtDraggingSlider) s.value = pct;
+              if (c && !window.__vtDraggingSlider) c.textContent = formatTime(apkYtCurrSec);
               if (t) t.textContent = formatTime(apkYtDurSec);
               if (barProg) barProg.style.width = `${pct}%`;
               if (typeof updateApkLyricsTimeline === 'function') updateApkLyricsTimeline(apkYtCurrSec);
@@ -5404,6 +5404,11 @@
             setBottomPlayLoading(false);
             apkYtIsPlaying = true;
             isPlaying = true;
+            if (window.__vtPendingYtSeekSec && window.__vtPendingYtSeekSec > 1) {
+              const ytSeekTarget = window.__vtPendingYtSeekSec;
+              window.__vtPendingYtSeekSec = 0;
+              setTimeout(() => { if (apkYtPlayer) apkYtPlayer.seekTo(ytSeekTarget, true); }, 250);
+            }
             if (window.AndroidBridge && window.AndroidBridge.acquireWakeLock) {
               try { window.AndroidBridge.acquireWakeLock(); } catch (e) {}
             }
@@ -5566,18 +5571,33 @@
       }
     }
 
+    function handleApkNpSliderPreview(val) {
+      const pct = Math.max(0, Math.min(100, parseFloat(val) || 0));
+      const c = document.getElementById('apkNpCur');
+      const dur = apkUsingNativePlayer ? apkNativeDuration : (apkUsingYtPlayer ? apkYtDurSec : (audioEl ? audioEl.duration : 0));
+      if (c && dur > 0) c.textContent = formatApkDuration((pct / 100) * dur) || '0:00';
+    }
+
     function handleApkNpSeek(val) {
+      window.__vtDraggingSlider = false;
+      const pct = Math.max(0, Math.min(100, parseFloat(val) || 0));
       if (apkUsingNativePlayer && window.AndroidBridge && window.AndroidBridge.seekNativeAudio && apkNativeDuration > 0) {
-        window.AndroidBridge.seekNativeAudio(Math.round((parseFloat(val) / 100) * apkNativeDuration * 1000));
+        const targetSec = (pct / 100) * apkNativeDuration;
+        apkNativePosition = targetSec;
+        window.AndroidBridge.seekNativeAudio(Math.round(targetSec * 1000));
         return;
       }
       if (apkUsingYtPlayer && apkYtPlayer && typeof apkYtPlayer.getDuration === "function") {
         const dur = apkYtPlayer.getDuration();
-        if (dur) apkYtPlayer.seekTo((parseFloat(val) / 100) * dur, true);
+        if (dur > 0) {
+          const targetSec = (pct / 100) * dur;
+          apkYtCurrSec = targetSec;
+          apkYtPlayer.seekTo(targetSec, true);
+        }
         return;
       }
       if (audioEl && audioEl.duration) {
-        audioEl.currentTime = (parseFloat(val) / 100) * audioEl.duration;
+        audioEl.currentTime = (pct / 100) * audioEl.duration;
       }
     }
 
@@ -5605,8 +5625,8 @@
         const s = document.getElementById('apkNpSlider');
         const c = document.getElementById('apkNpCur');
         const t = document.getElementById('apkNpTot');
-        if (audioEl.duration && s) s.value = (audioEl.currentTime / audioEl.duration) * 100;
-        if (c) c.textContent = formatApkDuration(audioEl.currentTime || 0) || '0:00';
+        if (audioEl.duration && s && !window.__vtDraggingSlider) s.value = (audioEl.currentTime / audioEl.duration) * 100;
+        if (c && !window.__vtDraggingSlider) c.textContent = formatApkDuration(audioEl.currentTime || 0) || '0:00';
         if (t && audioEl.duration) t.textContent = formatApkDuration(audioEl.duration) || '0:00';
         updateApkLyricsTimeline(audioEl.currentTime || 0);
         if (audioEl.duration && currentTrack && !currentTrack._notifDurSynced) { currentTrack._notifDurSynced = true; syncApkMediaNotification(); }
@@ -6890,6 +6910,16 @@
 
         // Restore UI in paused state so user explicitly taps Play (never auto-plays on launch)
         window.__vtPendingBootResume = { track: st.track, time: st.time || 0 };
+        const savedDur = parseInt(st.track.duration || 0) || 0;
+        const savedTime = Number(st.time || 0);
+        if (savedTime > 0 && savedDur > 0) {
+          const s = document.getElementById('apkNpSlider');
+          const c = document.getElementById('apkNpCur');
+          const t = document.getElementById('apkNpTot');
+          if (s) s.value = Math.min(100, (savedTime / savedDur) * 100);
+          if (c) c.textContent = formatApkDuration(savedTime) || '0:00';
+          if (t) t.textContent = formatApkDuration(savedDur) || '0:00';
+        }
         isPlaying = false;
         apkNativeIsPlaying = false;
         apkUsingNativePlayer = false;
