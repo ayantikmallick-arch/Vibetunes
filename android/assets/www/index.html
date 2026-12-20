@@ -3170,7 +3170,7 @@
     <div id="artistProfileSongsList" style="display:flex;flex-direction:column;padding:6px 0 24px;"></div>
   </div>
 
-  <div id="ytFallbackHost" style="position:fixed;width:1px;height:1px;opacity:0.001;pointer-events:none;bottom:0;right:0;z-index:-1;"></div>
+  <div id="ytFallbackHost" style="position:fixed;width:200px;height:200px;opacity:0.001;pointer-events:none;bottom:0;right:0;z-index:-1;"></div>
   <audio id="vibeAudio" preload="auto"></audio>
 
 
@@ -5283,99 +5283,116 @@
     }
   
 
-    // Universal YT Fallback Audio Engine for APK
+    // Universal YT Fallback Audio Engine for APK (hosted via HTTPS origin bridge to avoid file:// embed blocks)
     let apkYtPlayer = null;
-    let apkYtApiReady = false;
+    let apkYtIframe = null;
+    let apkYtCurrSec = 0;
+    let apkYtDurSec = 0;
     let apkUsingYtPlayer = false;
     let apkYtIsPlaying = false;
     let apkYtPollTimer = null;
-    let apkPendingYtVid = null;
 
-    window.onYouTubeIframeAPIReady = function() {
-      apkYtApiReady = true;
-      if (apkPendingYtVid) {
-        const vid = apkPendingYtVid;
-        apkPendingYtVid = null;
-        playApkYtVideo(vid);
-      }
-    };
+    function _sendYtBridgeCmd(cmd, extra) {
+      try {
+        if (apkYtIframe && apkYtIframe.contentWindow) {
+          apkYtIframe.contentWindow.postMessage(Object.assign({ type: 'vt-yt-cmd', cmd }, extra || {}), '*');
+        }
+      } catch (e) {}
+    }
+
+    if (!window.__vtYtBridgeBound) {
+      window.__vtYtBridgeBound = true;
+      window.addEventListener('message', (ev) => {
+        const d = ev.data;
+        if (!d || d.type !== 'vt-yt' || !apkUsingYtPlayer) return;
+        if (d.event === 'time') {
+          if (typeof d.curr === 'number') apkYtCurrSec = d.curr;
+          if (typeof d.dur === 'number') apkYtDurSec = d.dur;
+        } else if (d.event === 'state') {
+          if (d.state === 1) {
+            apkYtIsPlaying = true;
+            isPlaying = true;
+            if (window.AndroidBridge && window.AndroidBridge.acquireWakeLock) {
+              try { window.AndroidBridge.acquireWakeLock(); } catch (e) {}
+            }
+            updatePlayPauseIcons();
+            syncApkPlayingIndicators();
+            syncApkMediaNotification();
+          } else if (d.state === 2) {
+            apkYtIsPlaying = false;
+            isPlaying = false;
+            updatePlayPauseIcons();
+            syncApkPlayingIndicators();
+            syncApkMediaNotification();
+          } else if (d.state === 0) {
+            apkYtIsPlaying = false;
+            playNextTrack();
+          }
+        } else if (d.event === 'error') {
+          apkYtIsPlaying = false;
+          isPlaying = false;
+          updatePlayPauseIcons();
+          if (currentTrack && !currentTrack._ytErrRetried && window.vibetunesApi && window.vibetunesApi.resolvePlayableStream) {
+            currentTrack._ytErrRetried = true;
+            const retryTr = { ...currentTrack, videoId: '' };
+            window.vibetunesApi.resolvePlayableStream(retryTr).then(u => {
+              if (u) {
+                currentTrack.media_url = u;
+                currentTrack.isHls = u.includes('.m3u8');
+                playTrack(currentTrack);
+              } else if (window.AndroidBridge && window.AndroidBridge.showToast) {
+                window.AndroidBridge.showToast('Audio stream unavailable for this track');
+              }
+            }).catch(() => {});
+            return;
+          }
+          if (window.AndroidBridge && window.AndroidBridge.showToast) {
+            window.AndroidBridge.showToast('Audio stream unavailable for this track');
+          }
+        }
+      });
+    }
 
     function stopApkYtPlayer() {
       apkUsingYtPlayer = false;
       apkYtIsPlaying = false;
+      apkYtCurrSec = 0;
+      apkYtDurSec = 0;
       if (apkYtPollTimer) { clearInterval(apkYtPollTimer); apkYtPollTimer = null; }
-      if (apkYtPlayer && typeof apkYtPlayer.pauseVideo === 'function') {
-        try { apkYtPlayer.pauseVideo(); } catch (e) {}
-      }
+      _sendYtBridgeCmd('pause');
     }
 
     function playApkYtVideo(videoId) {
       if (!videoId) return;
       try { audioEl.pause(); } catch (e) {}
       apkUsingYtPlayer = true;
-      if (!apkYtApiReady || typeof YT === 'undefined' || !YT.Player) {
-        apkPendingYtVid = videoId;
-        return;
-      }
+      apkYtCurrSec = 0;
+      apkYtDurSec = 0;
+
       if (!apkYtPlayer) {
-        apkYtPlayer = new YT.Player('ytFallbackHost', {
-          height: '1',
-          width: '1',
-          host: 'https://www.youtube-nocookie.com',
-          videoId: videoId,
-          playerVars: { autoplay: 1, controls: 0, playsinline: 1, rel: 0, modestbranding: 1, fs: 0 },
-          events: {
-            onReady: (ev) => {
-              ev.target.playVideo();
-            },
-            onStateChange: (ev) => {
-              if (ev.data === YT.PlayerState.PLAYING) {
-                apkYtIsPlaying = true;
-                isPlaying = true;
-                if (window.AndroidBridge && window.AndroidBridge.acquireWakeLock) {
-                  try { window.AndroidBridge.acquireWakeLock(); } catch (e) {}
-                }
-                updatePlayPauseIcons();
-                syncApkPlayingIndicators();
-                syncApkMediaNotification();
-              } else if (ev.data === YT.PlayerState.PAUSED) {
-                apkYtIsPlaying = false;
-                isPlaying = false;
-                updatePlayPauseIcons();
-                syncApkPlayingIndicators();
-                syncApkMediaNotification();
-              } else if (ev.data === YT.PlayerState.ENDED) {
-                apkYtIsPlaying = false;
-                playNextTrack();
-              }
-            },
-            onError: () => {
-              apkYtIsPlaying = false;
-              isPlaying = false;
-              updatePlayPauseIcons();
-              if (currentTrack && !currentTrack._ytErrRetried && window.vibetunesApi && window.vibetunesApi.resolvePlayableStream) {
-                currentTrack._ytErrRetried = true;
-                const retryTr = { ...currentTrack, videoId: '' };
-                window.vibetunesApi.resolvePlayableStream(retryTr).then(u => {
-                  if (u) {
-                    currentTrack.media_url = u;
-                    currentTrack.isHls = u.includes('.m3u8');
-                    playTrack(currentTrack);
-                  } else if (window.AndroidBridge && window.AndroidBridge.showToast) {
-                    window.AndroidBridge.showToast('Audio stream unavailable for this track');
-                  }
-                }).catch(() => {});
-                return;
-              }
-              if (window.AndroidBridge && window.AndroidBridge.showToast) {
-                window.AndroidBridge.showToast('Audio stream unavailable for this track');
-              }
-            }
-          }
-        });
-      } else {
-        apkYtPlayer.loadVideoById(videoId);
-        apkYtPlayer.playVideo();
+        apkYtPlayer = {
+          playVideo: () => _sendYtBridgeCmd('play'),
+          pauseVideo: () => _sendYtBridgeCmd('pause'),
+          seekTo: (sec) => { apkYtCurrSec = sec; _sendYtBridgeCmd('seek', { sec }); },
+          loadVideoById: (vid) => { apkYtCurrSec = 0; apkYtDurSec = 0; _sendYtBridgeCmd('load', { videoId: vid }); },
+          getCurrentTime: () => apkYtCurrSec,
+          getDuration: () => apkYtDurSec
+        };
+      }
+
+      const host = document.getElementById('ytFallbackHost');
+      const bridgeUrl = `https://vibetunes-six.vercel.app/yt-player?v=${encodeURIComponent(videoId)}`;
+      if (!apkYtIframe && host) {
+        apkYtIframe = document.createElement('iframe');
+        apkYtIframe.width = '200';
+        apkYtIframe.height = '200';
+        apkYtIframe.allow = 'autoplay; encrypted-media';
+        apkYtIframe.style.cssText = 'border:0;width:200px;height:200px;';
+        apkYtIframe.src = bridgeUrl;
+        host.innerHTML = '';
+        host.appendChild(apkYtIframe);
+      } else if (apkYtIframe) {
+        apkYtIframe.src = bridgeUrl;
       }
       if (apkYtPollTimer) clearInterval(apkYtPollTimer);
       apkYtPollTimer = setInterval(() => {
