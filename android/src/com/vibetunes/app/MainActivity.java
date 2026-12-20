@@ -420,6 +420,18 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (!hasFocus && mWebView != null && isBackgroundPlayAllowed(this) && !MediaPlaybackService.isNativePlaying()) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                mWebView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
+            }
+            mWebView.onResume();
+            mWebView.resumeTimers();
+        }
+    }
+
+    @Override
     protected void onPause() {
         sInForeground = false;
         super.onPause();

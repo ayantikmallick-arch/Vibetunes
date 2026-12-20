@@ -424,7 +424,7 @@ public class MediaPlaybackService extends Service {
         void start() {
             if (dlThread != null) return;
             dlThread = new Thread(this::downloadLoop, "VT-StreamDL");
-            dlThread.setPriority(Thread.MAX_PRIORITY);
+            dlThread.setPriority(Thread.NORM_PRIORITY - 1);
             dlThread.start();
         }
 
@@ -729,24 +729,17 @@ public class MediaPlaybackService extends Service {
 
         prepExecutor.execute(() -> {
             if (playbackGen.get() != gen) return;
-            CachedTrackStream chosenStream = null;
+            File completedFile = null;
             boolean isHls = streamUrl == null || !streamUrl.startsWith("http") || streamUrl.contains(".m3u8");
             if (!isHls) {
                 CachedTrackStream pre = preloadedStream;
-                if (pre != null && streamUrl.equals(pre.url) && !pre.failed && !pre.cancelled) {
-                    chosenStream = pre;
+                if (pre != null && streamUrl.equals(pre.url) && pre.completed && !pre.failed && !pre.cancelled && pre.cacheFile != null && pre.cacheFile.exists()) {
+                    completedFile = pre.cacheFile;
                     preloadedStream = null;
-                } else {
-                    chosenStream = new CachedTrackStream(streamUrl, new File(getCacheDir(), "vt_cur_" + gen + ".m4a"));
-                    chosenStream.start();
-                }
-                CachedTrackStream prevActive = activeStream;
-                activeStream = chosenStream;
-                if (prevActive != null && prevActive != chosenStream) {
-                    prevActive.cancel();
                 }
             }
-            final CachedTrackStream finalStream = chosenStream;
+            stopActiveAndPreloadedStreams();
+            final File finalPreloadedFile = completedFile;
 
             mainHandler.post(() -> {
                 if (playbackGen.get() != gen) {
@@ -765,8 +758,10 @@ public class MediaPlaybackService extends Service {
                                     .build()
                     );
                     mediaPlayer.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
-                    if (finalStream != null) {
-                        mediaPlayer.setDataSource(new BufferedMediaDataSource(finalStream));
+                    if (finalPreloadedFile != null) {
+                        try (java.io.FileInputStream fis = new java.io.FileInputStream(finalPreloadedFile)) {
+                            mediaPlayer.setDataSource(fis.getFD());
+                        }
                     } else {
                         mediaPlayer.setDataSource(streamUrl);
                     }
