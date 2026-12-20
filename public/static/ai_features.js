@@ -277,25 +277,25 @@
     const ctx = canvas.getContext('2d');
 
     const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
-    grad.addColorStop(0, '#09090d');
-    grad.addColorStop(0.55, '#19102b');
-    grad.addColorStop(1, '#0c0d14');
+    grad.addColorStop(0, '#090a0d');
+    grad.addColorStop(0.55, '#12141a');
+    grad.addColorStop(1, '#0c0e13');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 1080, 1350);
 
-    ctx.strokeStyle = 'rgba(168,85,247,0.35)';
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    ctx.lineWidth = 3;
     ctx.strokeRect(48, 48, 984, 1254);
 
-    ctx.fillStyle = '#A855F7';
+    ctx.fillStyle = '#f95738';
     ctx.font = 'bold 34px sans-serif';
     ctx.fillText('VIBETUNES  •  MUSIC PERSONALITY DNA', 96, 130);
 
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#f4f5f8';
     ctx.font = 'bold 64px sans-serif';
     ctx.fillText(p.title, 96, 230);
 
-    ctx.fillStyle = '#d4d4d8';
+    ctx.fillStyle = '#cbd5e1';
     ctx.font = '28px sans-serif';
     const words = p.aiDescription.split(' ');
     let line = '', y = 300;
@@ -309,21 +309,21 @@
     const domMood = Object.keys(s.moodDistribution || {})[0] || 'Melodic';
     const topArtists = (s.topArtists || []).slice(0, 3).map(a => a.name).join(', ') || 'Various';
 
-    ctx.fillStyle = '#a855f7';
+    ctx.fillStyle = '#94a3b8';
     ctx.font = 'bold 26px sans-serif';
     ctx.fillText('TOP ARTISTS', 96, 540);
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 36px sans-serif';
     ctx.fillText(topArtists.slice(0, 42), 96, 592);
 
-    ctx.fillStyle = '#a855f7';
+    ctx.fillStyle = '#94a3b8';
     ctx.font = 'bold 26px sans-serif';
     ctx.fillText('FAVOURITE GENRE', 96, 700);
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 36px sans-serif';
     ctx.fillText(favGenre, 96, 752);
 
-    ctx.fillStyle = '#a855f7';
+    ctx.fillStyle = '#94a3b8';
     ctx.font = 'bold 26px sans-serif';
     ctx.fillText('DOMINANT MOOD', 96, 860);
     ctx.fillStyle = '#ffffff';
@@ -402,7 +402,7 @@
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
             <div style="font-size:0.84rem;font-weight:700;color:#d4d4d8;">Session Queue (${state.djTracks.length})</div>
             <div style="display:flex;gap:8px;">
-              <button type="button" onclick="VibeTunesAI.playDjAll()" style="padding:7px 14px;border-radius:8px;border:none;background:#1ed760;color:#090a0d;font-weight:800;font-size:0.76rem;cursor:pointer;">Play</button>
+              <button type="button" onclick="VibeTunesAI.playDjAll()" style="padding:7px 14px;border-radius:8px;border:none;background:#f95738;color:#ffffff;font-weight:800;font-size:0.76rem;cursor:pointer;">Play</button>
               <button type="button" onclick="VibeTunesAI.saveDj()" style="padding:7px 13px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:#161720;color:#fff;font-weight:700;font-size:0.76rem;cursor:pointer;">Save Playlist</button>
               <button type="button" onclick="VibeTunesAI.generateDj()" style="padding:7px 13px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:#161720;color:#9ba1b0;font-weight:700;font-size:0.76rem;cursor:pointer;">Refresh</button>
             </div>
@@ -415,7 +415,7 @@
                   <div style="font-size:0.86rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(tr.title || tr.song)}</div>
                   <div style="font-size:0.74rem;color:#9ba1b0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(tr.artist || tr.primary_artists || '')}</div>
                 </div>
-                <button type="button" onclick="VibeTunesAI.feedback('${esc(tr.id)}','like')" title="Like" style="padding:6px 9px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:#161720;color:#1ed760;font-size:0.74rem;cursor:pointer;">&hearts;</button>
+                <button type="button" onclick="VibeTunesAI.feedback('${esc(tr.id)}','like')" title="Like" style="padding:6px 9px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:#161720;color:#f95738;font-size:0.74rem;cursor:pointer;">&hearts;</button>
                 <button type="button" onclick="VibeTunesAI.feedback('${esc(tr.id)}','skip')" title="Skip" style="padding:6px 9px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:#161720;color:#9ba1b0;font-size:0.72rem;cursor:pointer;">Skip</button>
               </div>`).join('')}
           </div>`
@@ -451,12 +451,12 @@
 
           <div style="font-size:0.72rem;font-weight:800;color:#9ba1b0;text-transform:uppercase;margin:8px 2px;">Measured Statistics (${d.measuredStats.totalPlays} plays &bull; ${Math.round(d.measuredStats.discoveryRatio * 100)}% discovery)</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:12px;">
-            ${renderDistBars('Top 5 Artists', Object.fromEntries((d.measuredStats.topArtists || []).map(a => [a.name, a.plays])), '#A855F7')}
-            ${renderDistBars('Top 5 Songs', Object.fromEntries((d.measuredStats.topSongs || []).map(s => [s.title, s.plays])), '#1ed760')}
-            ${renderDistBars('Mood Distribution', d.measuredStats.moodDistribution, '#ec4899')}
-            ${renderDistBars('Language Distribution', d.measuredStats.languageDistribution, '#38bdf8')}
-            ${renderDistBars('Genre Distribution', d.measuredStats.genreDistribution, '#f59e0b')}
-            ${renderDistBars('Favourite Periods', d.measuredStats.favouritePeriods, '#818cf8')}
+            ${renderDistBars('Top 5 Artists', Object.fromEntries((d.measuredStats.topArtists || []).map(a => [a.name, a.plays])), '#f95738')}
+            ${renderDistBars('Top 5 Songs', Object.fromEntries((d.measuredStats.topSongs || []).map(s => [s.title, s.plays])), '#e2e8f0')}
+            ${renderDistBars('Mood Distribution', d.measuredStats.moodDistribution, '#94a3b8')}
+            ${renderDistBars('Language Distribution', d.measuredStats.languageDistribution, '#cbd5e1')}
+            ${renderDistBars('Genre Distribution', d.measuredStats.genreDistribution, '#64748b')}
+            ${renderDistBars('Favourite Periods', d.measuredStats.favouritePeriods, '#475569')}
           </div>
           ${(d.measuredStats.newlyDiscoveredArtists || []).length ? `<div style="background:#12131a;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px;font-size:0.78rem;color:#d4d4d8;"><b>Newly Discovered Artists:</b> ${esc(d.measuredStats.newlyDiscoveredArtists.join(', '))}</div>` : ''}
         `}
