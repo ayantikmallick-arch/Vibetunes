@@ -5384,16 +5384,18 @@
           if (typeof d.curr === 'number') apkYtCurrSec = d.curr;
           if (typeof d.dur === 'number') apkYtDurSec = d.dur;
           if (apkYtDurSec > 0) {
-            const pct = (apkYtCurrSec / apkYtDurSec) * 100;
-            const s = document.getElementById('apkNpSlider');
-            const c = document.getElementById('apkNpCur');
-            const t = document.getElementById('apkNpTot');
-            const barProg = document.getElementById('progressFill');
-            if (s) s.value = pct;
-            if (c) c.textContent = formatTime(apkYtCurrSec);
-            if (t) t.textContent = formatTime(apkYtDurSec);
-            if (barProg) barProg.style.width = `${pct}%`;
-            if (typeof updateApkLyricsTimeline === 'function') updateApkLyricsTimeline(apkYtCurrSec);
+            if (!document.hidden) {
+              const pct = (apkYtCurrSec / apkYtDurSec) * 100;
+              const s = document.getElementById('apkNpSlider');
+              const c = document.getElementById('apkNpCur');
+              const t = document.getElementById('apkNpTot');
+              const barProg = document.getElementById('progressFill');
+              if (s) s.value = pct;
+              if (c) c.textContent = formatTime(apkYtCurrSec);
+              if (t) t.textContent = formatTime(apkYtDurSec);
+              if (barProg) barProg.style.width = `${pct}%`;
+              if (typeof updateApkLyricsTimeline === 'function') updateApkLyricsTimeline(apkYtCurrSec);
+            }
             if (typeof check20sNextPreload === 'function') check20sNextPreload(apkYtCurrSec, apkYtDurSec);
             if (typeof saveResumeState === 'function') saveResumeState(false);
           }
@@ -6832,7 +6834,7 @@
       try {
         if (!currentTrack) return;
         const now = Date.now();
-        if (!force && now - vtLastResumeSaveAt < 5000) return;
+        if (!force && now - vtLastResumeSaveAt < 15000) return;
         vtLastResumeSaveAt = now;
         const curTime = (typeof apkUsingNativePlayer !== 'undefined' && apkUsingNativePlayer)
           ? (typeof apkNativePosition !== 'undefined' ? apkNativePosition : 0)

@@ -132,7 +132,7 @@ public class MediaPlaybackService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        try { Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO); } catch (Exception ignored) {}
+        try { Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO); } catch (Exception ignored) {}
         notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         audioFocusListener = focusChange -> {
@@ -387,7 +387,7 @@ public class MediaPlaybackService extends Service {
         final ConcurrentHashMap<Long, byte[]> tailCache = new ConcurrentHashMap<>();
         // In-memory RAM buffer (up to 24 MB) so background app switches never suffer disk/cgroup I/O stutters
         private static final int MAX_RAM_BYTES = 24 * 1024 * 1024;
-        volatile byte[] ramBuf = new byte[262144];
+        volatile byte[] ramBuf = new byte[2 * 1024 * 1024];
         volatile int ramLen = 0;
         volatile boolean useFileFallback = false;
         volatile long totalLength = -1;
@@ -466,7 +466,7 @@ public class MediaPlaybackService extends Service {
         }
 
         private void downloadLoop() {
-            try { Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO); } catch (Exception ignored) {}
+            try { Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO); } catch (Exception ignored) {}
             RandomAccessFile raf = null;
             try {
                 if (cacheFile.exists()) cacheFile.delete();

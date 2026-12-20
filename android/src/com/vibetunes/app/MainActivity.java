@@ -374,7 +374,7 @@ public class MainActivity extends Activity {
 
     public static void dispatchNativeTimeUpdate(final double posSec, final double durSec) {
         final MainActivity act = sInstance;
-        if (act == null || act.mWebView == null) return;
+        if (!sInForeground || act == null || act.mWebView == null) return;
         act.runOnUiThread(() -> {
             act.mWebView.evaluateJavascript("if(window.__onNativeTimeUpdate) window.__onNativeTimeUpdate(" + posSec + "," + durSec + ");", null);
         });
@@ -499,6 +499,13 @@ public class MainActivity extends Activity {
         super.onStop();
         if (mWebView != null) {
             mWebView.evaluateJavascript("if(typeof window.__saveResumeState==='function') window.__saveResumeState();", null);
+        }
+        if (isBackgroundPlayAllowed(this) && !MediaPlaybackService.isNativePlaying() && mWebView != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                mWebView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
+            }
+            mWebView.onResume();
+            mWebView.resumeTimers();
         }
         if (!isBackgroundPlayAllowed(this) && mWebView != null) {
             mWebView.evaluateJavascript("if(typeof window.__pauseForBackgroundRestriction==='function') window.__pauseForBackgroundRestriction();", null);
